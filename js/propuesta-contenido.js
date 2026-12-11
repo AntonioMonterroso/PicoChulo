@@ -26,7 +26,7 @@ export const DIA = [
 ];
 
 export const INCLUYE = [
-  ['Vender', 'La caja de cada sucursal.', ['Mesas, mostrador y para llevar en una pantalla', 'Venta por libra, por orden o «deme Q 50»', 'Ticket y comanda en impresora térmica', 'Menú QR en las mesas: llamar al mesero y pedir la cuenta', 'Llevar y domicilio con aviso por WhatsApp', 'Anular o descontar solo con PIN y motivo']],
+  ['Vender', 'La caja de cada sucursal.', ['Mesas, mostrador y para llevar en una pantalla', 'Venta por libra, por orden o «deme Q 50»', 'Ticket y comanda en impresora térmica', 'Menú QR en las mesas: piden desde la mesa, llaman al mesero y piden la cuenta', 'Llevar y domicilio con aviso por WhatsApp', 'Anular o descontar solo con PIN y motivo']],
   ['La carne y la cocina', 'Lo que más cuesta, a la vista.', ['Compras del día con «Lo de siempre»', 'Carne cruda y cocida, rendimiento y costo por libra', 'Pedidos de cocina con «Listo»', 'Inventario con aviso de lo que se acaba', 'Costo y ganancia por plato']],
   ['El personal', 'Cada quien con su PIN.', ['Cada puesto ve solo lo suyo', 'Asistencia de entrada y salida', 'Nómina diaria, semanal, quincenal o mensual', 'Adelantos, préstamos, IGSS, bono 14 y aguinaldo', 'Propinas repartidas al cierre']],
   ['El dueño', 'Las tres sucursales en su celular.', ['Resumen de hoy, 7 y 14 días', 'Control: faltantes, anulados, descuentos y quién no cerró', 'Envíos entre sucursales que confirma la que recibe', 'Menú y precios iguales en todas', 'Eventos con anticipo y calendario', 'Página pública con menú, sucursales y pedidos']],
