@@ -152,9 +152,17 @@ PC.guardar = () => { try { localStorage.setItem(PC.CLAVE, JSON.stringify(PC.db))
 PC.cargar = () => {
   try { PC.db = JSON.parse(localStorage.getItem(PC.CLAVE) || 'null'); } catch (e) { PC.db = null; }
   if (!PC.db || PC.db.version !== 7 || PC.db.creado !== PC.hoy()) { PC.db = PC.semilla(); PC.guardar(); PC.semillaLlamadas(); }
+  PC.aplicarSucs(PC.db);
 };
 
-PC.reiniciar = () => { PC.db = PC.semilla(); PC.guardar(); PC.semillaLlamadas(); };
+PC.reiniciar = () => { PC.db = PC.semilla(); PC.guardar(); PC.semillaLlamadas(); PC.aplicarSucs(PC.db); };
+
+PC.SUCS_BASE = JSON.parse(JSON.stringify(PC.SUCURSALES));
+PC.aplicarSucs = db => {
+  const o = (db && db.ajustes && db.ajustes.sucs) || {};
+  PC.SUCURSALES.forEach(s => Object.assign(s, PC.SUCS_BASE.find(b => b.id === s.id), o[s.id] || {}));
+};
+try { PC.aplicarSucs(JSON.parse(localStorage.getItem(PC.CLAVE) || 'null')); } catch (e) {}
 
 PC.usuarioPorPin = pin => PC.USUARIOS.find(u => u.pin === pin) || null;
 PC.suc = id => PC.SUCURSALES.find(s => s.id === id);

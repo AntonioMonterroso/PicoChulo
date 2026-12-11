@@ -44,6 +44,8 @@ PC.ICONOS = {
   propina: '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>',
   flecha: '<path d="M9 6l6 6-6 6"/>',
   atras: '<path d="M15 6l-6 6 6 6"/>',
+  abajo: '<path d="M6 9l6 6 6-6"/>',
+  ajustes: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   fuego: '<path d="M12 21c-4 0-7-2.5-7-6.5 0-3.5 3-5.5 3-9 2 1 4 3 4 5 1-1 1.5-2.5 1.5-3.5 2.5 2 4.5 4.5 4.5 7.5 0 4-3 6.5-7 6.5z"/>',
   equipo: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14a6.5 6.5 0 0 1 3.5 6"/>',
   entrar: '<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="M10 7l5 5-5 5"/><path d="M15 12H3"/>',

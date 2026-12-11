@@ -2,7 +2,9 @@ PC.vistas = {};
 PC.estado = { cat: 'tacos', cuentaId: null, sub: {} };
 
 PC.MENU = [
-  { id: 'sucursales', nombre: 'Sucursales', corto: 'Todas', icono: 'sucursal' },
+  { id: 'sucursales', nombre: 'Hoy', corto: 'Hoy', icono: 'grafica' },
+  { id: 'revisar', nombre: 'Revisar', corto: 'Revisar', icono: 'alerta' },
+  { id: 'ajustes', nombre: 'Ajustes', corto: 'Ajustes', icono: 'ajustes' },
   { id: 'caja', nombre: 'Vender', corto: 'Vender', icono: 'caja' },
   { id: 'compras', nombre: 'Compras y gastos', corto: 'Compras', icono: 'compras' },
   { id: 'cazo', nombre: 'Carne e inventario', corto: 'Inventario', movil: 'Carne', icono: 'olla' },
@@ -17,10 +19,12 @@ PC.VISTAS_PUESTO = [
   { id: 'carne', nombre: 'Carne', corto: 'Carne', icono: 'olla' }
 ];
 
-PC.ORDEN_VISTAS = ['sucursales', 'mesero', 'cocina', 'carne', 'caja', 'compras', 'cazo', 'personal', 'eventos', 'cierre'];
+PC.AREAS = ['caja', 'compras', 'cazo', 'personal', 'eventos', 'cierre'];
+
+PC.ORDEN_VISTAS = ['sucursales', 'revisar', 'ajustes', 'mesero', 'cocina', 'carne', 'caja', 'compras', 'cazo', 'personal', 'eventos', 'cierre'];
 
 PC.ROLES = {
-  dueno: ['sucursales', 'compras', 'cazo', 'personal', 'eventos', 'cierre', 'caja'],
+  dueno: ['sucursales', 'revisar', 'caja', 'compras', 'cazo', 'personal', 'eventos', 'cierre', 'ajustes'],
   caja: ['caja', 'compras', 'eventos', 'personal', 'cierre'],
   mesero: ['mesero'],
   cocina: ['cocina', 'carne']
@@ -101,7 +105,7 @@ PC.iniciar = () => {
     if (!PC.sesion()) return;
     if (e.key === PC.CLAVE_LLAMADAS) PC.llegaronLlamadas();
     if (e.key === PC.CLAVE && e.newValue) {
-      try { const d = JSON.parse(e.newValue); if (d && d.version === PC.db.version) { PC.db = d; if (!PC.$('.ventana-fondo') && !PC.$('.hoja-fondo')) { PC.pintarBarra(); PC.pintarVista(); } } } catch (x) {}
+      try { const d = JSON.parse(e.newValue); if (d && d.version === PC.db.version) { PC.db = d; PC.aplicarSucs(d); if (!PC.$('.ventana-fondo') && !PC.$('.hoja-fondo')) { PC.pintarBarra(); PC.pintarVista(); } } } catch (x) {}
     }
   });
   PC.pintar();
@@ -109,6 +113,7 @@ PC.iniciar = () => {
 };
 
 PC.pintar = () => {
+  if (PC.cerrarAreas) PC.cerrarAreas();
   const s = PC.sesion();
   if (!s) return PC.pintarEntrada();
   if (!PC.$('.app')) PC.pintarApp();
@@ -193,9 +198,24 @@ PC.pintarBarra = () => {
   const nTr = (PC.db.traslados || []).filter(t => t.estado === 'camino').length;
   const act = r === 'caja' && PC.modoMesero() ? 'mesero' : r;
   const enlaces = m => `<a href="#/${m.id}" class="${act === m.id ? 'activo' : ''}" title="Ir a ${m.nombre}">${PC.icono(m.icono)}${m.id === 'sucursales' && nTr ? `<b class="globo" title="${nTr} en camino">${nTr}</b>` : ''}${m.id === 'caja' && nLl ? `<b class="globo" title="${nLl} ${nLl === 1 ? 'mesa llama' : 'mesas llaman'}">${nLl}</b>` : ''}<span>`;
-  PC.$('#menu').innerHTML = menu.map(m => enlaces(m) + '<span class="m-largo">' + m.nombre + '</span><span class="m-corto">' + m.corto + '</span></span></a>').join('');
-  PC.$('#nav-movil').innerHTML = menu.map(m => enlaces(m) + (m.movil || m.corto) + '</span></a>').join('');
-  PC.$('#nav-movil').style.gridTemplateColumns = 'repeat(' + menu.length + ', minmax(0, 1fr))';
+  if (PC.esDueno()) {
+    const m = id => PC.MENU.find(x => x.id === id);
+    const area = PC.AREAS.includes(act) ? m(act) : null;
+    const nRev = PC.alertas ? PC.alertas(PC.diasAtras(6)).length : 0;
+    const a = (x, g) => `<a href="#/${x.id}" class="${act === x.id ? 'activo' : ''}" title="Ir a ${x.nombre}">${PC.icono(x.icono)}${g || ''}<span>${x.nombre}</span></a>`;
+    const gRev = nRev ? `<b class="globo" title="${nRev} para revisar">${nRev}</b>` : '';
+    const suc = `<button class="menu-suc ${area ? 'activo' : ''}" data-areas aria-haspopup="true" aria-expanded="false" title="Vender, compras, inventario, personal, eventos y cierre de ${PC.esc(s.corto)}">${PC.icono('sucursal')}${nLl ? `<b class="globo" title="${nLl} ${nLl === 1 ? 'mesa llama' : 'mesas llaman'}">${nLl}</b>` : ''}<span><span class="ms-nom">${PC.esc(s.corto)}</span>${area ? `<span class="ms-area"> · ${area.corto}</span>` : ''}</span>${PC.icono('abajo', 'ms-flecha')}</button>`;
+    const html = a(m('sucursales')) + a(m('revisar'), gRev) + suc + a(m('ajustes'));
+    PC.$('#menu').innerHTML = html;
+    PC.$('#nav-movil').innerHTML = html;
+    PC.$('#nav-movil').style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+    PC.$$('.menu-suc').forEach(b => b.onclick = () => PC.abrirAreas(b));
+  } else {
+    PC.$('#menu').innerHTML = menu.map(m => enlaces(m) + '<span class="m-largo">' + m.nombre + '</span><span class="m-corto">' + m.corto + '</span></span></a>').join('');
+    PC.$('#nav-movil').innerHTML = menu.map(m => enlaces(m) + (m.movil || m.corto) + '</span></a>').join('');
+    PC.$('#nav-movil').style.gridTemplateColumns = 'repeat(' + menu.length + ', minmax(0, 1fr))';
+  }
+  PC.$('#menu').classList.toggle('menu-dueno', PC.esDueno());
   PC.$('.app').classList.toggle('sin-nav', menu.length < 2);
   PC.$('#menu').classList.toggle('oculto', menu.length < 2);
   PC.$('#tema').onclick = PC.cambiarTema;
@@ -203,17 +223,58 @@ PC.pintarBarra = () => {
   PC.$('#cambiar-persona').onclick = PC.cambiarPersona;
   PC.$('#salir').onclick = () => { PC.ponerSesion(null); PC.estado.cuentaId = null; PC.estado.sueldos = null; location.hash = ''; PC.aplicarTema(); PC.pintarEntrada(); };
   const cs = PC.$('#cambiar-suc');
-  if (PC.esDueno()) cs.onclick = () => {
-    PC.ventana({
-      titulo: 'Cambiar de sucursal', ancho: 460,
-      cuerpo: '<div class="pila" style="gap:10px">' + PC.SUCURSALES.map(x => `<button class="btn ${x.id === s.id ? 'btn-pri' : 'btn-sec'} btn-ancho" data-s="${x.id}" title="Trabajar en ${PC.esc(x.nombre)}">${PC.icono('sucursal')}<span>${PC.esc(x.nombre)}</span></button>`).join('') + '</div>',
-      alAbrir: (v, cerrar) => PC.$$('[data-s]', v).forEach(b => b.onclick = () => {
-        PC.ponerSesion({ ...PC.sesion(), suc: b.dataset.s });
-        PC.estado.cuentaId = null;
-        cerrar(); PC.pintar(); PC.aviso('Ahora está en ' + PC.suc(b.dataset.s).corto);
-      })
-    });
+  if (PC.esDueno()) { cs.setAttribute('data-areas', ''); cs.setAttribute('aria-haspopup', 'true'); cs.setAttribute('aria-expanded', 'false'); cs.onclick = () => PC.abrirAreas(cs); }
+};
+
+PC.abrirAreas = btn => {
+  const antes = PC.$('.areas-pop');
+  const mismo = antes && antes.dueno === btn;
+  if (PC.cerrarAreas) PC.cerrarAreas();
+  if (mismo) return;
+  const s = PC.suc(PC.sucActual());
+  const r = PC.ruta();
+  const nLl = PC.pendientes ? PC.pendientes(s.id).length : 0;
+  const movil = window.matchMedia('(max-width: 860px)').matches;
+  const pop = document.createElement('div');
+  pop.className = 'areas-pop' + (movil ? ' hoja' : '');
+  pop.dueno = btn;
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', 'Lo de ' + s.corto);
+  pop.innerHTML = `
+    <div class="ap-cab"><small>Sucursal</small><b>${PC.esc(s.corto)}</b></div>
+    <nav class="ap-areas">${PC.AREAS.map(id => { const m = PC.MENU.find(x => x.id === id); return `<a href="#/${id}" class="${r === id ? 'activo' : ''}" title="Ir a ${m.nombre} de ${PC.esc(s.corto)}">${PC.icono(m.icono)}<span>${m.nombre}</span>${id === 'caja' && nLl ? `<b class="globo-chip">${nLl}</b>` : ''}</a>`; }).join('')}</nav>
+    <div class="ap-cambiar"><small>Cambiar a</small><div class="chips">${PC.SUCURSALES.filter(x => x.id !== s.id).map(x => `<button class="chip" data-ir-suc="${x.id}" title="Pasar a ${PC.esc(x.nombre)}">${PC.icono('sucursal')}<span>${PC.esc(x.corto)}</span></button>`).join('')}</div></div>`;
+  document.body.appendChild(pop);
+  if (!movil) {
+    const rc = btn.getBoundingClientRect();
+    const izq = Math.max(12, Math.min(rc.left, window.innerWidth - pop.offsetWidth - 12));
+    pop.style.top = (rc.bottom + 6) + 'px';
+    pop.style.left = izq + 'px';
+    pop.style.transformOrigin = Math.round(rc.left + rc.width / 2 - izq) + 'px 0';
+  }
+  btn.setAttribute('aria-expanded', 'true');
+  requestAnimationFrame(() => pop.classList.add('ver'));
+  const fuera = e => { if (!pop.contains(e.target) && !btn.contains(e.target)) PC.cerrarAreas(); };
+  const tecla = e => { if (e.key === 'Escape') { PC.cerrarAreas(); btn.focus(); } };
+  PC.cerrarAreas = () => {
+    pop.remove();
+    document.removeEventListener('pointerdown', fuera, true);
+    document.removeEventListener('keydown', tecla);
+    btn.setAttribute('aria-expanded', 'false');
+    PC.cerrarAreas = null;
   };
+  document.addEventListener('pointerdown', fuera, true);
+  document.addEventListener('keydown', tecla);
+  PC.$$('.ap-areas a', pop).forEach(x => x.onclick = () => { if (PC.cerrarAreas) PC.cerrarAreas(); });
+  PC.$$('[data-ir-suc]', pop).forEach(b => b.onclick = () => {
+    PC.cerrarAreas();
+    PC.ponerSesion({ ...PC.sesion(), suc: b.dataset.irSuc });
+    PC.estado.cuentaId = null; PC.estado.borrador = null;
+    PC.pintar();
+    PC.aviso('Ahora en ' + PC.suc(b.dataset.irSuc).corto);
+  });
+  const primero = PC.$('.ap-areas a.activo', pop) || PC.$('.ap-areas a', pop);
+  if (primero && !movil) primero.focus({ preventScroll: true });
 };
 
 PC.pintarVista = () => {

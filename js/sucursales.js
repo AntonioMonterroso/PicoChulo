@@ -169,22 +169,146 @@ PC.semillaTraslados = db => {
 PC.PERIODOS = [['hoy', 'Hoy', 0], ['7', '7 días', 6], ['14', '14 días', 13]];
 
 PC.vistas.sucursales = cont => {
-  const sub = PC.estado.sub.sucursales || 'resumen';
+  const per = PC.estado.periodoSuc || 'hoy';
+  const tit = { hoy: 'Hoy', 7: 'Últimos 7 días', 14: 'Últimos 14 días' }[per];
   cont.innerHTML = `
-    <div class="cabeza"><div><h1>Sucursales</h1></div></div>
-    <div class="subtabs">
-      <button class="chip ${sub === 'resumen' ? 'activo' : ''}" data-sub="resumen" title="Cómo va cada sucursal">${PC.icono('grafica')}<span>Resumen</span></button>
-      <button class="chip ${sub === 'control' ? 'activo' : ''}" data-sub="control" title="Faltantes, anulaciones, descuentos y diferencias">${PC.icono('alerta')}<span>Control${PC.alertas(PC.diasAtras(6)).length ? ' <b class="globo-chip">' + PC.alertas(PC.diasAtras(6)).length + '</b>' : ''}</span></button>
-      <button class="chip ${sub === 'traslados' ? 'activo' : ''}" data-sub="traslados" title="Lo que se manda entre sucursales">${PC.icono('camion')}<span>Envíos${PC.trasladosDe(null).some(t => t.estado === 'camino') ? ' <b class="globo-chip">' + PC.trasladosDe(null).filter(t => t.estado === 'camino').length + '</b>' : ''}</span></button>
-      <button class="chip ${sub === 'precios' ? 'activo' : ''}" data-sub="precios" title="Menú y precios de todas las sucursales">${PC.icono('menu')}<span>Menú y precios</span></button>
-    </div>
+    <div class="cabeza"><div><h1>${tit}</h1><p>${PC.fechaLarga(PC.hoy())} · las ${PC.SUCURSALES.length} sucursales</p></div></div>
+    <div id="atencion"></div>
     <div id="sub"></div>`;
-  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => { PC.estado.sub.sucursales = b.dataset.sub; PC.pintarVista(); });
-  const caja = PC.$('#sub');
-  if (sub === 'traslados') PC.listaTraslados(caja, null);
-  else if (sub === 'precios') PC.subPrecios(caja);
-  else if (sub === 'control') PC.subControl(caja);
-  else PC.subResumenSuc(caja);
+  PC.franjaAtencion(PC.$('#atencion', cont));
+  PC.subResumenSuc(PC.$('#sub', cont));
+};
+
+PC.franjaAtencion = caja => {
+  const envios = (PC.db.traslados || []).filter(t => t.estado === 'camino').map(t => ({
+    tipo: 'envio', suc: t.a, rojo: false, ico: 'camion',
+    titulo: 'Le llega un envío a ' + PC.suc(t.a).corto,
+    det: 'De ' + PC.suc(t.de).corto + ' · ' + t.items.map(it => PC.num(it.cant) + PC.uni(PC.insumo(it.ins)) + ' ' + PC.insumo(it.ins).nombre.toLowerCase()).join(', ')
+  }));
+  const recientes = PC.alertas(PC.diasAtras(1)).map(x => { const t = PC.TIPOS_ALERTA[x.tipo]; return { tipo: x.tipo, suc: x.suc, rojo: t[2] === 'rojo', ico: t[1], titulo: x.titulo, det: PC.suc(x.suc).corto + ' · ' + (PC.diaRelativo(x.fecha) || PC.fechaCorta(x.fecha)) + (x.hora ? ' ' + x.hora : '') + (x.det ? ' · ' + x.det : '') }; });
+  const lista = [...recientes.filter(x => x.rojo), ...envios, ...recientes.filter(x => !x.rojo)].slice(0, 4);
+  const total = PC.alertas(PC.diasAtras(6)).length;
+  caja.innerHTML = `
+    <section class="tarjeta atencion ${lista.length ? '' : 'en-orden'}" aria-label="Pide su atención">
+      <div class="tarjeta-cab"><h3>${lista.length ? 'Pide su atención' : 'Todo en orden'}</h3>${total ? `<div class="acciones"><a class="btn btn-sec btn-chico" href="#/revisar" title="Ver todo lo de los últimos 7 días">${PC.icono('alerta')}<span>Revisar ${total}</span></a></div>` : ''}</div>
+      ${lista.length ? `<div class="alertas">${lista.map((x, k) => `<button class="alerta-fila atn" data-atn="${k}" title="${x.tipo === 'envio' ? 'Ver los envíos' : 'Revisar ' + PC.esc(PC.suc(x.suc).corto)}">
+        <i class="al-ico ${x.rojo ? 'rojo' : 'amarillo'}">${PC.icono(x.ico)}</i>
+        <div><b>${PC.esc(x.titulo)}</b><small>${PC.esc(x.det)}</small></div>
+        ${PC.icono('flecha', 'atn-ir')}
+      </button>`).join('')}</div>` : `<div class="vacio">${PC.icono('check')}<div>Nada pendiente de hoy ni de ayer</div></div>`}
+    </section>`;
+  PC.$$('[data-atn]', caja).forEach(b => b.onclick = () => {
+    const x = lista[Number(b.dataset.atn)];
+    if (x.tipo === 'envio') { PC.estado.sub.cazo = 'envios'; location.hash = '#/cazo'; return; }
+    PC.estado.sucCtl = x.suc; PC.estado.periodoCtl = '7';
+    location.hash = '#/revisar';
+  });
+};
+
+PC.vistas.revisar = cont => {
+  cont.innerHTML = `
+    <div class="cabeza"><div><h1>Revisar</h1><p>Faltantes, anulados, descuentos, cierres y envíos</p></div></div>
+    <div id="sub"></div>`;
+  PC.subControl(PC.$('#sub', cont));
+};
+
+PC.vistas.ajustes = cont => {
+  const sub = PC.estado.sub.ajustes || 'precios';
+  const tabs = [['precios', 'menu', 'Menú y precios', 'Un precio para las tres sucursales'], ['permisos', 'candado', 'Lo que ve cada quien', 'Qué puede abrir cada persona con su PIN'], ['sucs', 'sucursal', 'Sucursales', 'Dirección, mesas y fondo de caja']];
+  cont.innerHTML = `
+    <div class="cabeza"><div><h1>Ajustes</h1><p>Se cambian poco y valen para las ${PC.SUCURSALES.length} sucursales</p></div></div>
+    <div class="subtabs">${tabs.map(([id, ic, n, t]) => `<button class="chip ${sub === id ? 'activo' : ''}" data-sub="${id}" title="${t}">${PC.icono(ic)}<span>${n}</span></button>`).join('')}</div>
+    <div id="sub"></div>`;
+  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => { PC.estado.sub.ajustes = b.dataset.sub; PC.pintarVista(); });
+  const caja = PC.$('#sub', cont);
+  ({ precios: PC.subPrecios, permisos: PC.subPermisos, sucs: PC.subSucs })[sub](caja);
+};
+
+PC.NOMBRES_PERMISO = () => Object.fromEntries([['mesero', 'Mesas'], ...PC.PERMISOS]);
+
+PC.subPermisos = caja => {
+  const nom = PC.NOMBRES_PERMISO();
+  const gente = PC.db.personal.filter(p => p.activo !== false);
+  const ve = p => {
+    const base = (PC.ROLES[p.tipo] || []).filter(id => nom[id]);
+    const extra = (p.permisos || []).filter(id => nom[id] && !base.includes(id));
+    return base.map(id => `<span class="etiqueta et-gris">${nom[id]}</span>`).join('') + extra.map(id => `<span class="etiqueta et-naranja" title="Se lo dio el dueño">${nom[id]}</span>`).join('');
+  };
+  caja.innerHTML = `
+    <div class="tarjeta">
+      <div class="tarjeta-cab"><h3>${gente.length} personas</h3><div class="acciones"><label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-pm" placeholder="Buscar" aria-label="Buscar persona"></label></div></div>
+      <div class="tarjeta-cuerpo"><table class="tabla responsiva filas-movil tabla-ajustes">
+        <thead><tr><th>Persona</th><th>Puede abrir</th><th class="acc"></th></tr></thead>
+        <tbody>${PC.SUCURSALES.map(sc => {
+          const ps = gente.filter(p => p.suc === sc.id);
+          return ps.length ? `<tr class="grupo"><td colspan="3" class="grupo-tit">${PC.esc(sc.corto)}</td></tr>` + ps.map(p => `<tr data-buscar="${PC.esc((p.nombre + ' ' + p.puesto + ' ' + sc.corto).toLowerCase())}">
+            <td><b>${PC.esc(p.nombre)}</b> <small class="tenue">${PC.esc(p.puesto)}</small></td>
+            <td data-l="Puede abrir"><div class="permisos-ver">${ve(p)}</div></td>
+            <td class="acc"><button class="btn-icono" data-perm="${p.id}" title="Cambiar lo que puede abrir ${PC.esc(p.nombre)}" aria-label="Cambiar lo que puede abrir ${PC.esc(p.nombre)}">${PC.icono('lapiz')}</button></td>
+          </tr>`).join('') : '';
+        }).join('')}</tbody>
+      </table></div>
+    </div>
+    <p class="nota-suave" style="margin-top:12px">En gris, lo que trae su puesto. En naranja, lo que usted le dio aparte.</p>`;
+  PC.$('#buscar-pm', caja).oninput = e => {
+    const q = e.target.value.trim().toLowerCase();
+    PC.$$('tr[data-buscar]', caja).forEach(tr => tr.classList.toggle('oculto', !!q && !tr.dataset.buscar.includes(q)));
+    PC.$$('tr.grupo', caja).forEach(tr => tr.classList.toggle('oculto', !!q));
+  };
+  PC.$$('[data-perm]', caja).forEach(b => b.onclick = () => {
+    const p = PC.persona(b.dataset.perm);
+    PC.ventana({
+      titulo: 'Lo que abre ' + p.nombre, ancho: 480,
+      cuerpo: `<p class="texto-ventana">${PC.esc(p.puesto)} · ${PC.esc(PC.suc(p.suc).corto)}. Lo que viene con su puesto no se puede quitar.</p><div id="pm-perm">${PC.permisosHTML(p.tipo, p.permisos)}</div>`,
+      botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Guardar', icono: 'check', clase: 'btn-pri', accion: v => {
+        p.permisos = PC.$$('#pm-perm input:checked:not(:disabled)', v).map(x => x.value);
+        PC.refrescar(); PC.aviso('Guardado lo que abre ' + p.nombre);
+      } }]
+    });
+  });
+};
+
+PC.subSucs = caja => {
+  caja.innerHTML = `
+    <div class="tarjeta">
+      <div class="tarjeta-cuerpo"><table class="tabla responsiva filas-movil tabla-ajustes">
+        <thead><tr><th>Sucursal</th><th>Dirección</th><th class="der">Mesas</th><th class="der">Fondo de caja</th><th class="acc"></th></tr></thead>
+        <tbody>${PC.SUCURSALES.map(sc => `<tr>
+          <td><b>${PC.esc(sc.corto)}</b></td>
+          <td data-l="Dirección">${PC.esc(sc.dir)}</td>
+          <td class="der" data-l="Mesas">${sc.mesas}</td>
+          <td class="der" data-l="Fondo de caja">${PC.q(sc.fondo)}</td>
+          <td class="acc"><button class="btn-icono" data-suc-ed="${sc.id}" title="Cambiar los datos de ${PC.esc(sc.corto)}" aria-label="Cambiar los datos de ${PC.esc(sc.corto)}">${PC.icono('lapiz')}</button></td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+    <p class="nota-suave" style="margin-top:12px">El fondo de caja es el efectivo con que abre cada día. Se usa en el cierre.</p>`;
+  PC.$$('[data-suc-ed]', caja).forEach(b => b.onclick = () => {
+    const sc = PC.suc(b.dataset.sucEd);
+    const ocupadas = PC.db.cuentas.filter(c => c.suc === sc.id && c.tipo === 'mesa').map(c => c.mesa || 0);
+    const minimo = Math.max(1, ...ocupadas);
+    PC.ventana({
+      titulo: sc.nombre, ancho: 460,
+      cuerpo: `<label class="campo"><span>Dirección</span><input class="entrada" id="sd-dir" maxlength="80" value="${PC.esc(sc.dir)}"></label>
+        <div class="fila-campos">
+          <label class="campo"><span>Mesas</span><input class="entrada" id="sd-mesas" type="number" inputmode="numeric" min="${minimo}" max="40" step="1" value="${sc.mesas}"></label>
+          <label class="campo"><span>Fondo de caja (Q)</span><input class="entrada" id="sd-fondo" type="number" inputmode="decimal" min="0" step="50" value="${sc.fondo}"></label>
+        </div>
+        ${minimo > 1 ? `<p class="nota-suave">La mesa ${minimo} tiene cuenta abierta: no puede quedar con menos de ${minimo} mesas.</p>` : ''}`,
+      botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Guardar', icono: 'check', clase: 'btn-pri', accion: v => {
+        const dir = PC.$('#sd-dir', v).value.trim();
+        const mesas = parseInt(PC.$('#sd-mesas', v).value, 10);
+        const fondo = parseFloat(PC.$('#sd-fondo', v).value);
+        if (!dir) { PC.aviso('Escriba la dirección', 'error'); return false; }
+        if (!(mesas >= minimo && mesas <= 40)) { PC.aviso('Las mesas van de ' + minimo + ' a 40', 'error'); return false; }
+        if (!(fondo >= 0)) { PC.aviso('Escriba el fondo de caja', 'error'); return false; }
+        PC.db.ajustes.sucs = PC.db.ajustes.sucs || {};
+        PC.db.ajustes.sucs[sc.id] = { dir, mapa: dir === sc.dir ? sc.mapa : dir + ', Guatemala', mesas, fondo };
+        PC.aplicarSucs(PC.db);
+        PC.refrescar(); PC.aviso('Datos de ' + sc.corto + ' guardados');
+      } }]
+    });
+  });
 };
 
 PC.subResumenSuc = caja => {
@@ -210,12 +334,13 @@ PC.subResumenSuc = caja => {
   const maxV = Math.max(1, ...datos.map(d => d.vendido));
   const maxDia = Math.max(1, ...datos.flatMap(d => d.dias.map(x => x.r.vendido + x.r.eventosCobrado)));
   const mejor = datos.slice().sort((a, b) => b.vendido - a.vendido)[0];
+  const enCurso = q => per === 'hoy' && q < 0;
   caja.innerHTML = `
     <div class="chips periodo" role="group" aria-label="Periodo">${PC.PERIODOS.map(([id, nom]) => `<button class="chip ${per === id ? 'activo' : ''}" data-per="${id}" title="Ver ${nom.toLowerCase()}">${nom}</button>`).join('')}</div>
     <div class="cifras">
       <div class="tarjeta cifra destacada"><small>${PC.icono('dinero')}Vendido</small><strong data-c="${tot('vendido')}">${PC.q(tot('vendido'))}</strong><span>${PC.num(tot('tickets'))} tickets · las ${datos.length}</span></div>
       <div class="tarjeta cifra"><small>${PC.icono('compras')}Compras y gastos</small><strong>${PC.q(tot('gastos'))}</strong><span>${tot('vendido') ? PC.pct(tot('gastos') / tot('vendido')) + ' de lo vendido' : '—'}</span></div>
-      <div class="tarjeta cifra"><small>${PC.icono('grafica')}Quedó</small><strong class="${tot('quedo') < 0 ? 'falto' : ''}">${PC.q(tot('quedo'))}</strong><span>Vendido menos gastos</span></div>
+      <div class="tarjeta cifra"><small>${PC.icono('grafica')}Quedó</small><strong class="${tot('quedo') < 0 && !enCurso(tot('quedo')) ? 'falto' : ''}">${PC.q(tot('quedo'))}</strong><span>${enCurso(tot('quedo')) ? 'Compró hoy; el día sigue' : 'Vendido menos gastos'}</span></div>
       <div class="tarjeta cifra"><small>${PC.icono('olla')}Carne vendida</small><strong>${PC.lb(tot('libras'))}</strong><span>${PC.lb(tot('carne'))} cocida en las ${datos.length}</span></div>
     </div>
     <div class="suc-grid">${datos.map(d => `
@@ -230,16 +355,16 @@ PC.subResumenSuc = caja => {
         ${n ? `<div class="barras-dias suc-dias" style="grid-template-columns:repeat(${fechas.length},1fr)">${d.dias.map(x => { const vv = x.r.vendido + x.r.eventosCobrado; return `<div title="${PC.fechaLarga(x.f)}: ${PC.q(vv)}"><i style="height:${Math.max(3, vv / maxDia * 100)}%"></i><small>${Number(x.f.slice(8))}</small></div>`; }).join('')}</div>` : ''}
         <div class="lineas-costo">
           <div class="l"><span>Compras y gastos</span><span>${PC.q(d.gastos)}</span></div>
-          <div class="l total"><span>Quedó</span><span class="${d.quedo < 0 ? 'falto' : ''}">${PC.q(d.quedo)}</span></div>
+          <div class="l total"><span>Quedó${enCurso(d.quedo) && !d.cierre ? '<span class="sub">Compró hoy; el día sigue</span>' : ''}</span><span class="${d.quedo < 0 && !(enCurso(d.quedo) && !d.cierre) ? 'falto' : ''}">${PC.q(d.quedo)}</span></div>
           <div class="l"><span>Tickets</span><span>${PC.num(d.tickets)}</span></div>
           <div class="l"><span>Carne vendida</span><span>${PC.lb(d.libras)}</span></div>
         </div>
         <div class="suc-ahora">
-          <span title="Mesas ocupadas">${PC.icono('mesa')}${d.mesas}/${d.s.mesas}</span>
-          <span title="Pedidos para llevar abiertos">${PC.icono('bolsa')}${d.llevar}</span>
-          <span title="Pedidos en cocina">${PC.icono('cocina')}${d.cocina}</span>
-          <span title="Personal trabajando">${PC.icono('equipo')}${d.ahora}</span>
-          <span title="Carne cocida que hay" class="${d.carne < 5 ? 'falto' : ''}">${PC.icono('olla')}${PC.lb(d.carne)}</span>
+          <span>${PC.icono('mesa')}${d.mesas} de ${d.s.mesas} mesas</span>
+          <span>${PC.icono('bolsa')}${d.llevar} para llevar</span>
+          <span>${PC.icono('cocina')}${d.cocina} en cocina</span>
+          <span>${PC.icono('equipo')}${d.ahora} trabajando</span>
+          <span class="${d.carne < 5 ? 'falto' : ''}">${PC.icono('olla')}${PC.lb(d.carne)} de carne</span>
           ${d.camino ? `<span class="etiqueta et-naranja" title="Le llega un envío">${PC.icono('camion')}Le llega</span>` : ''}
         </div>
         <button class="btn ${d.s.id === PC.sucActual() ? 'btn-sec' : 'btn-pri'}" data-entrar="${d.s.id}" title="Trabajar en ${PC.esc(d.s.nombre)}">${PC.icono('entrar')}<span>${d.s.id === PC.sucActual() ? 'Ya está aquí' : 'Entrar'}</span></button>
@@ -260,7 +385,7 @@ PC.subPrecios = caja => {
   caja.innerHTML = `
     <div class="tarjeta">
       <div class="tarjeta-cab"><h3>Igual en las ${PC.SUCURSALES.length} sucursales</h3><div class="acciones"><label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-pr" placeholder="Buscar" aria-label="Buscar producto"></label></div></div>
-      <div class="tarjeta-cuerpo"><table class="tabla responsiva filas-movil">
+      <div class="tarjeta-cuerpo"><table class="tabla responsiva filas-movil tabla-ajustes">
         <thead><tr><th>Producto</th><th class="der">Precio</th><th class="der">Le deja</th><th class="acc"></th></tr></thead>
         <tbody>${cats.map(c => {
           const ps = PC.db.productos.filter(p => p.cat === c.id);

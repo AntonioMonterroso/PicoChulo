@@ -35,11 +35,20 @@ PC.RECORRIDOS = {
     ['.cifras', 'Cuánta carne hay y cuánta salió.']
   ],
   sucursales: [
-    ['.subtabs', 'Resumen, control, envíos y precios de todas las sucursales.'],
+    ['.atencion', 'Lo que pide su atención. Tóquelo y lo lleva a donde se arregla.'],
     ['.suc-grid', 'Cada sucursal lado a lado. «Entrar» lo lleva a esa sucursal.'],
-    ['[data-sub="control"]', 'Faltantes, anulaciones, descuentos y mercadería perdida.'],
-    ['[data-sub="traslados"]', 'Lo que se manda de una sucursal a otra.'],
-    ['[data-sub="precios"]', 'Un precio para las tres sucursales.']
+    ['.menu-suc', 'Vender, compras, inventario, personal, eventos y cierre de la sucursal en que está.'],
+    ['.menu a[href="#/revisar"], .nav-movil a[href="#/revisar"]', 'Todo lo raro: faltantes, anulados, descuentos y cierres.'],
+    ['.menu a[href="#/ajustes"], .nav-movil a[href="#/ajustes"]', 'Precios, lo que ve cada quien y datos de cada sucursal.']
+  ],
+  revisar: [
+    ['.filtros-ctl', 'Elija los días y la sucursal.'],
+    ['.cifras', 'Cuánto suma cada cosa.'],
+    ['.alertas', 'Cada caso con sucursal, día, hora y quién.']
+  ],
+  ajustes: [
+    ['.subtabs', 'Menú y precios, lo que ve cada quien y los datos de cada sucursal.'],
+    ['.btn-icono[data-precio], .btn-icono[data-perm], .btn-icono[data-suc-ed]', 'Con el lápiz se cambia.']
   ],
   compras: [
     ['#lo-de-siempre', 'La compra de todos los días, ya llena.'],
@@ -50,7 +59,7 @@ PC.RECORRIDOS = {
   cazo: [
     ['#montar', 'Anote la carne que se cocina hoy.'],
     ['#enviar', 'Mande carne o insumos a otra sucursal.'],
-    ['.subtabs', 'Carne de hoy, lo que hay, costo por plato y envíos.']
+    ['.subtabs', 'Carne de hoy, lo que hay, costo por plato y envíos entre sucursales.']
   ],
   personal: [
     ['#marcar', 'Cada quien marca entrada y salida con su PIN.'],

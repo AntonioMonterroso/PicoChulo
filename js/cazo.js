@@ -27,7 +27,7 @@ PC.vistas.cazo = cont => {
   const caja = PC.$('#sub');
   if (sub === 'cazo') PC.subCazo(caja);
   else if (sub === 'existencias') PC.subExistencias(caja);
-  else if (sub === 'envios') PC.listaTraslados(caja, PC.sucActual());
+  else if (sub === 'envios') PC.listaTraslados(caja, PC.esDueno() ? null : PC.sucActual());
   else PC.subPlatos(caja);
 };
 
