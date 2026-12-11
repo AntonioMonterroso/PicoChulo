@@ -281,7 +281,7 @@ PC.subNomina = (caja, suc) => {
             <td><b>${PC.diaCorto(x.fecha)}</b> <small class="tenue">${x.hora}</small></td>
             <td data-l="Persona">${PC.esc(p.nombre)}</td>
             <td data-l="Concepto">${PC.esc(x.periodo)}</td>
-            <td data-l="Pagó"><span class="etiqueta ${x.pagoDe === 'caja' ? 'et-naranja' : 'et-gris'}">${x.pagoDe === 'caja' ? 'De la caja' : 'El dueño'}</span></td>
+            <td data-l="Pagó"><span class="etiqueta ${x.pagoDe === 'caja' ? 'et-naranja' : 'et-gris'}">${PC.pagoTxt(x.pagoDe)}</span></td>
             <td class="der" data-l="Recibió"><b>${PC.q(x.neto)}</b></td>
             <td class="acc"><button class="btn-icono" data-verpago="${x.id}" title="Ver el recibo" aria-label="Ver recibo">${PC.icono('ojo')}</button></td>
           </tr>`; }).join('')}</tbody>

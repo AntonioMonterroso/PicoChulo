@@ -21,6 +21,8 @@ PC.VISTAS_PUESTO = [
 
 PC.AREAS = ['caja', 'compras', 'cazo', 'personal', 'eventos', 'cierre'];
 
+PC.QUE_ES = { caja: 'Cobrar y mesas', cazo: 'Carne del día y existencias', personal: 'Asistencia, sueldos y propinas', eventos: 'Cotizar, anticipos y abonos', cierre: 'Cuadrar la caja' };
+
 PC.ORDEN_VISTAS = ['sucursales', 'revisar', 'ajustes', 'mesero', 'cocina', 'carne', 'caja', 'compras', 'cazo', 'personal', 'eventos', 'cierre'];
 
 PC.ROLES = {
@@ -236,7 +238,7 @@ PC.abrirAreas = btn => {
   pop.innerHTML = `
     <div class="ap-cambiar ap-arriba"><small>Cambiar a</small><div class="ap-sucs">${PC.SUCURSALES.map(x => `<button class="ap-suc ${x.id === s.id ? 'activo' : ''}" ${x.id === s.id ? 'aria-current="true" disabled' : `data-ir-suc="${x.id}"`} title="${x.id === s.id ? 'Ya está en ' + PC.esc(x.nombre) : 'Pasar a ' + PC.esc(x.nombre)}">${PC.icono(x.id === s.id ? 'check' : 'sucursal')}<span><b>${PC.esc(x.corto)}</b><small>${x.id === s.id ? 'Aquí está' : PC.esc(x.dir)}</small></span></button>`).join('')}</div></div>
     <div class="ap-cab"><small>Lo de</small><b>${PC.esc(s.corto)}</b></div>
-    <nav class="ap-areas">${PC.AREAS.filter(id => id !== 'compras').map(id => { const m = PC.MENU.find(x => x.id === id); return `<a href="#/${id}" class="${r === id ? 'activo' : ''}" title="Ir a ${m.nombre} de ${PC.esc(s.corto)}">${PC.icono(m.icono)}<span>${m.nombre}</span>${id === 'caja' && nLl ? `<b class="globo-chip">${nLl}</b>` : ''}</a>`; }).join('')}</nav>
+    <nav class="ap-areas">${PC.AREAS.filter(id => id !== 'compras').map(id => { const m = PC.MENU.find(x => x.id === id); return `<a href="#/${id}" class="${r === id ? 'activo' : ''}" title="Ir a ${m.nombre} de ${PC.esc(s.corto)}"><span class="ap-ico">${PC.icono(m.icono)}</span><span class="ap-txt"><b>${m.nombre}</b><small>${PC.QUE_ES[id] || ''}</small></span>${id === 'caja' && nLl ? `<b class="globo-chip">${nLl}</b>` : ''}${PC.icono('flecha', 'ap-ir')}</a>`; }).join('')}</nav>
 `;
   document.body.appendChild(pop);
   if (!movil) {

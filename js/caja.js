@@ -46,7 +46,7 @@ PC.vistas.caja = cont => {
     const sec = PC.$('#cat-' + b.dataset.cat);
     if (sec) sec.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   });
-  PC.$('#cuenta-movil').onclick = () => PC.abrirHoja(true);
+  PC.$('#cuenta-movil').onclick = () => { if (PC.enFoco()) PC.$('#cuenta').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); else PC.abrirHoja(true); };
   const bus = PC.$('#prod-buscar', cont);
   bus.oninput = () => { PC.estado.buscaProd = bus.value; PC.filtrarProductos(); };
   bus.onkeydown = e => {
@@ -249,8 +249,8 @@ PC.pintarCuenta = animar => {
 
   const movil = PC.$('#cuenta-movil');
   if (movil) {
-    movil.classList.toggle('oculto', !c.items.length);
-    movil.innerHTML = `<div><small>${titulo} · ${PC.num(n)} ${n === 1 ? 'producto' : 'productos'}</small><strong>${PC.q(total)}</strong></div><span class="btn btn-pri btn-chico">Ver cuenta</span>`;
+    movil.classList.toggle('oculto', !c.items.length || PC.enFoco());
+    movil.innerHTML = `<div><small>${titulo} · ${PC.num(n)} ${n === 1 ? 'producto' : 'productos'}</small><strong>${PC.q(total)}</strong></div><span class="btn btn-pri btn-chico">${PC.enFoco() ? 'Ver arriba' : 'Ver cuenta'}</span>`;
   }
 
   PC.$('#cerrar-hoja').onclick = () => PC.abrirHoja(false);
@@ -523,6 +523,7 @@ PC.estadoCuenta = (c, llamadas, comandas) => {
     if (lista) return { t: 'Comida lista', k: 'verde', ico: 'check' };
     if (sin) return { t: 'Falta mandar a cocina', k: 'amarillo', ico: 'cocina' };
     if (enCocina) return { t: 'En cocina', k: 'naranja', ico: 'cocina' };
+    if (!c.items.length) return { t: 'Sin pedido', k: 'gris', ico: 'lista' };
     return { t: 'Comiendo · ' + tiempo(min), k: 'gris', ico: 'reloj' };
   }
   const e = c.estado || 'cocina';
@@ -532,6 +533,8 @@ PC.estadoCuenta = (c, llamadas, comandas) => {
   if (sin) return { t: 'Falta mandar a cocina', k: 'amarillo', ico: 'cocina' };
   return { t: 'En cocina' + (c.horaEntrega ? ' · sale ' + c.horaEntrega : ''), k: 'naranja', ico: 'cocina' };
 };
+
+PC.enFoco = () => !PC.modoMesero() && !!PC.estado.cuentaId && PC.db.cuentas.some(c => c.id === PC.estado.cuentaId && c.suc === PC.sucActual());
 
 PC.pintarAbiertas = () => {
   const zona = PC.$('#abiertas');
@@ -553,29 +556,50 @@ PC.pintarAbiertas = () => {
     return `<div class="cp-fila k-${st.k} ${c === activa ? 'activa' : ''}">
       <button class="cp-abrir" data-ab="${c.id}" title="Abrir ${PC.esc(nom)}">
         <span class="cp-sello">${c.tipo === 'mesa' ? `<b>${c.mesa}</b>` : ic}</span>
-        <span class="cp-txt"><b>${PC.esc(nom)}</b><small>${PC.icono(st.ico)}${st.t}</small></span>
+        <span class="cp-txt"><b>${PC.esc(nom)}</b><small class="cp-estado">${PC.icono(st.ico)}${st.t}</small></span>
         <span class="cp-monto">${PC.q(PC.totalItems(c.items))}</span>
+        ${PC.icono('flecha', 'cp-ir')}
       </button>
       ${st.acc ? `<div class="cp-acc">${st.acc}</div>` : ''}
     </div>`;
   };
   const suelta = l => `<div class="cp-fila k-${l.tipo === 'cuenta' ? 'rojo' : l.tipo === 'pedido' ? 'naranja' : 'amarillo'}">
-      <div class="cp-abrir sin-cuenta"><span class="cp-sello"><b>${l.mesa}</b></span><span class="cp-txt"><b>Mesa ${l.mesa}</b><small>${PC.icono(l.tipo === 'pedido' ? 'lista' : 'campana')}${l.tipo === 'pedido' ? 'Mandó su comanda' : l.tipo === 'cuenta' ? 'Pide la cuenta' : 'Llama · ' + PC.minDesde(l.iso) + ' min'}</small></span><span class="cp-monto">${l.tipo === 'pedido' ? PC.q(PC.totalItems(l.items)) : ''}</span></div>
+      <div class="cp-abrir sin-cuenta"><span class="cp-sello"><b>${l.mesa}</b></span><span class="cp-txt"><b>Mesa ${l.mesa}</b><small class="cp-estado">${PC.icono(l.tipo === 'pedido' ? 'lista' : 'campana')}${l.tipo === 'pedido' ? 'Mandó su comanda' : l.tipo === 'cuenta' ? 'Pide la cuenta' : 'Llama · ' + PC.minDesde(l.iso) + ' min'}</small></span><span class="cp-monto">${l.tipo === 'pedido' ? PC.q(PC.totalItems(l.items)) : ''}</span></div>
       <div class="cp-acc">${l.tipo === 'pedido' ? `<button class="btn btn-pri btn-chico" data-pedido="${l.id}" title="Ver lo que pidió la mesa ${l.mesa}">${PC.icono('ojo')}<span>Revisar</span></button>` : `<button class="btn btn-pri btn-chico" data-atender="${l.id}" title="Quitar el aviso: ya se atendió">${PC.icono('check')}<span>Ya voy</span></button>`}</div>
     </div>`;
   const grupo = (titulo, ico, n, cuerpo, vacio) => `<section class="cp-grupo">
       <h3>${PC.icono(ico)}<span>${titulo}</span><span class="cp-n">${n}</span></h3>
       <div class="cp-lista">${cuerpo || `<p class="cp-vacio">${vacio}</p>`}</div>
     </section>`;
+  const foco = PC.enFoco();
+  const grid = zona.closest('.caja-grid');
+  if (grid) grid.classList.toggle('foco', foco);
+  if (foco) {
+    const st = PC.estadoCuenta(activa, llamadas, comandas);
+    const nom = activa.tipo === 'mesa' ? 'Mesa ' + activa.mesa : PC.etiquetaAbierta(activa);
+    const otras = cuentas.length - 1;
+    zona.innerHTML = `
+      <div class="cp-foco k-${st.k}">
+        <button class="cp-volver" id="cp-volver" title="Ver todas las cuentas abiertas">${PC.icono('atras')}<span><b>Todas las cuentas</b><small>${otras ? otras + (otras === 1 ? ' más abierta' : ' más abiertas') : 'No hay otras'}</small></span></button>
+        <div class="cp-foco-cuenta">
+          <span class="cp-sello">${activa.tipo === 'mesa' ? `<b>${activa.mesa}</b>` : PC.icono(activa.entrega === 'domicilio' ? 'moto' : 'bolsa')}</span>
+          <span class="cp-txt"><b>${PC.esc(nom)}</b><small class="cp-estado">${PC.icono(st.ico)}${st.t}</small></span>
+        </div>
+        ${st.acc ? `<div class="cp-acc">${st.acc}</div>` : ''}
+      </div>`;
+    PC.conectarLlamadas(zona);
+    PC.$('#cp-volver', zona).onclick = () => { PC.estado.cuentaId = null; PC.abrirHoja(false); PC.pintarProductos(); PC.pintarCuenta(); window.scrollTo({ top: 0 }); };
+    return;
+  }
   zona.innerHTML = `
     <div class="cp-cab">
       <h2>Cuentas abiertas</h2>
       <button class="btn-icono" id="ab-mapa" title="Ver el mapa de mesas y pedidos" aria-label="Ver el mapa de mesas y pedidos">${PC.icono('mesa')}</button>
     </div>
     <div class="cp-nuevas">
-      <button class="cp-nueva ${activa === bor ? 'activa' : ''}" data-ab="" title="Cobrar en el mostrador, sin mesa ni nombre">${PC.icono('caja')}<span><b>${PC.esc(borTit)}</b><small>${bor && bor.items.length ? PC.q(PC.totalItems(bor.items)) : 'Mostrador'}</small></span></button>
-      <button class="cp-nueva" id="ab-mesa" title="Abrir una mesa">${PC.icono('mas')}<span><b>Mesa</b><small>Abrir</small></span></button>
-      <button class="cp-nueva" id="ab-llevar" title="Pedido para llevar o a domicilio">${PC.icono('mas')}<span><b>Para llevar</b><small>O domicilio</small></span></button>
+      <button class="cp-nueva rapida ${activa === bor ? 'activa' : ''}" data-ab="" title="Cobrar en el mostrador, sin mesa ni nombre">${PC.icono('caja')}<span><b>${PC.esc(borTit)}</b>${bor && bor.items.length ? `<small>${PC.q(PC.totalItems(bor.items))}</small>` : ''}</span></button>
+      <button class="cp-nueva abrir" id="ab-mesa" title="Abrir una mesa">${PC.icono('mas')}<span><b>Mesa</b></span></button>
+      <button class="cp-nueva abrir" id="ab-llevar" title="Pedido para llevar o a domicilio">${PC.icono('mas')}<span><b>Para llevar</b></span></button>
     </div>
     <div class="cp-grupos">
       ${grupo('Mesas', 'mesa', mesas.length + sueltas.length, sueltas.map(suelta).join('') + mesas.map(fila).join(''), 'Ninguna mesa abierta')}
@@ -585,7 +609,8 @@ PC.pintarAbiertas = () => {
   PC.$$('[data-ab]', zona).forEach(b => b.onclick = () => {
     PC.estado.cuentaId = b.dataset.ab || null;
     PC.abrirHoja(false);
-    PC.pintarAbiertas(); PC.pintarProductos(); PC.pintarCuenta();
+    PC.pintarProductos(); PC.pintarCuenta();
+    if (PC.estado.cuentaId) window.scrollTo({ top: 0 });
   });
   PC.$('#ab-mesa', zona).onclick = () => PC.nuevaMesa();
   PC.$('#ab-llevar', zona).onclick = () => {

@@ -1,9 +1,17 @@
+PC.pagoTxt = p => p === 'caja' ? (PC.esDueno() ? 'Caja' : 'De la caja') : p === 'banco' || PC.esDueno() ? 'Bancos' : 'El dueño';
+PC.campoPago = (id, valor, deCaja) => {
+  const d = PC.esDueno();
+  const v = valor || (deCaja === false ? (d ? 'banco' : 'dueno') : 'caja');
+  const otro = d ? 'banco' : 'dueno';
+  return `<label class="campo"><span>${d ? '¿Con qué pagó?' : '¿Quién pagó?'}</span><select class="entrada" id="${id}"><option value="caja" ${v === 'caja' ? 'selected' : ''}>${d ? 'Caja' : 'De la caja'}</option><option value="${otro}" ${v !== 'caja' ? 'selected' : ''}>${d ? 'Bancos' : 'El dueño'}</option></select></label>`;
+};
+
 PC.vistas.compras = cont => {
   const suc = PC.sucActual();
   const hoy = PC.hoy();
   const sub = PC.estado.sub.compras || 'compras';
-  const compras = PC.delDia('compras', suc, hoy).sort((a, b) => a.hora.localeCompare(b.hora));
-  const gastos = PC.delDia('gastos', suc, hoy).sort((a, b) => a.hora.localeCompare(b.hora));
+  const compras = PC.delDia('compras', suc, hoy).map((x, k) => [x, k]).sort((a, b) => b[0].hora.localeCompare(a[0].hora) || b[1] - a[1]).map(x => x[0]);
+  const gastos = PC.delDia('gastos', suc, hoy).map((x, k) => [x, k]).sort((a, b) => b[0].hora.localeCompare(a[0].hora) || b[1] - a[1]).map(x => x[0]);
   const tc = compras.reduce((a, c) => a + c.total, 0);
   const tg = gastos.reduce((a, g) => a + g.monto, 0);
   const deCaja = compras.filter(c => c.pagoDe === 'caja').reduce((a, c) => a + c.total, 0) + gastos.filter(g => g.pagoDe === 'caja').reduce((a, g) => a + g.monto, 0);
@@ -11,7 +19,7 @@ PC.vistas.compras = cont => {
   const manteca = compras.filter(c => c.insumo === 'manteca').reduce((a, c) => a + c.total, 0);
   cont.innerHTML = `
     <div class="cabeza">
-      <div><h1>Compras y gastos</h1><p>Lo que salió hoy, ${PC.fechaLarga(hoy)} · ${PC.esc(PC.suc(suc).nombre)}</p></div>
+      <div><h1>Compras y gastos</h1><p>${PC.fechaLarga(hoy)} · ${PC.esc(PC.suc(suc).corto)}</p></div>
       <div class="acciones">
         <button class="btn btn-pri" id="lo-de-siempre" title="Cargar la lista de compra diaria con las cantidades y precios de costumbre">${PC.icono('repetir')}<span>Costos diarios</span></button>
         <button class="btn btn-sec" id="nueva-compra" title="Anotar una compra de insumos">${PC.icono('compras')}<span>Compra</span></button>
@@ -53,7 +61,7 @@ PC.listaCompras = (caja, compras) => {
           <td class="der" data-l="Cantidad">${PC.num(c.cant)} ${i.unidad}</td>
           <td class="der" data-l="Precio">${PC.q(c.costoU)}</td>
           <td class="der"><b>${PC.q(c.total)}</b></td>
-          <td data-l="Pagó"><span class="etiqueta ${c.pagoDe === 'caja' ? 'et-naranja' : 'et-gris'}">${c.pagoDe === 'caja' ? 'De la caja' : 'El dueño'}</span></td>
+          <td data-l="Pagó"><span class="etiqueta ${c.pagoDe === 'caja' ? 'et-naranja' : 'et-gris'}">${PC.pagoTxt(c.pagoDe)}</span></td>
           <td class="acc"><button class="btn-icono" data-ed="${c.id}" title="Cambiar esta compra" aria-label="Editar">${PC.icono('lapiz')}</button></td>
         </tr>`;
       }).join('')}</tbody>
@@ -72,7 +80,7 @@ PC.listaGastos = (caja, gastos) => {
         <td><b>${PC.esc(g.desc || g.cat)}</b>${g.foto ? ' <span class="etiqueta et-gris">' + PC.icono('foto') + 'recibo</span>' : ''}</td>
         <td data-l="Tipo">${PC.esc(g.cat)}</td>
         <td class="der"><b>${PC.q(g.monto)}</b></td>
-        <td data-l="Pagó"><span class="etiqueta ${g.pagoDe === 'caja' ? 'et-naranja' : 'et-gris'}">${g.pagoDe === 'caja' ? 'De la caja' : 'El dueño'}</span></td>
+        <td data-l="Pagó"><span class="etiqueta ${g.pagoDe === 'caja' ? 'et-naranja' : 'et-gris'}">${PC.pagoTxt(g.pagoDe)}</span></td>
         <td class="acc">${g.pago || g.adelanto ? `<button class="btn-icono" data-${g.pago ? 'pago' : 'vale'}="${g.pago || g.adelanto}" title="Ver el recibo (se cambia desde Personal)" aria-label="Ver recibo">${PC.icono('ojo')}</button>` : `<button class="btn-icono" data-ed="${g.id}" title="Cambiar este gasto" aria-label="Editar">${PC.icono('lapiz')}</button>`}</td>
       </tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="3">Total de gastos</td><td class="der">${PC.q(gastos.reduce((a, g) => a + g.monto, 0))}</td><td colspan="2"></td></tr></tfoot>
@@ -135,7 +143,7 @@ PC.loDeSiempre = () => {
           <div class="tot"><span>Total</span><b data-tot="${k}"></b></div>
         </div>`).join('')).join('')}
       </div>
-      <label class="campo"><span>¿De dónde salió el dinero?</span><select class="entrada" id="ls-pago"><option value="caja">De la caja</option><option value="dueno">Lo pagó el dueño</option></select></label>`,
+      ${PC.campoPago('ls-pago', 'caja')}`,
     botones: [
       { texto: 'Cancelar', clase: 'btn-sec' },
       { texto: 'Guardar compras', icono: 'check', clase: 'btn-pri', accion: w => {
@@ -202,7 +210,7 @@ PC.formCompra = compra => {
         <label class="campo"><span>Precio por unidad (Q)</span><input class="entrada" id="fc-precio" type="number" inputmode="decimal" min="0" step="0.05" value="${c.costoU}"></label>
       </div>
       <div class="fila-campos">
-        <label class="campo"><span>¿Quién pagó?</span><select class="entrada" id="fc-pago"><option value="caja" ${c.pagoDe === 'caja' ? 'selected' : ''}>De la caja</option><option value="dueno" ${c.pagoDe === 'dueno' ? 'selected' : ''}>El dueño</option></select></label>
+        ${PC.campoPago('fc-pago', c.pagoDe)}
         <label class="campo"><span>Dónde se compró (opcional)</span><input class="entrada" id="fc-prov" maxlength="40" value="${PC.esc(c.proveedor || '')}" placeholder="Ej.: Carnicería del mercado"></label>
       </div>
       <div class="resumen-cobro"><div class="l total"><span>Total</span><span id="fc-tot">Q 0.00</span></div></div>`,
@@ -246,7 +254,7 @@ PC.formGasto = gasto => {
       <label class="campo"><span>Detalle</span><input class="entrada" id="fg-desc" maxlength="60" value="${PC.esc(g.desc)}" placeholder="Ej.: Pago de Luis"></label>
       <div class="fila-campos">
         <label class="campo"><span>Monto (Q)</span><input class="entrada" id="fg-monto" type="number" inputmode="decimal" min="0" step="0.5" value="${g.monto}"></label>
-        <label class="campo"><span>¿Quién pagó?</span><select class="entrada" id="fg-pago"><option value="caja" ${g.pagoDe === 'caja' ? 'selected' : ''}>De la caja</option><option value="dueno" ${g.pagoDe === 'dueno' ? 'selected' : ''}>El dueño</option></select></label>
+        ${PC.campoPago('fg-pago', g.pagoDe)}
       </div>
       <button class="btn btn-sec" id="fg-foto" title="Tomar una foto del recibo">${PC.icono('foto')}<span>${foto ? 'Recibo adjunto' : 'Foto del recibo'}</span></button>`,
     botones
