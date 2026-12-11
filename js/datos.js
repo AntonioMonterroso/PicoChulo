@@ -108,7 +108,15 @@ PC.PRODUCTOS = [
   { id: 'e4', cat: 'extras', nombre: 'Cebolla y cilantro extra', precio: 3, receta: { cebolla: 0.05, cilantro: 0.15 } }
 ];
 
-PC.CATS_GASTO = ['Sueldos', 'Adelantos y préstamos', 'Eventos', 'Luz', 'Agua', 'Alquiler', 'Transporte', 'Mantenimiento', 'Limpieza', 'Varios'];
+PC.CATS_GASTO = ['Sueldos', 'Adelantos y préstamos', 'IGSS', 'Eventos', 'Luz', 'Agua', 'Alquiler', 'Internet', 'Transporte', 'Mantenimiento', 'Limpieza', 'Varios'];
+
+PC.DIAS_HISTORIA = 40;
+
+PC.FIJOS = {
+  centro: [['Alquiler', 'Alquiler', 4500, 1], ['Luz', 'Luz', 1350, 9], ['Agua', 'Agua', 180, 12], ['Teléfono e internet', 'Internet', 320, 5]],
+  calzada: [['Alquiler', 'Alquiler', 3500, 1], ['Luz', 'Luz', 980, 9], ['Agua', 'Agua', 150, 12], ['Teléfono e internet', 'Internet', 320, 5]],
+  terminal: [['Alquiler', 'Alquiler', 2800, 1], ['Luz', 'Luz', 760, 9], ['Agua', 'Agua', 120, 12], ['Teléfono e internet', 'Internet', 320, 5]]
+};
 
 PC.EV_ITEMS = [
   { id: 'carnitas', nombre: 'Carnitas', unidad: 'lb', precio: 90, redondeo: 0.5, receta: { carnitas: 1 } },
@@ -151,7 +159,7 @@ PC.guardar = () => { try { localStorage.setItem(PC.CLAVE, JSON.stringify(PC.db))
 
 PC.cargar = () => {
   try { PC.db = JSON.parse(localStorage.getItem(PC.CLAVE) || 'null'); } catch (e) { PC.db = null; }
-  if (!PC.db || PC.db.version !== 7 || PC.db.creado !== PC.hoy()) { PC.db = PC.semilla(); PC.guardar(); PC.semillaLlamadas(); }
+  if (!PC.db || PC.db.version !== 8 || PC.db.creado !== PC.hoy()) { PC.db = PC.semilla(); PC.guardar(); PC.semillaLlamadas(); }
   PC.aplicarSucs(PC.db);
 };
 
@@ -287,12 +295,34 @@ PC.resumenDia = (suc, fecha) => {
   return r;
 };
 
+PC.semillaFijos = db => {
+  PC.SUCURSALES.forEach(sc => (PC.FIJOS[sc.id] || []).forEach(([nombre, cat, monto, dia], k) => db.fijos.push({ id: 'f' + sc.id + k, suc: sc.id, nombre, cat, monto, dia })));
+  const desde = PC.diasAtras(PC.DIAS_HISTORIA);
+  const hoy = PC.hoy();
+  const meses = [...new Set(Array.from({ length: PC.DIAS_HISTORIA + 1 }, (_, k) => PC.diasAtras(k).slice(0, 7)))];
+  meses.forEach(mes => {
+    db.fijos.forEach(fj => {
+      const f = mes + '-' + PC.pad(fj.dia);
+      if (f < desde || f > hoy) return;
+      db.gastos.push({ id: PC.id('g'), suc: fj.suc, fecha: f, hora: '10:00', cat: fj.cat, desc: fj.nombre + ' del mes', monto: fj.monto, pagoDe: 'dueno', fijo: fj.id });
+    });
+    const f = mes + '-18';
+    if (f < desde || f > hoy) return;
+    const [a, m] = mes.split('-').map(Number);
+    const ant = (m === 1 ? (a - 1) + '-12' : a + '-' + PC.pad(m - 1));
+    PC.SUCURSALES.forEach(sc => {
+      const monto = PC.r2(db.personal.filter(p => p.suc === sc.id && p.igss).reduce((t, p) => t + PC.sueldoMes(p) * (PC.LEY.igss + PC.LEY.patronal), 0));
+      if (monto > 0) db.gastos.push({ id: PC.id('g'), suc: sc.id, fecha: f, hora: '11:00', cat: 'IGSS', desc: 'IGSS de ' + PC.nombreMes(ant), monto, pagoDe: 'dueno' });
+    });
+  });
+};
+
 PC.semilla = () => {
   let s = 20261210;
   const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
   const elegir = arr => arr[Math.floor(rnd() * arr.length)];
   const db = {
-    version: 7, creado: PC.hoy(), comandas: [], traslados: [],
+    version: 8, creado: PC.hoy(), comandas: [], traslados: [], fijos: [],
     personal: JSON.parse(JSON.stringify(PC.PERSONAL)), asistencia: [], pagos: [], adelantos: [], repartos: [],
     insumos: JSON.parse(JSON.stringify(PC.INSUMOS)),
     productos: JSON.parse(JSON.stringify(PC.PRODUCTOS)),
@@ -318,7 +348,7 @@ PC.semilla = () => {
     const hora = (h, m) => PC.pad(h) + ':' + PC.pad(m);
     const siempre = db.insumos.filter(i => i.siempre > 0);
     siempre.forEach(i => {
-      const cant = i.id === 'carne' ? Math.round(i.siempre * base) : i.siempre;
+      const cant = i.id === 'carne' ? Math.round(i.siempre * base) : Math.max(1, Math.round(i.siempre * Math.min(1, base) * (i.unidad === 'lote' ? 1 : 1) * 10) / 10);
       const crudo = i.costo * (0.96 + rnd() * 0.08);
       const costoU = i.costo >= 5 ? Math.round(crudo * 2) / 2 : Math.round(crudo * 20) / 20;
       const c = { id: PC.id('c'), suc, fecha, hora: hora(6, 10 + Math.floor(rnd() * 30)), insumo: i.id, cant, costoU, total: Math.round(cant * costoU * 100) / 100, pagoDe: 'caja' };
@@ -344,7 +374,7 @@ PC.semilla = () => {
     g.forEach((x, k) => db.gastos.push({ id: PC.id('g'), suc, fecha, hora: hora(7 + k, 20), ...x, pagoDe: 'caja' }));
 
     const personal = PC.personalDe(suc).filter(p => p.tipo !== 'cocina');
-    const n = Math.round((32 + rnd() * 14) * base);
+    const n = Math.round((40 + rnd() * 14) * base);
     let libras = 0;
     for (let k = 0; k < n; k++) {
       const min = 9 * 60 + Math.floor((k / n) * (12 * 60)) + Math.floor(rnd() * 15);
@@ -387,7 +417,7 @@ PC.semilla = () => {
       db.stock[sc.id][i.id] = base;
     });
   });
-  for (let d = 13; d >= 1; d--) {
+  for (let d = PC.DIAS_HISTORIA; d >= 1; d--) {
     const f = PC.diasAtras(d);
     const dow = new Date(f + 'T12:00:00').getDay();
     const factor = dow === 0 ? 1.3 : dow === 6 ? 1.15 : dow === 1 ? 0.85 : 1;
@@ -396,6 +426,7 @@ PC.semilla = () => {
   PC.SUCURSALES.forEach(sc => dia(sc.id, PC.hoy(), true, 1));
   PC.semillaPersonal(db, rnd);
   PC.semillaEventos(db);
+  PC.semillaFijos(db);
 
   const ts = m => new Date(Date.now() - m * 60000).toISOString();
   const cuenta = (suc, mesa, items, min, atendio, pidio) => ({

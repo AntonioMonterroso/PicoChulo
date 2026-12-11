@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>El Pico Chulo · Presentación en vivo</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="img/icono-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/presentar.css">
+</head>
+<body>
+  <header class="es-cab">
+    <div class="es-marca">
+      <img src="img/logo-320.png" alt="">
+      <div><strong>El Pico Chulo</strong><small id="es-sub">Bella Aurora · en vivo</small></div>
+    </div>
+    <div class="es-kpis" id="kpis"></div>
+    <div class="es-acc">
+      <button class="es-btn es-pico" id="es-pico" title="Encender o pausar la hora pico (barra espaciadora)"><span class="punto"></span><span id="es-pico-txt">Hora pico</span></button>
+      <button class="es-btn" id="es-full" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </header>
+  <main class="escenario" id="escenario" data-vista="todo">
+    <section class="aparato telefono" data-ap="mesero">
+      <div class="ap-nombre"><span>Mesero</span><small>Luis · su teléfono</small></div>
+      <div class="ap-marco"><div class="ap-pantalla"><iframe title="Teléfono del mesero" data-src="sistema.html?como=p2&suc=centro#/mesero"></iframe></div></div>
+      <div class="burbujas"></div>
+    </section>
+    <div class="centro">
+      <section class="aparato tableta" data-ap="caja">
+        <div class="ap-nombre"><span>Caja</span><small>Karla · tableta del mostrador</small></div>
+        <div class="ap-marco"><div class="ap-pantalla"><iframe title="Caja" data-src="sistema.html?como=caja&suc=centro#/caja"></iframe></div></div>
+        <div class="burbujas"></div>
+      </section>
+      <section class="aparato tableta cocina" data-ap="cocina">
+        <div class="ap-nombre"><span>Cocina</span><small>Doña Marta · pantalla de pedidos</small></div>
+        <div class="ap-marco"><div class="ap-pantalla"><iframe title="Cocina" data-src="sistema.html?como=p1&suc=centro#/cocina"></iframe></div></div>
+        <div class="burbujas"></div>
+      </section>
+    </div>
+    <section class="aparato telefono" data-ap="dueno">
+      <div class="ap-nombre"><span>Dueño</span><small>Desde donde esté</small></div>
+      <div class="ap-marco"><div class="ap-pantalla"><iframe title="Teléfono del dueño" data-src="sistema.html?como=dueno&suc=centro#/sucursales"></iframe></div></div>
+      <div class="burbujas"></div>
+    </section>
+  </main>
+  <footer class="es-pie">
+    <div class="cinta" id="cinta" aria-live="polite"></div>
+    <div class="es-qr" id="es-qr"></div>
+  </footer>
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/enlace.js"></script>
+  <script src="js/presentar.js"></script>
+</body>
+</html>

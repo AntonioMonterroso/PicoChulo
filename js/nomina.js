@@ -503,7 +503,7 @@ PC.semillaPersonal = (db, rnd) => {
   vale('p2', 3, 'adelanto', 150, 1, 'caja', 'Para el pasaje');
   vale('p7', 1, 'adelanto', 100, 1, 'caja', '');
   vale('p5', 9, 'adelanto', 200, 1, 'caja', 'Cumpleaños de su mamá');
-  for (let d = 13; d >= 1; d--) {
+  for (let d = PC.DIAS_HISTORIA; d >= 1; d--) {
     const f = PC.diasAtras(d);
     db.personal.forEach(p => {
       if (f < p.ingreso) return;

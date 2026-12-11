@@ -27,8 +27,8 @@ PC.vistas.caja = cont => {
   if (PC.modoMesero() && !PC.db.cuentas.includes(PC.cuentaActiva())) { location.replace('#/mesero'); return; }
   const cats = PC.CATEGORIAS;
   cont.innerHTML = `
-    ${PC.modoMesero() ? '' : '<div class="abiertas-zona" id="abiertas"></div>'}
-    <div class="caja-grid">
+    <div class="caja-grid ${PC.modoMesero() ? '' : 'con-cuentas'}">
+      ${PC.modoMesero() ? '' : '<aside class="cuentas-panel" id="abiertas" aria-label="Cuentas abiertas"></aside>'}
       <section class="productos-zona" aria-label="Productos">
         <div class="cats-barra">
           <label class="buscador prod-busca">${PC.icono('buscar')}<input class="entrada" id="prod-buscar" type="search" placeholder="Buscar producto" aria-label="Buscar producto" autocomplete="off" value="${PC.esc(PC.estado.buscaProd || '')}"><button type="button" class="busca-x ${PC.estado.buscaProd ? '' : 'oculto'}" id="prod-buscar-x" title="Borrar la búsqueda" aria-label="Borrar la búsqueda">${PC.icono('x')}</button></label>
@@ -505,50 +505,87 @@ PC.etiquetaAbierta = c => {
   return 'En espera';
 };
 
+PC.estadoCuenta = (c, llamadas, comandas) => {
+  const ll = c.tipo === 'mesa' ? llamadas.filter(l => l.mesa === c.mesa) : [];
+  const pedido = ll.find(l => l.tipo === 'pedido');
+  const pide = ll.find(l => l.tipo === 'cuenta');
+  const llama = ll.find(l => l.tipo !== 'cuenta' && l.tipo !== 'pedido');
+  const ks = comandas.filter(k => k.cuenta === c.id);
+  const lista = ks.some(k => k.listo && !k.llevado);
+  const enCocina = ks.some(k => !k.listo);
+  const sin = c.items.some(i => !i.enviado);
+  const min = c.abierta ? PC.minDesde(c.abierta) : 0;
+  const tiempo = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + PC.pad(m % 60);
+  if (c.tipo === 'mesa') {
+    if (pide || c.pidioCuenta) return { t: 'Pide la cuenta', k: 'rojo', ico: 'dinero', acc: pide ? `<button class="btn btn-pri btn-chico" data-llc="${pide.id}" data-k="${c.id}" title="Imprimir la cuenta de la mesa ${c.mesa}">${PC.icono('impresora')}<span>Imprimir cuenta</span></button>` : '' };
+    if (pedido) return { t: 'Mandó su comanda', k: 'naranja', ico: 'lista', acc: `<button class="btn btn-pri btn-chico" data-pedido="${pedido.id}" title="Ver lo que pidió la mesa ${c.mesa}">${PC.icono('ojo')}<span>Revisar</span></button>` };
+    if (llama) return { t: 'Llama · ' + tiempo(PC.minDesde(llama.iso)), k: 'amarillo', ico: 'campana', acc: `<button class="btn btn-pri btn-chico" data-atender="${llama.id}" title="Quitar el aviso: ya se atendió">${PC.icono('check')}<span>Ya voy</span></button>` };
+    if (lista) return { t: 'Comida lista', k: 'verde', ico: 'check' };
+    if (sin) return { t: 'Falta mandar a cocina', k: 'amarillo', ico: 'cocina' };
+    if (enCocina) return { t: 'En cocina', k: 'naranja', ico: 'cocina' };
+    return { t: 'Comiendo · ' + tiempo(min), k: 'gris', ico: 'reloj' };
+  }
+  const e = c.estado || 'cocina';
+  const dom = c.entrega === 'domicilio';
+  if (e === 'camino') return { t: 'En camino', k: 'cafe', ico: 'moto' };
+  if (e === 'listo') return { t: dom ? 'Listo para salir' : 'Listo para entregar', k: 'verde', ico: 'check' };
+  if (sin) return { t: 'Falta mandar a cocina', k: 'amarillo', ico: 'cocina' };
+  return { t: 'En cocina' + (c.horaEntrega ? ' · sale ' + c.horaEntrega : ''), k: 'naranja', ico: 'cocina' };
+};
+
 PC.pintarAbiertas = () => {
   const zona = PC.$('#abiertas');
   if (!zona) return;
   const suc = PC.sucActual();
   const activa = PC.cuentaActiva();
   const cuentas = PC.db.cuentas.filter(c => c.suc === suc);
-  const orden = c => c.tipo === 'mesa' ? c.mesa : c.tipo === 'llevar' ? 100 : 200;
-  cuentas.sort((a, b) => orden(a) - orden(b) || (a.abierta < b.abierta ? -1 : 1));
   const llamadas = PC.pendientes(suc);
+  const comandas = PC.comandasDe(suc);
+  const mesas = cuentas.filter(c => c.tipo === 'mesa').sort((a, b) => a.mesa - b.mesa);
+  const llevar = cuentas.filter(c => c.tipo !== 'mesa').sort((a, b) => (a.abierta < b.abierta ? -1 : 1));
+  const sueltas = llamadas.filter(l => !mesas.some(c => c.mesa === l.mesa));
   const bor = PC.estado.borrador && PC.estado.borrador.suc === suc ? PC.estado.borrador : null;
   const borTit = !bor || bor.tipo === 'mostrador' ? 'Venta rápida' : bor.tipo === 'llevar' ? (bor.nombre || 'Llevar nuevo') : 'Mesa ' + bor.mesa;
-  const chip = c => {
-    const t = PC.totalItems(c.items);
-    const llama = c.tipo === 'mesa' && llamadas.find(l => l.mesa === c.mesa);
-    const listo = PC.comandasDe(suc).some(k => k.cuenta === c.id && k.listo && !k.llevado);
-    const sin = c.items.some(i => !i.enviado);
-    let marca = '';
-    if (c.pidioCuenta || (llama && llama.tipo === 'cuenta')) marca = `<i class="ab-marca rojo" title="Pide la cuenta">${PC.icono('dinero')}</i>`;
-    else if (llama) marca = `<i class="ab-marca amarillo" title="Llama al mesero">${PC.icono('campana')}</i>`;
-    else if (c.tipo === 'llevar' && c.estado === 'listo') marca = `<i class="ab-marca verde" title="Listo">${PC.icono('check')}</i>`;
-    else if (c.tipo === 'llevar' && c.estado === 'camino') marca = `<i class="ab-marca azul" title="En camino">${PC.icono('moto')}</i>`;
-    else if (listo) marca = `<i class="ab-marca verde" title="Comida lista para llevar a la mesa">${PC.icono('check')}</i>`;
-    else if (sin) marca = `<i class="ab-marca amarillo" title="Tiene cosas sin mandar a cocina">${PC.icono('cocina')}</i>`;
-    const ic = c.tipo === 'mesa' ? 'mesa' : c.tipo === 'llevar' ? (c.entrega === 'domicilio' ? 'moto' : 'bolsa') : 'reloj';
-    return `<button class="abierta ${c === activa ? 'activa' : ''}" data-ab="${c.id}" title="Abrir ${PC.esc(PC.etiquetaAbierta(c))}">${PC.icono(ic)}<span><b>${PC.esc(PC.etiquetaAbierta(c))}</b><small>${PC.q(t)}</small></span>${marca}</button>`;
+  const fila = c => {
+    const st = PC.estadoCuenta(c, llamadas, comandas);
+    const ic = c.tipo === 'mesa' ? '' : c.entrega === 'domicilio' ? PC.icono('moto') : PC.icono('bolsa');
+    const nom = c.tipo === 'mesa' ? 'Mesa ' + c.mesa : PC.etiquetaAbierta(c);
+    return `<div class="cp-fila k-${st.k} ${c === activa ? 'activa' : ''}">
+      <button class="cp-abrir" data-ab="${c.id}" title="Abrir ${PC.esc(nom)}">
+        <span class="cp-sello">${c.tipo === 'mesa' ? `<b>${c.mesa}</b>` : ic}</span>
+        <span class="cp-txt"><b>${PC.esc(nom)}</b><small>${PC.icono(st.ico)}${st.t}</small></span>
+        <span class="cp-monto">${PC.q(PC.totalItems(c.items))}</span>
+      </button>
+      ${st.acc ? `<div class="cp-acc">${st.acc}</div>` : ''}
+    </div>`;
   };
+  const suelta = l => `<div class="cp-fila k-${l.tipo === 'cuenta' ? 'rojo' : l.tipo === 'pedido' ? 'naranja' : 'amarillo'}">
+      <div class="cp-abrir sin-cuenta"><span class="cp-sello"><b>${l.mesa}</b></span><span class="cp-txt"><b>Mesa ${l.mesa}</b><small>${PC.icono(l.tipo === 'pedido' ? 'lista' : 'campana')}${l.tipo === 'pedido' ? 'Mandó su comanda' : l.tipo === 'cuenta' ? 'Pide la cuenta' : 'Llama · ' + PC.minDesde(l.iso) + ' min'}</small></span><span class="cp-monto">${l.tipo === 'pedido' ? PC.q(PC.totalItems(l.items)) : ''}</span></div>
+      <div class="cp-acc">${l.tipo === 'pedido' ? `<button class="btn btn-pri btn-chico" data-pedido="${l.id}" title="Ver lo que pidió la mesa ${l.mesa}">${PC.icono('ojo')}<span>Revisar</span></button>` : `<button class="btn btn-pri btn-chico" data-atender="${l.id}" title="Quitar el aviso: ya se atendió">${PC.icono('check')}<span>Ya voy</span></button>`}</div>
+    </div>`;
+  const grupo = (titulo, ico, n, cuerpo, vacio) => `<section class="cp-grupo">
+      <h3>${PC.icono(ico)}<span>${titulo}</span><span class="cp-n">${n}</span></h3>
+      <div class="cp-lista">${cuerpo || `<p class="cp-vacio">${vacio}</p>`}</div>
+    </section>`;
   zona.innerHTML = `
-    ${PC.bannerLlamadas(suc)}
-    <div class="abiertas">
-      <div class="abiertas-lista" role="tablist" aria-label="Cuentas abiertas">
-        <button class="abierta nueva ${activa === bor ? 'activa' : ''}" data-ab="" title="Venta nueva">${PC.icono(bor && bor.tipo === 'llevar' ? 'bolsa' : 'caja')}<span><b>${PC.esc(borTit)}</b><small>${bor && bor.items.length ? PC.q(PC.totalItems(bor.items)) : 'Nueva'}</small></span></button>
-        ${cuentas.map(chip).join('')}
-      </div>
-      <div class="abiertas-acc">
-        <button class="btn btn-sec btn-chico" id="ab-mesa" title="Abrir una mesa">${PC.icono('mas')}<span>Mesa</span></button>
-        <button class="btn btn-sec btn-chico" id="ab-llevar" title="Pedido para llevar o a domicilio">${PC.icono('mas')}<span>Llevar</span></button>
-        <button class="btn btn-sec btn-chico" id="ab-mapa" title="Ver todas las mesas y los pedidos para llevar">${PC.icono('mesa')}<span>Ver mesas</span></button>
-      </div>
+    <div class="cp-cab">
+      <h2>Cuentas abiertas</h2>
+      <button class="btn-icono" id="ab-mapa" title="Ver el mapa de mesas y pedidos" aria-label="Ver el mapa de mesas y pedidos">${PC.icono('mesa')}</button>
+    </div>
+    <div class="cp-nuevas">
+      <button class="cp-nueva ${activa === bor ? 'activa' : ''}" data-ab="" title="Cobrar en el mostrador, sin mesa ni nombre">${PC.icono('caja')}<span><b>${PC.esc(borTit)}</b><small>${bor && bor.items.length ? PC.q(PC.totalItems(bor.items)) : 'Mostrador'}</small></span></button>
+      <button class="cp-nueva" id="ab-mesa" title="Abrir una mesa">${PC.icono('mas')}<span><b>Mesa</b><small>Abrir</small></span></button>
+      <button class="cp-nueva" id="ab-llevar" title="Pedido para llevar o a domicilio">${PC.icono('mas')}<span><b>Para llevar</b><small>O domicilio</small></span></button>
+    </div>
+    <div class="cp-grupos">
+      ${grupo('Mesas', 'mesa', mesas.length + sueltas.length, sueltas.map(suelta).join('') + mesas.map(fila).join(''), 'Ninguna mesa abierta')}
+      ${grupo('Para llevar', 'bolsa', llevar.length, llevar.map(fila).join(''), 'Ningún pedido para llevar')}
     </div>`;
   PC.conectarLlamadas(zona);
   PC.$$('[data-ab]', zona).forEach(b => b.onclick = () => {
     PC.estado.cuentaId = b.dataset.ab || null;
     PC.abrirHoja(false);
-    PC.pintarProductos(); PC.pintarCuenta();
+    PC.pintarAbiertas(); PC.pintarProductos(); PC.pintarCuenta();
   });
   PC.$('#ab-mesa', zona).onclick = () => PC.nuevaMesa();
   PC.$('#ab-llevar', zona).onclick = () => {

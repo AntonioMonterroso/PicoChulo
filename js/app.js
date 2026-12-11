@@ -67,18 +67,13 @@ PC.esDueno = () => { const u = PC.usuario(); return !!u && u.rol === 'dueno'; };
 
 PC.tema = () => {
   if (PC.temaFijo) return PC.temaFijo;
-  const u = PC.usuario();
-  const p = u && PC.db.prefs[u.id];
-  if (p && p.tema) return p.tema;
-  return sessionStorage.getItem('picochulo.tema') || 'claro';
+  return (PC.db && PC.db.ajustes && PC.db.ajustes.tema) || 'claro';
 };
 PC.aplicarTema = () => document.documentElement.setAttribute('data-tema', PC.tema());
-PC.cambiarTema = () => {
-  const u = PC.usuario();
-  const nuevo = PC.tema() === 'oscuro' ? 'claro' : 'oscuro';
-  if (u) { PC.db.prefs[u.id] = { ...(PC.db.prefs[u.id] || {}), tema: nuevo }; PC.guardar(); }
-  else { sessionStorage.setItem('picochulo.tema', nuevo); document.documentElement.setAttribute('data-tema', nuevo); }
-  const cambiar = () => { if (u) PC.aplicarTema(); PC.pintarBarra(); };
+PC.ponerTema = nuevo => {
+  if (PC.tema() === nuevo) return;
+  PC.db.ajustes.tema = nuevo; PC.guardar();
+  const cambiar = () => { PC.aplicarTema(); PC.pintarVista(); };
   if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(cambiar); else cambiar();
 };
 
@@ -105,7 +100,7 @@ PC.iniciar = () => {
     if (!PC.sesion()) return;
     if (e.key === PC.CLAVE_LLAMADAS) PC.llegaronLlamadas();
     if (e.key === PC.CLAVE && e.newValue) {
-      try { const d = JSON.parse(e.newValue); if (d && d.version === PC.db.version) { PC.db = d; PC.aplicarSucs(d); if (!PC.$('.ventana-fondo') && !PC.$('.hoja-fondo')) { PC.pintarBarra(); PC.pintarVista(); } } } catch (x) {}
+      try { const d = JSON.parse(e.newValue); if (d && d.version === PC.db.version) { PC.db = d; PC.aplicarSucs(d); PC.aplicarTema(); if (!PC.$('.ventana-fondo') && !PC.$('.hoja-fondo')) { document.documentElement.classList.add('repinta'); PC.pintarBarra(); PC.pintarVista(); clearTimeout(PC.tRepinta); PC.tRepinta = setTimeout(() => document.documentElement.classList.remove('repinta'), 700); } } } catch (x) {}
     }
   });
   PC.pintar();
@@ -142,7 +137,6 @@ PC.pintarEntrada = () => {
         </div>
         <div class="entrada-pie">
           <span>Demo · dueño 0000 · caja 2103 · mesero 2102 · cocina 2101</span>
-          <button class="btn btn-sec btn-chico" id="tema-entrada" title="Cambiar entre claro y oscuro">${PC.icono(PC.tema() === 'oscuro' ? 'sol' : 'luna')}<span>${PC.tema() === 'oscuro' ? 'Claro' : 'Oscuro'}</span></button>
           <button class="btn btn-sec btn-chico" id="reiniciar" title="Borra lo que se hizo en la demo y vuelve a los datos de ejemplo">${PC.icono('repetir')}<span>Reiniciar la demo</span></button>
         </div>
       </div>
@@ -160,7 +154,6 @@ PC.pintarEntrada = () => {
     PC.pintar();
     PC.aviso('Bienvenido, ' + u.nombre + ' · ' + s.corto);
   });
-  PC.$('#tema-entrada').onclick = () => { PC.cambiarTema(); PC.pintarEntrada(); };
   PC.$('#reiniciar').onclick = async () => {
     if (await PC.preguntar({ titulo: 'Reiniciar la demo', texto: 'Se borra lo que se hizo y vuelven los datos de ejemplo de hoy.', si: 'Reiniciar' })) { PC.reiniciar(); PC.pintarEntrada(); PC.aviso('Demo reiniciada'); }
   };
@@ -191,7 +184,7 @@ PC.pintarBarra = () => {
     <span class="barra-espacio"></span>
     <button class="barra-usuario" id="cambiar-persona" title="Cambiar de persona con su PIN">${PC.icono('usuario')}<span>${PC.esc(u.nombre)}</span>${PC.icono('repetir')}</button>
     <button class="btn-icono" id="ayuda" title="¿Cómo funciona esta pantalla?" aria-label="Cómo funciona esta pantalla">${PC.icono('ayuda')}</button>
-    <button class="btn-icono" id="tema" title="Cambiar a modo ${PC.tema() === 'oscuro' ? 'claro' : 'oscuro'}" aria-label="Cambiar tema">${PC.icono(PC.tema() === 'oscuro' ? 'sol' : 'luna')}</button>
+    ${PC.esDueno() ? `<a class="btn-icono barra-config ${r === 'ajustes' ? 'activo' : ''}" id="config" href="#/ajustes" title="Ajustes: menú, permisos, sucursales, gastos fijos y pantalla" aria-label="Ajustes">${PC.icono('engrane')}</a>` : ''}
     <button class="btn-icono" id="salir" title="Salir y volver a elegir sucursal" aria-label="Salir">${PC.icono('salir')}</button>`;
   const nLl = PC.pendientes ? PC.pendientes(PC.sucActual()).length : 0;
   const menu = PC.menuDe();
@@ -202,10 +195,10 @@ PC.pintarBarra = () => {
     const m = id => PC.MENU.find(x => x.id === id);
     const area = PC.AREAS.includes(act) ? m(act) : null;
     const nRev = PC.alertas ? PC.alertas(PC.diasAtras(6)).length : 0;
-    const a = (x, g) => `<a href="#/${x.id}" class="${act === x.id ? 'activo' : ''}" title="Ir a ${x.nombre}">${PC.icono(x.icono)}${g || ''}<span>${x.nombre}</span></a>`;
+    const a = (x, g) => `<a href="#/${x.id}" class="${act === x.id ? 'activo' : ''}" title="Ir a ${x.nombre}">${PC.icono(x.icono)}${g || ''}<span><span class="m-largo">${x.nombre}</span><span class="m-corto">${x.corto}</span></span></a>`;
     const gRev = nRev ? `<b class="globo" title="${nRev} para revisar">${nRev}</b>` : '';
     const suc = `<button class="menu-suc ${area ? 'activo' : ''}" data-areas aria-haspopup="true" aria-expanded="false" title="Vender, compras, inventario, personal, eventos y cierre de ${PC.esc(s.corto)}">${PC.icono('sucursal')}${nLl ? `<b class="globo" title="${nLl} ${nLl === 1 ? 'mesa llama' : 'mesas llaman'}">${nLl}</b>` : ''}<span><span class="ms-nom">${PC.esc(s.corto)}</span>${area ? `<span class="ms-area"> · ${area.corto}</span>` : ''}</span>${PC.icono('abajo', 'ms-flecha')}</button>`;
-    const html = a(m('sucursales')) + a(m('revisar'), gRev) + suc + a(m('ajustes'));
+    const html = a(m('sucursales')) + a(m('compras')) + a(m('revisar'), gRev) + suc;
     PC.$('#menu').innerHTML = html;
     PC.$('#nav-movil').innerHTML = html;
     PC.$('#nav-movil').style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
@@ -216,9 +209,9 @@ PC.pintarBarra = () => {
     PC.$('#nav-movil').style.gridTemplateColumns = 'repeat(' + menu.length + ', minmax(0, 1fr))';
   }
   PC.$('#menu').classList.toggle('menu-dueno', PC.esDueno());
+  PC.$('#nav-movil').classList.toggle('nav-dueno', PC.esDueno());
   PC.$('.app').classList.toggle('sin-nav', menu.length < 2);
   PC.$('#menu').classList.toggle('oculto', menu.length < 2);
-  PC.$('#tema').onclick = PC.cambiarTema;
   PC.$('#ayuda').onclick = () => PC.recorrido();
   PC.$('#cambiar-persona').onclick = PC.cambiarPersona;
   PC.$('#salir').onclick = () => { PC.ponerSesion(null); PC.estado.cuentaId = null; PC.estado.sueldos = null; location.hash = ''; PC.aplicarTema(); PC.pintarEntrada(); };
@@ -241,9 +234,10 @@ PC.abrirAreas = btn => {
   pop.setAttribute('role', 'dialog');
   pop.setAttribute('aria-label', 'Lo de ' + s.corto);
   pop.innerHTML = `
-    <div class="ap-cab"><small>Sucursal</small><b>${PC.esc(s.corto)}</b></div>
-    <nav class="ap-areas">${PC.AREAS.map(id => { const m = PC.MENU.find(x => x.id === id); return `<a href="#/${id}" class="${r === id ? 'activo' : ''}" title="Ir a ${m.nombre} de ${PC.esc(s.corto)}">${PC.icono(m.icono)}<span>${m.nombre}</span>${id === 'caja' && nLl ? `<b class="globo-chip">${nLl}</b>` : ''}</a>`; }).join('')}</nav>
-    <div class="ap-cambiar"><small>Cambiar a</small><div class="chips">${PC.SUCURSALES.filter(x => x.id !== s.id).map(x => `<button class="chip" data-ir-suc="${x.id}" title="Pasar a ${PC.esc(x.nombre)}">${PC.icono('sucursal')}<span>${PC.esc(x.corto)}</span></button>`).join('')}</div></div>`;
+    <div class="ap-cambiar ap-arriba"><small>Cambiar a</small><div class="ap-sucs">${PC.SUCURSALES.map(x => `<button class="ap-suc ${x.id === s.id ? 'activo' : ''}" ${x.id === s.id ? 'aria-current="true" disabled' : `data-ir-suc="${x.id}"`} title="${x.id === s.id ? 'Ya está en ' + PC.esc(x.nombre) : 'Pasar a ' + PC.esc(x.nombre)}">${PC.icono(x.id === s.id ? 'check' : 'sucursal')}<span><b>${PC.esc(x.corto)}</b><small>${x.id === s.id ? 'Aquí está' : PC.esc(x.dir)}</small></span></button>`).join('')}</div></div>
+    <div class="ap-cab"><small>Lo de</small><b>${PC.esc(s.corto)}</b></div>
+    <nav class="ap-areas">${PC.AREAS.filter(id => id !== 'compras').map(id => { const m = PC.MENU.find(x => x.id === id); return `<a href="#/${id}" class="${r === id ? 'activo' : ''}" title="Ir a ${m.nombre} de ${PC.esc(s.corto)}">${PC.icono(m.icono)}<span>${m.nombre}</span>${id === 'caja' && nLl ? `<b class="globo-chip">${nLl}</b>` : ''}</a>`; }).join('')}</nav>
+`;
   document.body.appendChild(pop);
   if (!movil) {
     const rc = btn.getBoundingClientRect();
@@ -273,7 +267,7 @@ PC.abrirAreas = btn => {
     PC.pintar();
     PC.aviso('Ahora en ' + PC.suc(b.dataset.irSuc).corto);
   });
-  const primero = PC.$('.ap-areas a.activo', pop) || PC.$('.ap-areas a', pop);
+  const primero = PC.$('[data-ir-suc]', pop) || PC.$('.ap-areas a', pop);
   if (primero && !movil) primero.focus({ preventScroll: true });
 };
 

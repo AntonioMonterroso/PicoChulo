@@ -169,14 +169,14 @@ PC.semillaTraslados = db => {
 PC.PERIODOS = [['hoy', 'Hoy', 0], ['7', '7 días', 6], ['14', '14 días', 13]];
 
 PC.vistas.sucursales = cont => {
-  const per = PC.estado.periodoSuc || 'hoy';
-  const tit = { hoy: 'Hoy', 7: 'Últimos 7 días', 14: 'Últimos 14 días' }[per];
+  const g = PC.estado.gan || (PC.estado.gan = { tipo: 'dia', ref: PC.hoy() });
+  const per = PC.periodoGan(g.tipo, g.ref);
   cont.innerHTML = `
-    <div class="cabeza"><div><h1>${tit}</h1><p>${PC.fechaLarga(PC.hoy())} · las ${PC.SUCURSALES.length} sucursales</p></div></div>
+    <div class="cabeza"><div><h1>${per.titulo}</h1><p>${per.sub} · las ${PC.SUCURSALES.length} sucursales</p></div></div>
     <div id="atencion"></div>
     <div id="sub"></div>`;
   PC.franjaAtencion(PC.$('#atencion', cont));
-  PC.subResumenSuc(PC.$('#sub', cont));
+  PC.subResumenSuc(PC.$('#sub', cont), per);
 };
 
 PC.franjaAtencion = caja => {
@@ -214,14 +214,14 @@ PC.vistas.revisar = cont => {
 
 PC.vistas.ajustes = cont => {
   const sub = PC.estado.sub.ajustes || 'precios';
-  const tabs = [['precios', 'menu', 'Menú y precios', 'Un precio para las tres sucursales'], ['permisos', 'candado', 'Lo que ve cada quien', 'Qué puede abrir cada persona con su PIN'], ['sucs', 'sucursal', 'Sucursales', 'Dirección, mesas y fondo de caja']];
+  const tabs = [['precios', 'menu', 'Menú y precios', 'Un precio para las tres sucursales'], ['permisos', 'candado', 'Lo que ve cada quien', 'Qué puede abrir cada persona con su PIN'], ['sucs', 'sucursal', 'Sucursales', 'Dirección, mesas y fondo de caja'], ['fijos', 'cuaderno', 'Gastos fijos', 'Alquiler, luz, agua e internet de cada mes'], ['pantalla', 'luna', 'Pantalla', 'Claro u oscuro para todos los aparatos']];
   cont.innerHTML = `
     <div class="cabeza"><div><h1>Ajustes</h1><p>Se cambian poco y valen para las ${PC.SUCURSALES.length} sucursales</p></div></div>
     <div class="subtabs">${tabs.map(([id, ic, n, t]) => `<button class="chip ${sub === id ? 'activo' : ''}" data-sub="${id}" title="${t}">${PC.icono(ic)}<span>${n}</span></button>`).join('')}</div>
     <div id="sub"></div>`;
   PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => { PC.estado.sub.ajustes = b.dataset.sub; PC.pintarVista(); });
   const caja = PC.$('#sub', cont);
-  ({ precios: PC.subPrecios, permisos: PC.subPermisos, sucs: PC.subSucs })[sub](caja);
+  ({ precios: PC.subPrecios, permisos: PC.subPermisos, sucs: PC.subSucs, fijos: PC.subFijos, pantalla: PC.subPantalla })[sub](caja);
 };
 
 PC.NOMBRES_PERMISO = () => Object.fromEntries([['mesero', 'Mesas'], ...PC.PERMISOS]);
@@ -268,6 +268,68 @@ PC.subPermisos = caja => {
   });
 };
 
+PC.subPantalla = caja => {
+  const t = PC.tema();
+  const op = (id, ico, n, d) => `<button class="tema-op ${t === id ? 'activo' : ''}" data-tema-op="${id}" aria-pressed="${t === id}" title="${n}">
+      <span class="tema-muestra muestra-${id}" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="tema-txt">${PC.icono(ico)}<b>${n}</b>${t === id ? `<span class="etiqueta et-naranja">${PC.icono('check')}Puesto</span>` : ''}</span>
+      <small>${d}</small>
+    </button>`;
+  caja.innerHTML = `
+    <div class="tema-ops">
+      ${op('claro', 'sol', 'Claro', 'Para el día y lugares con mucha luz.')}
+      ${op('oscuro', 'luna', 'Oscuro', 'Para la noche; cansa menos la vista.')}
+    </div>
+    <p class="nota-suave" style="margin-top:12px">Vale para caja, meseros y cocina de las ${PC.SUCURSALES.length} sucursales.</p>`;
+  PC.$$('[data-tema-op]', caja).forEach(b => b.onclick = () => { PC.ponerTema(b.dataset.temaOp); PC.aviso(b.dataset.temaOp === 'oscuro' ? 'Pantalla oscura para todos' : 'Pantalla clara para todos'); });
+};
+
+PC.subFijos = caja => {
+  const fijos = PC.db.fijos || (PC.db.fijos = []);
+  const porSuc = PC.SUCURSALES.map(sc => ({ sc, lista: fijos.filter(f => f.suc === sc.id) }));
+  const total = fijos.reduce((a, f) => a + f.monto, 0);
+  caja.innerHTML = `
+    <div class="fijos-resumen tarjeta"><div><small>Al mes, las ${PC.SUCURSALES.length}</small><strong>${PC.q(total)}</strong></div><div><small>Por día</small><strong>${PC.q(total / 30)}</strong></div><p class="nota-suave">La ganancia real los reparte entre los días del mes.</p></div>
+    <div class="fijos-grid">${porSuc.map(({ sc, lista }) => `
+      <div class="tarjeta">
+        <div class="tarjeta-cab"><h3>${PC.esc(sc.corto)}</h3><span class="tenue">${PC.q(lista.reduce((a, f) => a + f.monto, 0))} al mes</span></div>
+        <div class="tarjeta-cuerpo"><table class="tabla">
+          <tbody>${lista.length ? lista.map(f => `<tr><td><b>${PC.esc(f.nombre)}</b><br><small class="tenue">Se paga el ${f.dia}</small></td><td class="der num">${PC.q(f.monto)}</td><td class="acc"><button class="btn-icono" data-fijo="${f.id}" title="Cambiar ${PC.esc(f.nombre)}" aria-label="Cambiar ${PC.esc(f.nombre)}">${PC.icono('lapiz')}</button></td></tr>`).join('') : `<tr><td class="tenue">Sin gastos fijos</td></tr>`}</tbody>
+        </table></div>
+        <div class="tarjeta-pie"><button class="btn btn-sec btn-chico" data-fijo-nuevo="${sc.id}" title="Agregar un gasto fijo a ${PC.esc(sc.corto)}">${PC.icono('mas')}<span>Agregar</span></button></div>
+      </div>`).join('')}</div>`;
+  const editarFijo = (f, suc) => {
+    const nuevo = !f;
+    const x = f || { suc, nombre: '', cat: 'Alquiler', monto: 0, dia: 1 };
+    PC.ventana({
+      titulo: nuevo ? 'Nuevo gasto fijo · ' + PC.suc(suc).corto : x.nombre, ancho: 460,
+      cuerpo: `<label class="campo"><span>Nombre</span><input class="entrada" id="fj-nom" maxlength="40" value="${PC.esc(x.nombre)}" placeholder="Ej.: Alquiler del local"></label>
+        <div class="fila-campos">
+          <label class="campo"><span>Monto al mes (Q)</span><input class="entrada" id="fj-monto" type="number" inputmode="decimal" min="0" step="10" value="${x.monto || ''}"></label>
+          <label class="campo"><span>Día que se paga</span><input class="entrada" id="fj-dia" type="number" inputmode="numeric" min="1" max="28" step="1" value="${x.dia}"></label>
+        </div>
+        <label class="campo"><span>Tipo de gasto</span><select class="entrada" id="fj-cat">${['Alquiler', 'Luz', 'Agua', 'Internet', 'Mantenimiento', 'Varios'].map(c => `<option ${c === x.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></label>`,
+      botones: [
+        ...(nuevo ? [] : [{ texto: 'Quitar', icono: 'basura', clase: 'btn-sec', accion: () => { PC.db.fijos = PC.db.fijos.filter(y => y !== f); PC.refrescar(); PC.aviso('Gasto fijo quitado'); } }]),
+        { texto: 'Cancelar', clase: 'btn-sec' },
+        { texto: 'Guardar', icono: 'check', clase: 'btn-pri', accion: v => {
+          const nombre = PC.$('#fj-nom', v).value.trim();
+          const monto = parseFloat(PC.$('#fj-monto', v).value);
+          const dia = parseInt(PC.$('#fj-dia', v).value, 10);
+          if (!nombre) { PC.aviso('Escriba el nombre', 'error'); return false; }
+          if (!(monto > 0)) { PC.aviso('Escriba el monto', 'error'); return false; }
+          if (!(dia >= 1 && dia <= 28)) { PC.aviso('El día va del 1 al 28', 'error'); return false; }
+          Object.assign(x, { nombre, monto, dia, cat: PC.$('#fj-cat', v).value });
+          if (nuevo) { x.id = PC.id('f'); PC.db.fijos.push(x); }
+          PC.refrescar(); PC.aviso(nuevo ? 'Gasto fijo agregado' : 'Gasto fijo cambiado');
+        } }
+      ]
+    });
+  };
+  PC.$$('[data-fijo]', caja).forEach(b => b.onclick = () => editarFijo(fijos.find(f => f.id === b.dataset.fijo)));
+  PC.$$('[data-fijo-nuevo]', caja).forEach(b => b.onclick = () => editarFijo(null, b.dataset.fijoNuevo));
+};
+
 PC.subSucs = caja => {
   caja.innerHTML = `
     <div class="tarjeta">
@@ -311,68 +373,121 @@ PC.subSucs = caja => {
   });
 };
 
-PC.subResumenSuc = caja => {
-  const per = PC.estado.periodoSuc || 'hoy';
-  const n = PC.PERIODOS.find(p => p[0] === per)[2];
-  const fechas = Array.from({ length: n + 1 }, (_, k) => PC.diasAtras(n - k));
+PC.compara = (a, b, nombre, sinDatos) => {
+  if (sinDatos) return `<span class="comp">Sin datos de ${nombre}</span>`;
+  const d = PC.r2(a - b);
+  if (Math.abs(d) < 0.5) return `<span class="comp">Igual que ${nombre}</span>`;
+  const pct = Math.abs(b) >= 1 ? ' · ' + Math.round(Math.abs(d / b) * 100) + ' %' : '';
+  return `<span class="comp ${d > 0 ? 'sube' : 'baja'}">${PC.icono('flecha', 'comp-flecha')}${d > 0 ? 'Q ' + PC.num2(d) + ' más' : 'Q ' + PC.num2(-d) + ' menos'}${pct}<small> que ${nombre}</small></span>`;
+};
+
+PC.num2 = n => PC.q(n).replace(/^-?Q\s?/, '').replace(/^-/, '');
+
+PC.subResumenSuc = (caja, per) => {
+  const g = PC.estado.gan;
   const hoy = PC.hoy();
+  const t = PC.ganancia(null, per.desde, per.hasta);
+  const a = PC.ganancia(null, per.ant.desde, per.ant.hasta);
+  const menos = (n, v, ico, titulo) => `<div class="l" title="${titulo || ''}"><span>${PC.icono(ico)}${n}</span><span>− ${PC.q(v)}</span></div>`;
+  const signo = v => `<span class="${v < 0 ? 'falto' : ''}">${PC.q(v)}</span>`;
+  const varios = t.dias.length > 1;
+  const maxD = Math.max(1, ...t.dias.map(d => Math.abs(d.real)));
   const datos = PC.SUCURSALES.map(s => {
-    const dias = fechas.map(f => ({ f, r: PC.resumenDia(s.id, f) }));
-    const suma = k => dias.reduce((a, d) => a + (typeof k === 'function' ? k(d.r) : d.r[k]), 0);
+    const x = PC.ganancia(s.id, per.desde, per.hasta);
     const cuentas = PC.db.cuentas.filter(c => c.suc === s.id);
-    const ahora = PC.db.asistencia.filter(a => a.suc === s.id && a.fecha === hoy && a.entra && !a.sale).length;
-    const cierre = PC.db.cierres.find(c => c.suc === s.id && c.fecha === hoy);
     return {
-      s, dias, cierre, ahora,
-      vendido: suma(r => r.vendido + r.eventosCobrado), gastos: suma(r => r.comprasTotal + r.gastosTotal), quedo: suma('quedo'), tickets: suma('tickets'), libras: suma('librasVendidas'),
+      s, x, cierre: PC.db.cierres.find(c => c.suc === s.id && c.fecha === hoy),
+      ahora: PC.db.asistencia.filter(z => z.suc === s.id && z.fecha === hoy && z.entra && !z.sale).length,
       mesas: cuentas.filter(c => c.tipo === 'mesa').length, llevar: cuentas.filter(c => c.tipo !== 'mesa').length,
-      cocina: PC.comandasDe(s.id).filter(k => !k.listo).length, camino: PC.porRecibir(s.id).length,
-      carne: PC.stock(s.id, 'carnitas')
+      cocina: PC.comandasDe(s.id).filter(k => !k.listo).length, camino: PC.porRecibir(s.id).length, carne: PC.stock(s.id, 'carnitas')
     };
   });
-  const tot = k => datos.reduce((a, d) => a + d[k], 0);
-  const maxV = Math.max(1, ...datos.map(d => d.vendido));
-  const maxDia = Math.max(1, ...datos.flatMap(d => d.dias.map(x => x.r.vendido + x.r.eventosCobrado)));
-  const mejor = datos.slice().sort((a, b) => b.vendido - a.vendido)[0];
-  const enCurso = q => per === 'hoy' && q < 0;
+  const maxV = Math.max(1, ...datos.map(d => d.x.vendido + d.x.eventos));
+  const mejor = datos.slice().sort((p, q) => q.x.real - p.x.real)[0];
+  const esHoy = per.hasta === hoy;
+  const puedeSig = per.sig <= hoy;
+  const picker = g.tipo === 'mes' ? `<input type="month" id="gan-elegir" max="${hoy.slice(0, 7)}" value="${per.desde.slice(0, 7)}" tabindex="-1" aria-hidden="true">` : `<input type="date" id="gan-elegir" max="${hoy}" value="${g.ref}" tabindex="-1" aria-hidden="true">`;
   caja.innerHTML = `
-    <div class="chips periodo" role="group" aria-label="Periodo">${PC.PERIODOS.map(([id, nom]) => `<button class="chip ${per === id ? 'activo' : ''}" data-per="${id}" title="Ver ${nom.toLowerCase()}">${nom}</button>`).join('')}</div>
-    <div class="cifras">
-      <div class="tarjeta cifra destacada"><small>${PC.icono('dinero')}Vendido</small><strong data-c="${tot('vendido')}">${PC.q(tot('vendido'))}</strong><span>${PC.num(tot('tickets'))} tickets · las ${datos.length}</span></div>
-      <div class="tarjeta cifra"><small>${PC.icono('compras')}Compras y gastos</small><strong>${PC.q(tot('gastos'))}</strong><span>${tot('vendido') ? PC.pct(tot('gastos') / tot('vendido')) + ' de lo vendido' : '—'}</span></div>
-      <div class="tarjeta cifra"><small>${PC.icono('grafica')}Quedó</small><strong class="${tot('quedo') < 0 && !enCurso(tot('quedo')) ? 'falto' : ''}">${PC.q(tot('quedo'))}</strong><span>${enCurso(tot('quedo')) ? 'Compró hoy; el día sigue' : 'Vendido menos gastos'}</span></div>
-      <div class="tarjeta cifra"><small>${PC.icono('olla')}Carne vendida</small><strong>${PC.lb(tot('libras'))}</strong><span>${PC.lb(tot('carne'))} cocida en las ${datos.length}</span></div>
+    <div class="gan-barra">
+      <div class="seg" role="group" aria-label="Periodo">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']].map(([id, n]) => `<button class="${g.tipo === id ? 'activo' : ''}" data-gtipo="${id}" title="Ver por ${n.toLowerCase()}">${n}</button>`).join('')}</div>
+      <div class="gan-nav">
+        <button class="btn-icono" id="gan-ant" title="Ver el periodo anterior" aria-label="Periodo anterior">${PC.icono('atras')}</button>
+        <button class="gan-fecha" id="gan-fecha" title="Elegir otra fecha">${PC.icono('calendario')}<span>${per.titulo}</span>${picker}</button>
+        <button class="btn-icono" id="gan-sig" title="Ver el periodo siguiente" aria-label="Periodo siguiente" ${puedeSig ? '' : 'disabled'}>${PC.icono('flecha')}</button>
+        ${esHoy ? '' : `<button class="btn btn-sec btn-chico" id="gan-hoy" title="Volver a hoy">Volver a hoy</button>`}
+      </div>
     </div>
+    <div class="gan-grid">
+      <article class="tarjeta gan-card gan-real">
+        <div class="gan-cab"><h3>${PC.icono('grafica')}Ganancia real</h3><span class="etiqueta et-naranja">Con todo</span></div>
+        <strong class="gan-monto ${t.real < 0 ? 'falto' : ''}">${PC.q(t.real)}</strong>
+        ${PC.compara(t.real, a.real, per.ant.nombre, a.sinDatos)}
+        <div class="lineas-costo gan-lineas">
+          <div class="l"><span>${PC.icono('dinero')}Vendido${t.eventos ? ' y eventos' : ''}</span><span>${PC.q(t.vendido + t.eventos)}</span></div>
+          ${menos('Compras', t.compras, 'compras')}
+          ${menos('Gastos del negocio', t.gastos, 'lista', 'Bolsas, transporte, limpieza y lo demás')}
+          ${menos('Personal', t.personal, 'equipo', 'Sueldos, IGSS patronal, bonificación y la parte de aguinaldo y bono 14')}
+          ${menos('Fijos del mes', t.fijos, 'sucursal', 'Alquiler, luz, agua e internet repartidos por día')}
+          <div class="l total"><span>Ganó</span>${signo(t.real)}</div>
+        </div>
+        <p class="gan-nota">${esHoy && g.tipo === 'dia' ? '<b>El día sigue:</b> ya se anotaron las compras de la mañana y faltan ventas. ' : ''}Sueldos, IGSS, aguinaldo, bono 14, alquiler y luz, repartidos por día.</p>
+      </article>
+      <article class="tarjeta gan-card gan-dinero">
+        <div class="gan-cab"><h3>${PC.icono('dinero')}Dinero que quedó</h3><span class="etiqueta et-gris">Como salió</span></div>
+        <strong class="gan-monto ${t.dinero < 0 ? 'falto' : ''}">${PC.q(t.dinero)}</strong>
+        ${PC.compara(t.dinero, a.dinero, per.ant.nombre, a.sinDatos)}
+        <div class="lineas-costo gan-lineas">
+          <div class="l"><span>${PC.icono('dinero')}Entró</span><span>${PC.q(t.vendido + t.eventos)}</span></div>
+          ${menos('Compras', t.compras, 'compras')}
+          ${menos('Gastos del negocio', t.gastos, 'lista')}
+          ${menos('Sueldos y adelantos pagados', t.sueldosPagados, 'equipo')}
+          ${menos('Fijos e IGSS pagados', t.fijosPagados, 'sucursal')}
+          <div class="l total"><span>Quedó</span>${signo(t.dinero)}</div>
+        </div>
+        <p class="gan-nota">Lo que entró menos lo que salió de verdad, el día en que salió.</p>
+      </article>
+    </div>
+    ${varios ? `<div class="tarjeta gan-dias">
+      <div class="tarjeta-cab"><h3>Ganancia real por día</h3><span class="tenue">${t.tickets ? PC.num(t.tickets) + ' tickets · ' + PC.lb(t.libras) + ' de carne' : ''}</span></div>
+      <div class="gan-barras" style="grid-template-columns:repeat(${t.dias.length},minmax(0,1fr))">${t.dias.map(d => `<div class="gb ${d.real < 0 ? 'neg' : ''} ${d.f === hoy ? 'hoy' : ''}" title="${PC.fechaLarga(d.f)}: ganó ${PC.q(d.real)} · quedó ${PC.q(d.dinero)}"><i style="height:${Math.max(4, Math.abs(d.real) / maxD * 100)}%"></i><small>${Number(d.f.slice(8))}</small></div>`).join('')}</div>
+    </div>` : ''}
     <div class="suc-grid">${datos.map(d => `
-      <article class="tarjeta suc-card ${d === mejor && d.vendido ? 'mejor' : ''}">
+      <article class="tarjeta suc-card ${d === mejor && d.x.real > 0 ? 'mejor' : ''}">
         <div class="suc-cab">
           <h2>${PC.esc(d.s.corto)}</h2>
-          ${d === mejor && d.vendido && datos.length > 1 ? `<span class="etiqueta et-naranja">${PC.icono('grafica')}La que más vende</span>` : ''}
-          <span class="etiqueta ${d.cierre ? 'et-verde' : 'et-gris'}">${d.cierre ? 'Cerró ' + d.cierre.hora : 'Abierta'}</span>
+          ${d === mejor && d.x.real > 0 ? `<span class="etiqueta et-naranja">${PC.icono('grafica')}La que más gana</span>` : ''}
+          ${esHoy ? `<span class="etiqueta ${d.cierre ? 'et-verde' : 'et-gris'}">${d.cierre ? 'Cerró ' + d.cierre.hora : 'Abierta'}</span>` : ''}
         </div>
-        <div class="suc-venta"><small>Vendido</small><strong>${PC.q(d.vendido)}</strong>
-          <div class="barra-prog" title="${PC.pct(d.vendido / Math.max(1, tot('vendido')))} del total"><i style="width:${d.vendido / maxV * 100}%"></i></div></div>
-        ${n ? `<div class="barras-dias suc-dias" style="grid-template-columns:repeat(${fechas.length},1fr)">${d.dias.map(x => { const vv = x.r.vendido + x.r.eventosCobrado; return `<div title="${PC.fechaLarga(x.f)}: ${PC.q(vv)}"><i style="height:${Math.max(3, vv / maxDia * 100)}%"></i><small>${Number(x.f.slice(8))}</small></div>`; }).join('')}</div>` : ''}
+        <div class="suc-venta"><small>Vendido</small><strong>${PC.q(d.x.vendido + d.x.eventos)}</strong>
+          <div class="barra-prog" title="${PC.pct((d.x.vendido + d.x.eventos) / Math.max(1, t.vendido + t.eventos))} del total"><i style="width:${(d.x.vendido + d.x.eventos) / maxV * 100}%"></i></div></div>
         <div class="lineas-costo">
-          <div class="l"><span>Compras y gastos</span><span>${PC.q(d.gastos)}</span></div>
-          <div class="l total"><span>Quedó${enCurso(d.quedo) && !d.cierre ? '<span class="sub">Compró hoy; el día sigue</span>' : ''}</span><span class="${d.quedo < 0 && !(enCurso(d.quedo) && !d.cierre) ? 'falto' : ''}">${PC.q(d.quedo)}</span></div>
-          <div class="l"><span>Tickets</span><span>${PC.num(d.tickets)}</span></div>
-          <div class="l"><span>Carne vendida</span><span>${PC.lb(d.libras)}</span></div>
+          <div class="l total"><span>Ganancia real</span>${signo(d.x.real)}</div>
+          <div class="l"><span>Dinero que quedó</span>${signo(d.x.dinero)}</div>
+          <div class="l"><span>Tickets</span><span>${PC.num(d.x.tickets)}</span></div>
+          <div class="l"><span>Carne vendida</span><span>${PC.lb(d.x.libras)}</span></div>
         </div>
-        <div class="suc-ahora">
+        ${esHoy ? `<div class="suc-ahora">
           <span>${PC.icono('mesa')}${d.mesas} de ${d.s.mesas} mesas</span>
           <span>${PC.icono('bolsa')}${d.llevar} para llevar</span>
           <span>${PC.icono('cocina')}${d.cocina} en cocina</span>
           <span>${PC.icono('equipo')}${d.ahora} trabajando</span>
           <span class="${d.carne < 5 ? 'falto' : ''}">${PC.icono('olla')}${PC.lb(d.carne)} de carne</span>
-          ${d.camino ? `<span class="etiqueta et-naranja" title="Le llega un envío">${PC.icono('camion')}Le llega</span>` : ''}
-        </div>
+          ${d.camino ? `<span class="etiqueta et-naranja">${PC.icono('camion')}Le llega un envío</span>` : ''}
+        </div>` : ''}
         <button class="btn ${d.s.id === PC.sucActual() ? 'btn-sec' : 'btn-pri'}" data-entrar="${d.s.id}" title="Trabajar en ${PC.esc(d.s.nombre)}">${PC.icono('entrar')}<span>${d.s.id === PC.sucActual() ? 'Ya está aquí' : 'Entrar'}</span></button>
       </article>`).join('')}</div>`;
-  PC.$$('[data-per]', caja).forEach(b => b.onclick = () => { PC.estado.periodoSuc = b.dataset.per; PC.pintarVista(); });
+  const ir = ref => { g.ref = ref > hoy ? hoy : ref; PC.pintarVista(); };
+  PC.$$('[data-gtipo]', caja).forEach(b => b.onclick = () => { g.tipo = b.dataset.gtipo; PC.pintarVista(); });
+  PC.$('#gan-ant', caja).onclick = () => ir(PC.sumarDias(per.desde, -1));
+  PC.$('#gan-sig', caja).onclick = () => { if (puedeSig) ir(per.sig); };
+  const hoyB = PC.$('#gan-hoy', caja);
+  if (hoyB) hoyB.onclick = () => ir(hoy);
+  const el = PC.$('#gan-elegir', caja);
+  PC.$('#gan-fecha', caja).onclick = e => { if (e.target === el) return; try { el.showPicker(); } catch (x) { el.focus(); el.click(); } };
+  el.onchange = () => { if (!el.value) return; ir(g.tipo === 'mes' ? el.value + '-01' : el.value); };
   PC.$$('[data-entrar]', caja).forEach(b => b.onclick = () => {
-    const s = PC.sesion();
-    PC.ponerSesion({ ...s, suc: b.dataset.entrar });
+    const ss = PC.sesion();
+    PC.ponerSesion({ ...ss, suc: b.dataset.entrar });
     PC.estado.cuentaId = null; PC.estado.borrador = null;
     PC.pintarBarra();
     location.hash = '#/caja';
@@ -431,7 +546,7 @@ PC.semillaControl = (db, rnd) => {
   db.ajustes.conteos = db.ajustes.conteos || [];
   const difs = { centro: [0, 0, 0, -15, 0, 0, 5, 0, 0, 0, 0, 0, 0], calzada: [0, -40, 0, 0, 0, 0, 0, -10, 0, 0, 0, 0, 0], terminal: [0, 0, 0, 0, -25, 0, 0, 0, 0, 0, 0, -5, 0] };
   PC.SUCURSALES.forEach(sc => {
-    for (let d = 1; d <= 13; d++) {
+    for (let d = 1; d <= PC.DIAS_HISTORIA; d++) {
       const f = PC.diasAtras(d);
       if (sc.id === 'terminal' && d === 3) continue;
       const r = PC.resumenDia(sc.id, f);

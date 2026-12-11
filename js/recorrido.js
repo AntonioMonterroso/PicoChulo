@@ -1,8 +1,7 @@
 PC.RECORRIDOS = {
   caja: [
-    ['#abiertas .abiertas-lista', 'Todo lo abierto. Toque una mesa o un pedido para seguir ahí.'],
-    ['#ab-mesa', 'Abre una mesa.'],
-    ['#ab-llevar', 'Pedido para llevar o a domicilio.'],
+    ['#abiertas .cp-grupos', 'Mesas y pedidos para llevar. Cada uno dice qué pasa: pide la cuenta, llama, comida lista, en camino.'],
+    ['#abiertas .cp-nuevas', 'Venta rápida en el mostrador, abrir una mesa o un pedido para llevar.'],
     ['#ab-mapa', 'Todas las mesas: mover, juntar y tarjetas QR.'],
     ['.cats', 'Partes del menú.'],
     ['.productos > :first-child', 'Toque un producto para agregarlo.'],
@@ -36,10 +35,13 @@ PC.RECORRIDOS = {
   ],
   sucursales: [
     ['.atencion', 'Lo que pide su atención. Tóquelo y lo lleva a donde se arregla.'],
+    ['.gan-barra', 'Día, semana o mes. Con las flechas o el calendario ve días, semanas o meses anteriores.'],
+    ['.gan-real', 'Ganancia real: con sueldos, IGSS, aguinaldo, bono 14, alquiler y luz repartidos por día.'],
+    ['.gan-dinero', 'Dinero que quedó: lo que entró menos lo que salió de verdad ese día.'],
     ['.suc-grid', 'Cada sucursal lado a lado. «Entrar» lo lleva a esa sucursal.'],
-    ['.menu-suc', 'Vender, compras, inventario, personal, eventos y cierre de la sucursal en que está.'],
+    ['.menu-suc', 'Cambiar de sucursal y lo de esta sucursal: vender, inventario, personal, eventos y cierre.'],
     ['.menu a[href="#/revisar"], .nav-movil a[href="#/revisar"]', 'Todo lo raro: faltantes, anulados, descuentos y cierres.'],
-    ['.menu a[href="#/ajustes"], .nav-movil a[href="#/ajustes"]', 'Precios, lo que ve cada quien y datos de cada sucursal.']
+    ['#config', 'Ajustes: precios, permisos, sucursales, gastos fijos y pantalla clara u oscura.']
   ],
   revisar: [
     ['.filtros-ctl', 'Elija los días y la sucursal.'],
@@ -47,7 +49,7 @@ PC.RECORRIDOS = {
     ['.alertas', 'Cada caso con sucursal, día, hora y quién.']
   ],
   ajustes: [
-    ['.subtabs', 'Menú y precios, lo que ve cada quien y los datos de cada sucursal.'],
+    ['.subtabs', 'Menú y precios, lo que ve cada quien, sucursales, gastos fijos y pantalla.'],
     ['.btn-icono[data-precio], .btn-icono[data-perm], .btn-icono[data-suc-ed]', 'Con el lápiz se cambia.']
   ],
   compras: [

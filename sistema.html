@@ -15,10 +15,8 @@
   <script>
     (function () {
       try {
-        var s = JSON.parse(sessionStorage.getItem('picochulo.sesion') || 'null');
         var d = JSON.parse(localStorage.getItem('picochulo.demo.v1') || 'null');
-        var t = s && d && d.prefs && d.prefs[s.usuario] && d.prefs[s.usuario].tema;
-        if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+        var t = new URLSearchParams(location.search).get('tema') || (d && d.ajustes && d.ajustes.tema) || 'claro';
         document.documentElement.setAttribute('data-tema', t);
       } catch (e) {}
     })();
@@ -40,8 +38,10 @@
   <script src="js/nomina.js"></script>
   <script src="js/eventos.js"></script>
   <script src="js/puestos.js"></script>
+  <script src="js/ganancia.js"></script>
   <script src="js/sucursales.js"></script>
   <script src="js/cierre.js"></script>
   <script src="js/recorrido.js"></script>
+  <script src="js/hora-pico.js"></script>
 </body>
 </html>
