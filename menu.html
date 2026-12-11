@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Menú · Carnitas El Pico Chulo</title>
+  <meta name="description" content="Menú de Carnitas El Pico Chulo, Retalhuleu: tacos, carnitas por libra, platos de la casa y bebidas naturales.">
+  <meta name="theme-color" content="#6B4A2B">
+  <link rel="icon" href="img/icono-512.png">
+  <link rel="apple-touch-icon" href="img/icono-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/menu.css">
+  <script>
+    (function () {
+      var t = sessionStorage.getItem('picochulo.menu.tema');
+      if (!t) t = 'claro';
+      document.documentElement.setAttribute('data-tema', t);
+    })();
+  </script>
+</head>
+<body class="mq">
+  <div id="menu-qr"></div>
+  <script src="js/util.js"></script>
+  <script src="js/iconos.js"></script>
+  <script src="js/datos.js"></script>
+  <script src="js/menu-qr.js"></script>
+</body>
+</html>

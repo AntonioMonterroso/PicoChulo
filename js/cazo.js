@@ -1,0 +1,269 @@
+PC.ollaSVG = cocinando => `<svg viewBox="0 0 170 120" aria-hidden="true">
+  ${cocinando ? `<g class="vapor" fill="none" stroke="var(--texto-2)" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M62 30c-6-8 6-12 0-22"/><path d="M85 28c-6-8 6-12 0-22"/><path d="M108 30c-6-8 6-12 0-22"/></g>` : ''}
+  <ellipse cx="85" cy="44" rx="68" ry="10" fill="var(--cafe-oscuro)"/>
+  <path d="M17 44h136l-8 52a18 18 0 0 1-18 15H43a18 18 0 0 1-18-15z" fill="${cocinando ? 'var(--naranja)' : 'var(--cafe)'}"/>
+  <path d="M30 60h110" stroke="rgba(255,255,255,.25)" stroke-width="4"/>
+  <path d="M8 48h12M150 48h12" stroke="var(--cafe-oscuro)" stroke-width="8" stroke-linecap="round"/>
+  ${cocinando ? '<g fill="var(--rojo)"><path d="M55 117l6-12 6 12z"/><path d="M80 117l6-14 6 14z"/><path d="M105 117l6-12 6 12z"/></g>' : ''}
+</svg>`;
+
+PC.vistas.cazo = cont => {
+  const sub = PC.estado.sub.cazo || 'cazo';
+  cont.innerHTML = `
+    <div class="cabeza">
+      <div><h1>Carne e inventario</h1><p>${PC.esc(PC.suc(PC.sucActual()).nombre)}</p></div>
+      <div class="acciones"><button class="btn btn-sec" id="enviar" title="Mandar carne o insumos a otra sucursal">${PC.icono('camion')}<span>Enviar</span></button><button class="btn btn-pri" id="montar" title="Anotar carne que se pone a cocinar">${PC.icono('fuego')}<span>Cocinar carne</span></button></div>
+    </div>
+    <div class="subtabs">
+      <button class="chip ${sub === 'cazo' ? 'activo' : ''}" data-sub="cazo" title="La carne de hoy">${PC.icono('olla')}<span>Carne de hoy</span></button>
+      <button class="chip ${sub === 'existencias' ? 'activo' : ''}" data-sub="existencias" title="Lo que hay de cada insumo">${PC.icono('lista')}<span>Lo que hay</span></button>
+      <button class="chip ${sub === 'platos' ? 'activo' : ''}" data-sub="platos" title="Cuánto cuesta y cuánto deja cada producto">${PC.icono('plato')}<span>Costo por plato</span></button>
+      <button class="chip ${sub === 'envios' ? 'activo' : ''}" data-sub="envios" title="Lo que se manda y se recibe de otras sucursales">${PC.icono('camion')}<span>Envíos</span></button>
+    </div>
+    <div id="sub"></div>`;
+  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => { PC.estado.sub.cazo = b.dataset.sub; PC.pintarVista(); });
+  PC.$('#montar').onclick = PC.formCazo;
+  PC.$('#enviar').onclick = PC.formTraslado;
+  const caja = PC.$('#sub');
+  if (sub === 'cazo') PC.subCazo(caja);
+  else if (sub === 'existencias') PC.subExistencias(caja);
+  else if (sub === 'envios') PC.listaTraslados(caja, PC.sucActual());
+  else PC.subPlatos(caja);
+};
+
+PC.subCazo = caja => {
+  const suc = PC.sucActual();
+  const hoy = PC.hoy();
+  const r = PC.resumenDia(suc, hoy);
+  const cazos = r.cazos;
+  const cruda = cazos.reduce((a, z) => a + z.cruda, 0);
+  const listos = cazos.filter(z => z.estado === 'listo');
+  const crudaListos = listos.reduce((a, z) => a + z.cruda, 0);
+  const cocida = listos.reduce((a, z) => a + z.cocida, 0);
+  const costo = listos.reduce((a, z) => a + z.costo, 0);
+  const rend = crudaListos ? cocida / crudaListos : 0;
+  const costoLb = cocida ? costo / cocida : PC.insumo('carnitas').costo;
+  const ganLb = PC.precioLibra() - costoLb;
+  const enCuentas = PC.librasEnCuentas(suc);
+  const apartado = PC.apartadoEventos(suc, hoy);
+  const evHoy = PC.db.eventos.filter(e => e.suc === suc && e.estado === 'confirmado' && (e.fecha === hoy || e.fecha === PC.sumarDias(hoy, 1))).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+  const hay = PC.stock(suc, 'carnitas');
+  const historia = Array.from({ length: 14 }, (_, k) => PC.diasAtras(13 - k)).map(f => {
+    const zs = PC.delDia('cazos', suc, f).filter(z => z.estado === 'listo');
+    const cr = zs.reduce((a, z) => a + z.cruda, 0), co = zs.reduce((a, z) => a + z.cocida, 0), cs = zs.reduce((a, z) => a + z.costo, 0);
+    return { f, rend: cr ? co / cr : 0, costoLb: co ? cs / co : 0 };
+  });
+  caja.innerHTML = `
+    <div class="cazo-grid">
+      <div class="pila">
+        ${cazos.length ? cazos.map((z, k) => `
+          <article class="tarjeta">
+            <div class="tarjeta-cab"><span class="cinta">${PC.icono('olla')}Carne ${k + 1}</span>
+              <div class="acciones"><span class="etiqueta ${z.estado === 'listo' ? 'et-verde' : 'et-naranja'}">${z.estado === 'listo' ? 'Listo a las ' + z.horaListo : 'Cocinando desde las ' + z.hora}</span></div></div>
+            <div class="tarjeta-cuerpo" style="display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center">
+              <div class="olla">${PC.ollaSVG(z.estado !== 'listo')}</div>
+              <div class="lineas-costo">
+                <div class="l"><span>Carne cruda · ${PC.lb(z.cruda)}</span><span class="dinero">${PC.q(z.cruda * (z.costoCarne || PC.insumo('carne').costo))}</span></div>
+                <div class="l"><span>Manteca · ${PC.lb(z.manteca)}</span><span class="dinero">${PC.q(z.manteca * PC.insumo('manteca').costo)}</span></div>
+                <div class="l"><span>Naranja, sal y especias · ${PC.num(z.especias)} lote</span><span class="dinero">${PC.q(z.especias * PC.insumo('especias').costo)}</span></div>
+                <div class="l"><span>Gas · ${PC.num(z.gas)} cilindro</span><span class="dinero">${PC.q(z.gas * PC.insumo('gas').costo)}</span></div>
+                <div class="l total dinero"><span>Costo</span><span class="dinero">${PC.q(z.costo || PC.costoCazo(z))}</span></div>
+                ${z.estado === 'listo'
+                  ? `<div class="l"><span>Salió cocida</span><b>${PC.lb(z.cocida)} · rinde ${PC.pct(z.cocida / z.cruda)}</b></div><div class="l dinero"><span>Cada libra cocida cuesta</span><b>${PC.q(z.costoLb)}</b></div>`
+                  : `<button class="btn btn-pri" data-sacar="${z.id}" title="Pesar la carne cocida">${PC.icono('bascula')}<span>Pesar</span></button>`}
+              </div>
+            </div>
+          </article>`).join('') : `<div class="tarjeta vacio">${PC.ollaSVG(false)}<div>Hoy no se ha cocinado carne</div><button class="btn btn-pri" id="montar2" style="margin-top:12px" title="Anotar carne que se pone a cocinar">${PC.icono('fuego')}<span>Cocinar carne</span></button></div>`}
+        <div class="tarjeta"><div class="tarjeta-cab"><h3>Rendimiento · 14 días</h3></div><div class="tarjeta-cuerpo">
+          <div class="barras-dias">${historia.map(d => `<div title="${PC.fechaLarga(d.f)}: rinde ${PC.pct(d.rend)}, libra cocida a ${PC.q(d.costoLb)}"><i style="height:${d.rend ? Math.min(90, Math.max(8, (d.rend - 0.4) / 0.3 * 90)) : 2}%"></i><small>${Number(d.f.slice(8))}</small></div>`).join('')}</div>
+          <p class="nota-suave" style="margin-top:10px">10 lb crudas ≈ ${PC.num(historia.filter(d => d.rend).reduce((a, d) => a + d.rend, 0) / Math.max(1, historia.filter(d => d.rend).length) * 10, 1)} lb cocidas</p>
+        </div></div>
+      </div>
+      <div class="pila">
+        ${evHoy.length ? `<div class="tarjeta"><div class="tarjeta-cab"><span class="cinta">${PC.icono('regalo')}Carne para eventos</span></div><div class="tarjeta-cuerpo"><div class="cuenta-lineas">${evHoy.map(e => `<div class="l"><span><b>${PC.diaRelativo(e.fecha)} ${e.hora}</b> · ${PC.esc(e.tipo)} de ${PC.esc(e.cliente)}<span class="sub">${e.personas} personas · monte unas ${PC.lb(Math.ceil(PC.librasEvento(e) / PC.RENDIMIENTO))} crudas</span></span><b>${PC.lb(PC.librasEvento(e))}</b></div>`).join('')}</div><a class="btn btn-sec btn-chico" href="#/eventos" style="margin-top:10px" title="Ver los eventos">${PC.icono('calendario')}<span>Ver eventos</span></a></div></div>` : ''}
+        <div class="gran-dato dinero"><small>Libra cocida hoy</small><strong data-c="${costoLb}">${PC.q(costoLb)}</strong><span>Se vende en ${PC.q(PC.precioLibra())} · deja <b>${PC.q(ganLb)}</b> (${PC.pct(ganLb / PC.precioLibra())})</span></div>
+        <div class="tarjeta"><div class="tarjeta-cab"><h3>La carne de hoy</h3></div><div class="tarjeta-cuerpo">
+          <div class="rendimiento">
+            <div class="lineas-costo">
+              <div class="l"><span>Entró cruda</span><b>${PC.lb(cruda)}</b></div>
+              <div class="l"><span>Salió cocida</span><b>${PC.lb(cocida)}</b></div>
+              <div class="l"><span>Rendimiento</span><b>${PC.pct(rend)}</b></div>
+            </div>
+            <div class="barra-prog" title="Rendimiento"><i style="width:${Math.min(100, rend * 100)}%"></i></div>
+          </div>
+          <div class="lineas-costo" style="margin-top:16px">
+            <div class="l"><span>Vendida hoy</span><b>${PC.lb(r.librasVendidas)}</b></div>
+            <div class="l"><span>En mesas y pedidos abiertos</span><b>${PC.lb(enCuentas)}</b></div>
+            ${apartado ? `<div class="l"><span>Apartada para eventos de hoy</span><b>${PC.lb(apartado)}</b></div>` : ''}
+            <div class="l total"><span>${apartado ? 'Libre para vender' : 'Debería quedar'}</span><span>${PC.lb(Math.max(0, hay - enCuentas - apartado))}</span></div>
+          </div>
+        </div></div>
+      </div>
+    </div>`;
+  PC.$$('[data-c]', caja).forEach(el => PC.contar(el, Number(el.dataset.c)));
+  const m2 = PC.$('#montar2');
+  if (m2) m2.onclick = PC.formCazo;
+  PC.$$('[data-sacar]', caja).forEach(b => b.onclick = () => PC.formSacar(PC.db.cazos.find(z => z.id === b.dataset.sacar)));
+};
+
+PC.formCazo = () => {
+  const suc = PC.sucActual();
+  const ultimo = PC.db.cazos.filter(x => x.suc === suc).slice(-1)[0];
+  const z = ultimo ? { cruda: ultimo.cruda, manteca: ultimo.manteca, especias: ultimo.especias, gas: ultimo.gas } : { cruda: 40, manteca: 8, especias: 1, gas: 0.3 };
+  const { v } = PC.ventana({
+    titulo: 'Cocinar carne', ancho: 520,
+    cuerpo: `
+      <div class="fila-campos">
+        <label class="campo"><span>Carne cruda (lb)</span><input class="entrada" id="z-cruda" type="number" inputmode="decimal" min="0" step="0.5" value="${z.cruda}"></label>
+        <label class="campo"><span>Manteca (lb)</span><input class="entrada" id="z-manteca" type="number" inputmode="decimal" min="0" step="0.5" value="${z.manteca}"></label>
+      </div>
+      <div class="fila-campos">
+        <label class="campo"><span>Naranja, sal y especias (lote)</span><input class="entrada" id="z-especias" type="number" inputmode="decimal" min="0" step="0.25" value="${z.especias}"></label>
+        <label class="campo"><span>Gas (parte del cilindro)</span><input class="entrada" id="z-gas" type="number" inputmode="decimal" min="0" step="0.05" value="${z.gas}"></label>
+      </div>
+      <div id="z-aviso"></div>
+      <div class="resumen-cobro"><div class="l total dinero"><span>Costo</span><span id="z-tot"></span></div></div>`,
+    botones: [
+      { texto: 'Cancelar', clase: 'btn-sec' },
+      { texto: 'Cocinar', icono: 'fuego', clase: 'btn-pri', accion: w => {
+        const n = leer(w);
+        if (!(n.cruda > 0)) { PC.aviso('Escriba las libras de carne', 'error'); return false; }
+        const cz = { id: PC.id('z'), suc, fecha: PC.hoy(), hora: PC.ahora(), estado: 'cocinando', costoCarne: PC.insumo('carne').costo, ...n };
+        PC.montarCazo(cz);
+        PC.db.cazos.push(cz);
+        PC.estado.sub.cazo = 'cazo';
+        PC.refrescar(); PC.aviso('Carne en el fuego: ' + PC.lb(n.cruda) + ' de carne');
+      } }
+    ]
+  });
+  const leer = w => ({ cruda: parseFloat(PC.$('#z-cruda', w).value) || 0, manteca: parseFloat(PC.$('#z-manteca', w).value) || 0, especias: parseFloat(PC.$('#z-especias', w).value) || 0, gas: parseFloat(PC.$('#z-gas', w).value) || 0 });
+  const pintar = () => {
+    const n = leer(v);
+    PC.$('#z-tot', v).textContent = PC.q(PC.costoCazo(n));
+    const falta = [['carne', n.cruda], ['manteca', n.manteca]].filter(([k, c]) => c > PC.stock(suc, k) + 0.001);
+    PC.$('#z-aviso', v).innerHTML = falta.length ? `<div class="diferencia neutro">${PC.icono('alerta')}<span>En el sistema hay ${falta.map(([k]) => PC.lb(PC.stock(suc, k)) + ' de ' + PC.insumo(k).nombre.toLowerCase()).join(' y ')}. Puede montar igual; recuerde anotar la compra.</span></div>` : '';
+  };
+  PC.$$('input', v).forEach(i => i.oninput = pintar);
+  pintar();
+};
+
+PC.formSacar = z => {
+  const { v } = PC.ventana({
+    titulo: 'Pesar la carne cocida', ancho: 440,
+    cuerpo: `<p class="texto-ventana">Entraron <b>${PC.lb(z.cruda)}</b> de carne cruda. ¿Cuánto pesó la carne cocida?</p>
+      <label class="campo"><span>Carne cocida (lb)</span><input class="entrada" id="s-coc" type="number" inputmode="decimal" min="0" step="0.1" placeholder="${PC.num(z.cruda * 0.6, 1)}"></label>
+      <div class="resumen-cobro" id="s-res"></div>`,
+    botones: [
+      { texto: 'Cancelar', clase: 'btn-sec' },
+      { texto: 'Guardar', icono: 'check', clase: 'btn-pri', accion: w => {
+        const c = parseFloat(PC.$('#s-coc', w).value) || 0;
+        if (!(c > 0)) { PC.aviso('Escriba cuánto pesó', 'error'); return false; }
+        if (c > z.cruda) { PC.aviso('La carne cocida no puede pesar más que la cruda (' + PC.lb(z.cruda) + ')', 'error'); return false; }
+        PC.sacarCazo(z, c);
+        PC.refrescar(); PC.aviso('Salieron ' + PC.lb(c) + (PC.puede('cazo') ? ' · ' + PC.q(z.costoLb) + ' la libra' : ''));
+      } }
+    ]
+  });
+  const pintar = () => {
+    const c = parseFloat(PC.$('#s-coc', v).value) || 0;
+    const costo = PC.costoCazo(z);
+    PC.$('#s-res', v).innerHTML = `<div class="l"><span>Rinde</span><b>${PC.pct(c / z.cruda)}</b></div><div class="l dinero"><span>Costo</span><span>${PC.q(costo)}</span></div><div class="l total dinero"><span>Cada libra cocida</span><span>${PC.q(c ? costo / c : 0)}</span></div>`;
+  };
+  PC.$('#s-coc', v).oninput = pintar;
+  pintar();
+};
+
+PC.subExistencias = caja => {
+  const suc = PC.sucActual();
+  const filas = PC.db.insumos.map(i => {
+    const hay = PC.stock(suc, i.id);
+    const estado = hay <= 0 ? ['et-rojo', 'Se acabó'] : hay < i.minimo ? ['et-amarillo', 'Se está acabando'] : ['et-verde', 'Hay'];
+    return { i, hay, estado };
+  });
+  const bajos = filas.filter(f => f.estado[0] !== 'et-verde' && f.i.minimo > 0);
+  const valor = filas.reduce((a, f) => a + Math.max(0, f.hay) * f.i.costo, 0);
+  caja.innerHTML = `
+    <div class="cifras">
+      <div class="tarjeta cifra"><small>${PC.icono('lista')}Valor de lo que hay</small><strong>${PC.q(valor)}</strong><span>${filas.length} insumos</span></div>
+      <div class="tarjeta cifra"><small>${PC.icono('alerta')}Por comprar</small><strong>${bajos.length}</strong><span>${bajos.length ? bajos.slice(0, 3).map(f => PC.esc(f.i.nombre)).join(', ') + (bajos.length > 3 ? '…' : '') : 'Todo en orden'}</span></div>
+    </div>
+    <div class="tarjeta">
+      <div class="tarjeta-cab"><h3>Existencias en ${PC.esc(PC.suc(suc).corto)}</h3><div class="acciones"><label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-ins" placeholder="Buscar insumo" aria-label="Buscar insumo"></label></div></div>
+      <div class="tarjeta-cuerpo"><table class="tabla responsiva">
+        <thead><tr><th>Insumo</th><th class="der">Hay</th><th class="der">Mínimo</th><th>Estado</th><th class="der">Costo</th><th class="der">Valor</th><th class="acc"></th></tr></thead>
+        <tbody>${PC.GRUPOS_INSUMO.map(g => {
+          const fs = filas.filter(f => f.i.grupo === g.id);
+          return `<tr class="grupo"><td colspan="7" class="grupo-tit">${g.nombre}</td></tr>` + fs.map(f => `<tr data-buscar="${PC.esc(f.i.nombre.toLowerCase())}">
+            <td><b>${PC.esc(f.i.nombre)}</b>${f.i.nota ? '<br><small style="color:var(--texto-2)">' + PC.esc(f.i.nota) + '</small>' : ''}</td>
+            <td class="der" data-l="Hay"><b>${PC.num(f.hay)}</b> ${f.i.unidad}</td>
+            <td class="der" data-l="Mínimo">${PC.num(f.i.minimo)}</td>
+            <td><span class="etiqueta ${f.estado[0]}">${f.estado[1]}</span></td>
+            <td class="der" data-l="Costo">${PC.q(f.i.costo)}</td>
+            <td class="der" data-l="Valor">${PC.q(Math.max(0, f.hay) * f.i.costo)}</td>
+            <td class="acc"><button class="btn-icono" data-contar="${f.i.id}" title="Contar y corregir lo que hay" aria-label="Contar">${PC.icono('lapiz')}</button></td>
+          </tr>`).join('');
+        }).join('')}</tbody>
+      </table></div>
+    </div>`;
+  PC.$('#buscar-ins').oninput = e => {
+    const t = e.target.value.trim().toLowerCase();
+    PC.$$('tr[data-buscar]', caja).forEach(tr => tr.classList.toggle('oculto', !!t && !tr.dataset.buscar.includes(t)));
+    PC.$$('tr.grupo', caja).forEach(tr => tr.classList.toggle('oculto', !!t));
+  };
+  PC.$$('[data-contar]', caja).forEach(b => b.onclick = () => {
+    const i = PC.insumo(b.dataset.contar);
+    const hay = PC.stock(suc, i.id);
+    PC.ventana({
+      titulo: 'Contar ' + i.nombre.toLowerCase(), ancho: 440,
+      cuerpo: `<p class="texto-ventana">En el sistema hay <b>${PC.num(hay)} ${i.unidad}</b>.</p>
+        <label class="campo"><span>¿Cuánto hay de verdad? (${i.unidad})</span><input class="entrada" id="ct" type="number" inputmode="decimal" min="0" step="0.1" value="${PC.num(Math.max(0, hay), 2).replace(/,/g, '')}"></label>
+        <label class="campo"><span>Motivo</span><select class="entrada" id="ct-m"><option>Conteo del día</option><option>Se echó a perder</option><option>Se usó para el personal</option><option>Error al anotar</option></select></label>`,
+      botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Guardar conteo', icono: 'check', clase: 'btn-pri', accion: w => {
+        const n = parseFloat(PC.$('#ct', w).value);
+        if (!(n >= 0)) { PC.aviso('Escriba la cantidad', 'error'); return false; }
+        PC.db.ajustes.conteos = PC.db.ajustes.conteos || [];
+        PC.db.ajustes.conteos.push({ suc, fecha: PC.hoy(), hora: PC.ahora(), insumo: i.id, antes: hay, despues: n, motivo: PC.$('#ct-m', w).value, usuario: PC.usuario().id });
+        PC.mover(suc, i.id, n - hay);
+        PC.refrescar(); PC.aviso(i.nombre + ': ' + PC.num(n) + ' ' + i.unidad);
+      } }]
+    });
+  });
+};
+
+PC.subPlatos = caja => {
+  const lista = PC.db.productos.filter(p => !p.libre).map(p => {
+    const costo = PC.costoReceta(p.receta);
+    return { p, costo, gan: p.precio - costo, margen: p.precio ? (p.precio - costo) / p.precio : 0 };
+  });
+  const cats = PC.CATEGORIAS;
+  caja.innerHTML = `
+    <div class="gran-dato" style="margin-bottom:18px"><small>La carne cocida se calcula a</small><strong>${PC.q(PC.insumo('carnitas').costo)} la libra</strong><span>Carne, manteca, especias y gas.</span></div>
+    <div class="tarjeta"><div class="tarjeta-cuerpo"><table class="tabla responsiva">
+      <thead><tr><th>Producto</th><th class="der">Precio</th><th class="der">Le cuesta</th><th class="der">Le deja</th><th class="der">Margen</th><th class="acc"></th></tr></thead>
+      <tbody>${cats.map(c => {
+        const fs = lista.filter(f => f.p.cat === c.id);
+        return fs.length ? `<tr class="grupo"><td colspan="6" class="grupo-tit">${c.nombre}</td></tr>` + fs.map(f => `<tr>
+          <td><b>${PC.esc(f.p.nombre)}</b></td>
+          <td class="der" data-l="Precio">${PC.q(f.p.precio)}</td>
+          <td class="der" data-l="Le cuesta">${PC.q(f.costo)}</td>
+          <td class="der" data-l="Le deja"><b>${PC.q(f.gan)}</b></td>
+          <td class="der"><span class="etiqueta ${f.margen >= 0.6 ? 'et-verde' : f.margen >= 0.4 ? 'et-amarillo' : 'et-rojo'}">${PC.pct(f.margen)}</span></td>
+          <td class="acc"><button class="btn-icono" data-receta="${f.p.id}" title="Ver de qué está hecho" aria-label="Ver receta">${PC.icono('ojo')}</button></td>
+        </tr>`).join('') : '';
+      }).join('')}</tbody>
+    </table></div></div>`;
+  PC.$$('[data-receta]', caja).forEach(b => b.onclick = () => {
+    const p = PC.producto(b.dataset.receta);
+    const filas = Object.entries(p.receta).map(([k, c]) => { const i = PC.insumo(k); return { i, c, t: c * i.costo }; });
+    const t = filas.reduce((a, f) => a + f.t, 0);
+    PC.ventana({
+      titulo: p.nombre, ancho: 500,
+      cuerpo: `<div class="lineas-costo">${filas.map(f => `<div class="l"><span>${PC.esc(f.i.nombre)} · ${PC.num(f.c, 3)} ${f.i.unidad}</span><span>${PC.q(f.t)}</span></div>`).join('')}
+        <div class="l total"><span>Le cuesta</span><span>${PC.q(t)}</span></div>
+        <div class="l"><span>Lo vende en</span><span>${PC.q(p.precio)}</span></div>
+        <div class="l total"><span>Le deja</span><span>${PC.q(p.precio - t)}</span></div></div>
+        <p class="nota-suave">Cantidades de ejemplo. Con el cliente se ajustan a lo que de verdad lleva cada plato.</p>`,
+      botones: [{ texto: 'Cerrar', clase: 'btn-sec' }]
+    });
+  });
+};

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>El Pico Chulo · Sistema</title>
+  <meta name="description" content="Sistema de ventas, mesas, cocina, compras, inventario y cierre para Carnitas El Pico Chulo.">
+  <meta name="theme-color" content="#6B4A2B">
+  <link rel="icon" href="img/icono-512.png">
+  <link rel="apple-touch-icon" href="img/icono-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <script>
+    (function () {
+      try {
+        var s = JSON.parse(sessionStorage.getItem('picochulo.sesion') || 'null');
+        var d = JSON.parse(localStorage.getItem('picochulo.demo.v1') || 'null');
+        var t = s && d && d.prefs && d.prefs[s.usuario] && d.prefs[s.usuario].tema;
+        if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+        document.documentElement.setAttribute('data-tema', t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/iconos.js"></script>
+  <script src="js/datos.js"></script>
+  <script src="js/ticket.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/caja.js"></script>
+  <script src="js/mesas.js"></script>
+  <script src="js/llevar.js"></script>
+  <script src="js/compras.js"></script>
+  <script src="js/cazo.js"></script>
+  <script src="js/personal.js"></script>
+  <script src="js/nomina.js"></script>
+  <script src="js/eventos.js"></script>
+  <script src="js/puestos.js"></script>
+  <script src="js/sucursales.js"></script>
+  <script src="js/cierre.js"></script>
+  <script src="js/recorrido.js"></script>
+</body>
+</html>

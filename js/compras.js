@@ -1,0 +1,257 @@
+PC.vistas.compras = cont => {
+  const suc = PC.sucActual();
+  const hoy = PC.hoy();
+  const sub = PC.estado.sub.compras || 'compras';
+  const compras = PC.delDia('compras', suc, hoy).sort((a, b) => a.hora.localeCompare(b.hora));
+  const gastos = PC.delDia('gastos', suc, hoy).sort((a, b) => a.hora.localeCompare(b.hora));
+  const tc = compras.reduce((a, c) => a + c.total, 0);
+  const tg = gastos.reduce((a, g) => a + g.monto, 0);
+  const deCaja = compras.filter(c => c.pagoDe === 'caja').reduce((a, c) => a + c.total, 0) + gastos.filter(g => g.pagoDe === 'caja').reduce((a, g) => a + g.monto, 0);
+  const carne = compras.filter(c => c.insumo === 'carne').reduce((a, c) => a + c.total, 0);
+  const manteca = compras.filter(c => c.insumo === 'manteca').reduce((a, c) => a + c.total, 0);
+  cont.innerHTML = `
+    <div class="cabeza">
+      <div><h1>Compras y gastos</h1><p>Lo que salió hoy, ${PC.fechaLarga(hoy)} · ${PC.esc(PC.suc(suc).nombre)}</p></div>
+      <div class="acciones">
+        <button class="btn btn-pri" id="lo-de-siempre" title="Cargar la lista de compra diaria con las cantidades y precios de costumbre">${PC.icono('repetir')}<span>Lo de siempre</span></button>
+        <button class="btn btn-sec" id="nueva-compra" title="Anotar una compra de insumos">${PC.icono('compras')}<span>Compra</span></button>
+        <button class="btn btn-sec" id="nuevo-gasto" title="Anotar un gasto (sueldos, luz, alquiler…)">${PC.icono('dinero')}<span>Gasto</span></button>
+      </div>
+    </div>
+    <div class="cifras">
+      <div class="tarjeta cifra destacada"><small>${PC.icono('compras')}Salió hoy en total</small><strong data-c="${tc + tg}">${PC.q(0)}</strong><span>${PC.q(deCaja)} salió de la caja</span></div>
+      <div class="tarjeta cifra"><small>${PC.icono('olla')}Carne y manteca</small><strong data-c="${carne + manteca}">${PC.q(0)}</strong><span>Carne ${PC.q(carne)} · manteca ${PC.q(manteca)}</span></div>
+      <div class="tarjeta cifra"><small>${PC.icono('compras')}Compras de insumos</small><strong data-c="${tc}">${PC.q(0)}</strong><span>${compras.length} ${compras.length === 1 ? 'compra' : 'compras'}</span></div>
+      <div class="tarjeta cifra"><small>${PC.icono('dinero')}Gastos del día</small><strong data-c="${tg}">${PC.q(0)}</strong><span>${gastos.length} ${gastos.length === 1 ? 'gasto' : 'gastos'}</span></div>
+    </div>
+    <div class="subtabs">
+      <button class="chip ${sub === 'compras' ? 'activo' : ''}" data-sub="compras" title="Ver las compras de hoy">${PC.icono('compras')}<span>Compras del día</span></button>
+      <button class="chip ${sub === 'gastos' ? 'activo' : ''}" data-sub="gastos" title="Ver los gastos de hoy">${PC.icono('dinero')}<span>Gastos del día</span></button>
+      <button class="chip ${sub === 'semana' ? 'activo' : ''}" data-sub="semana" title="Ver lo que se ha gastado en carne e insumos en los últimos 14 días">${PC.icono('grafica')}<span>Últimos 14 días</span></button>
+    </div>
+    <div id="sub"></div>`;
+  PC.$$('[data-c]', cont).forEach(el => PC.contar(el, Number(el.dataset.c)));
+  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => { PC.estado.sub.compras = b.dataset.sub; PC.pintarVista(); });
+  PC.$('#lo-de-siempre').onclick = PC.loDeSiempre;
+  PC.$('#nueva-compra').onclick = () => PC.formCompra();
+  PC.$('#nuevo-gasto').onclick = () => PC.formGasto();
+  const caja = PC.$('#sub');
+  if (sub === 'compras') PC.listaCompras(caja, compras);
+  else if (sub === 'gastos') PC.listaGastos(caja, gastos);
+  else PC.semanaCompras(caja, suc);
+};
+
+PC.listaCompras = (caja, compras) => {
+  caja.innerHTML = `<div class="tarjeta"><div class="tarjeta-cuerpo">
+    ${compras.length ? `<table class="tabla responsiva">
+      <thead><tr><th>Hora</th><th>Insumo</th><th class="der">Cantidad</th><th class="der">Precio</th><th class="der">Total</th><th>Pagó</th><th class="acc"></th></tr></thead>
+      <tbody>${compras.map(c => {
+        const i = PC.insumo(c.insumo);
+        return `<tr>
+          <td data-l="Hora">${c.hora}</td>
+          <td><b>${PC.esc(i.nombre)}</b>${c.proveedor ? '<br><small style="color:var(--texto-2)">' + PC.esc(c.proveedor) + '</small>' : ''}</td>
+          <td class="der" data-l="Cantidad">${PC.num(c.cant)} ${i.unidad}</td>
+          <td class="der" data-l="Precio">${PC.q(c.costoU)}</td>
+          <td class="der"><b>${PC.q(c.total)}</b></td>
+          <td data-l="Pagó"><span class="etiqueta ${c.pagoDe === 'caja' ? 'et-naranja' : 'et-gris'}">${c.pagoDe === 'caja' ? 'De la caja' : 'El dueño'}</span></td>
+          <td class="acc"><button class="btn-icono" data-ed="${c.id}" title="Cambiar esta compra" aria-label="Editar">${PC.icono('lapiz')}</button></td>
+        </tr>`;
+      }).join('')}</tbody>
+      <tfoot><tr><td colspan="4">Total de compras</td><td class="der">${PC.q(compras.reduce((a, c) => a + c.total, 0))}</td><td colspan="2"></td></tr></tfoot>
+    </table>` : `<div class="vacio">${PC.icono('compras')}<div>Todavía no hay compras hoy. Toque «Lo de siempre» para cargar la lista diaria.</div></div>`}
+  </div></div>`;
+  PC.$$('[data-ed]', caja).forEach(b => b.onclick = () => PC.formCompra(PC.db.compras.find(c => c.id === b.dataset.ed)));
+};
+
+PC.listaGastos = (caja, gastos) => {
+  caja.innerHTML = `<div class="tarjeta"><div class="tarjeta-cuerpo">
+    ${gastos.length ? `<table class="tabla responsiva">
+      <thead><tr><th>Hora</th><th>Gasto</th><th>Tipo</th><th class="der">Monto</th><th>Pagó</th><th class="acc"></th></tr></thead>
+      <tbody>${gastos.map(g => `<tr>
+        <td data-l="Hora">${g.hora}</td>
+        <td><b>${PC.esc(g.desc || g.cat)}</b>${g.foto ? ' <span class="etiqueta et-gris">' + PC.icono('foto') + 'recibo</span>' : ''}</td>
+        <td data-l="Tipo">${PC.esc(g.cat)}</td>
+        <td class="der"><b>${PC.q(g.monto)}</b></td>
+        <td data-l="Pagó"><span class="etiqueta ${g.pagoDe === 'caja' ? 'et-naranja' : 'et-gris'}">${g.pagoDe === 'caja' ? 'De la caja' : 'El dueño'}</span></td>
+        <td class="acc">${g.pago || g.adelanto ? `<button class="btn-icono" data-${g.pago ? 'pago' : 'vale'}="${g.pago || g.adelanto}" title="Ver el recibo (se cambia desde Personal)" aria-label="Ver recibo">${PC.icono('ojo')}</button>` : `<button class="btn-icono" data-ed="${g.id}" title="Cambiar este gasto" aria-label="Editar">${PC.icono('lapiz')}</button>`}</td>
+      </tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="3">Total de gastos</td><td class="der">${PC.q(gastos.reduce((a, g) => a + g.monto, 0))}</td><td colspan="2"></td></tr></tfoot>
+    </table>` : `<div class="vacio">${PC.icono('dinero')}<div>No hay gastos anotados hoy</div></div>`}
+  </div></div>`;
+  PC.$$('[data-ed]', caja).forEach(b => b.onclick = () => PC.formGasto(PC.db.gastos.find(g => g.id === b.dataset.ed)));
+  PC.$$('[data-pago]', caja).forEach(b => b.onclick = () => PC.verPago(b.dataset.pago));
+  PC.$$('[data-vale]', caja).forEach(b => b.onclick = () => PC.verAdelanto(b.dataset.vale));
+};
+
+PC.semanaCompras = (caja, suc) => {
+  const dias = Array.from({ length: 14 }, (_, k) => PC.diasAtras(13 - k));
+  const datos = dias.map(f => {
+    const c = PC.delDia('compras', suc, f);
+    const g = PC.delDia('gastos', suc, f);
+    const carne = c.filter(x => x.insumo === 'carne');
+    return {
+      f, carneQ: carne.reduce((a, x) => a + x.total, 0), carneLb: carne.reduce((a, x) => a + x.cant, 0),
+      manteca: c.filter(x => x.insumo === 'manteca').reduce((a, x) => a + x.total, 0),
+      otros: c.filter(x => !['carne', 'manteca'].includes(x.insumo)).reduce((a, x) => a + x.total, 0),
+      gastos: g.reduce((a, x) => a + x.monto, 0)
+    };
+  });
+  const max = Math.max(...datos.map(d => d.carneQ + d.manteca + d.otros + d.gastos), 1);
+  const sum = k => datos.reduce((a, d) => a + d[k], 0);
+  const precioLb = sum('carneLb') ? sum('carneQ') / sum('carneLb') : 0;
+  caja.innerHTML = `<div class="pila">
+    <div class="tarjeta"><div class="tarjeta-cab"><h3>Lo que salió cada día</h3></div><div class="tarjeta-cuerpo">
+      <div class="barras-dias">${datos.map(d => {
+        const t = d.carneQ + d.manteca + d.otros + d.gastos;
+        return `<div title="${PC.fechaLarga(d.f)}: ${PC.q(t)}"><i style="height:${Math.max(4, (t / max) * 82)}%"></i><small>${Number(d.f.slice(8))}</small></div>`;
+      }).join('')}</div>
+    </div></div>
+    <div class="cifras">
+      <div class="tarjeta cifra"><small>Carne en 14 días</small><strong>${PC.q(sum('carneQ'))}</strong><span>${PC.num(sum('carneLb'))} lb · promedio ${PC.q(precioLb)} la libra</span></div>
+      <div class="tarjeta cifra"><small>Manteca en 14 días</small><strong>${PC.q(sum('manteca'))}</strong></div>
+      <div class="tarjeta cifra"><small>Otros insumos</small><strong>${PC.q(sum('otros'))}</strong></div>
+      <div class="tarjeta cifra"><small>Gastos</small><strong>${PC.q(sum('gastos'))}</strong></div>
+    </div>
+    <div class="tarjeta"><div class="tarjeta-cuerpo"><table class="tabla responsiva">
+      <thead><tr><th>Día</th><th class="der">Carne</th><th class="der">Manteca</th><th class="der">Otros insumos</th><th class="der">Gastos</th><th class="der">Total</th></tr></thead>
+      <tbody>${datos.slice().reverse().map(d => `<tr><td><b>${PC.fechaLarga(d.f)}</b></td><td class="der" data-l="Carne">${PC.q(d.carneQ)} <small style="color:var(--texto-2)">(${PC.num(d.carneLb)} lb)</small></td><td class="der" data-l="Manteca">${PC.q(d.manteca)}</td><td class="der" data-l="Otros">${PC.q(d.otros)}</td><td class="der" data-l="Gastos">${PC.q(d.gastos)}</td><td class="der"><b>${PC.q(d.carneQ + d.manteca + d.otros + d.gastos)}</b></td></tr>`).join('')}</tbody>
+    </table></div></div>
+  </div>`;
+};
+
+PC.loDeSiempre = () => {
+  const suc = PC.sucActual();
+  const lista = PC.db.insumos.filter(i => !i.producido);
+  const ya = new Set(PC.delDia('compras', suc, PC.hoy()).map(c => c.insumo));
+  const filas = lista.map(i => ({ i, marcado: i.siempre > 0 && !ya.has(i.id), cant: i.siempre || '', precio: i.costo }));
+  const { v } = PC.ventana({
+    titulo: 'Lo de siempre · compras del día', ancho: 760,
+    cuerpo: `<p class="nota-suave">Marque lo que compró hoy y corrija solo lo que cambió. Lo marcado entra al inventario y cuenta como costo del día.${ya.size ? ' Lo que ya se anotó hoy sale sin marcar.' : ''}</p>
+      <div class="lista-siempre">
+        <div class="siempre-fila siempre-cab"><span></span><span>Insumo</span><span style="text-align:right">Cantidad</span><span style="text-align:right">Precio</span><span style="text-align:right">Total</span></div>
+        ${filas.map((f, k) => `<div class="siempre-fila">
+          <input type="checkbox" class="marca" data-k="${k}" ${f.marcado ? 'checked' : ''} aria-label="Comprar ${PC.esc(f.i.nombre)}" style="width:22px;height:22px;accent-color:var(--naranja)">
+          <div class="nom"><b>${PC.esc(f.i.nombre)}</b><small>${f.i.unidad}${f.i.nota ? ' · ' + PC.esc(f.i.nota) : ''}${ya.has(f.i.id) ? ' · ya anotado hoy' : ''}</small></div>
+          <input class="entrada" type="number" inputmode="decimal" min="0" step="0.5" data-cant="${k}" value="${f.cant}" aria-label="Cantidad de ${PC.esc(f.i.nombre)}">
+          <input class="entrada" type="number" inputmode="decimal" min="0" step="0.05" data-precio="${k}" value="${f.precio}" aria-label="Precio de ${PC.esc(f.i.nombre)}">
+          <div class="tot" data-tot="${k}"></div>
+        </div>`).join('')}
+      </div>
+      <label class="campo"><span>¿De dónde salió el dinero?</span><select class="entrada" id="ls-pago"><option value="caja">De la caja</option><option value="dueno">Lo pagó el dueño</option></select></label>`,
+    botones: [
+      { texto: 'Cancelar', clase: 'btn-sec' },
+      { texto: 'Guardar compras', icono: 'check', clase: 'btn-pri', accion: w => {
+        const pago = PC.$('#ls-pago', w).value;
+        const hechas = filas.filter(f => f.marcado && f.cant > 0);
+        if (!hechas.length) { PC.aviso('Marque al menos un insumo', 'error'); return false; }
+        hechas.forEach(f => {
+          const c = { id: PC.id('c'), suc, fecha: PC.hoy(), hora: PC.ahora(), insumo: f.i.id, cant: Number(f.cant), costoU: Number(f.precio), total: Math.round(f.cant * f.precio * 100) / 100, pagoDe: pago };
+          PC.db.compras.push(c); PC.aplicarCompra(c);
+        });
+        PC.refrescar();
+        PC.aviso(hechas.length + ' compras guardadas · ' + PC.q(hechas.reduce((a, f) => a + f.cant * f.precio, 0)));
+      } }
+    ]
+  });
+  const pie = PC.$$('.ventana-pie .btn-pri', v).pop();
+  const pintar = () => {
+    let t = 0;
+    filas.forEach((f, k) => {
+      const tot = (Number(f.cant) || 0) * (Number(f.precio) || 0);
+      if (f.marcado) t += tot;
+      const el = PC.$(`[data-tot="${k}"]`, v);
+      el.textContent = PC.q(tot);
+      el.style.opacity = f.marcado ? 1 : .4;
+    });
+    pie.querySelector('span').textContent = 'Guardar compras · ' + PC.q(t);
+  };
+  PC.$$('.marca', v).forEach(c => c.onchange = () => { filas[c.dataset.k].marcado = c.checked; pintar(); });
+  PC.$$('[data-cant]', v).forEach(c => c.oninput = () => { const f = filas[c.dataset.cant]; f.cant = parseFloat(c.value) || 0; if (f.cant > 0 && !f.marcado) { f.marcado = true; PC.$(`.marca[data-k="${c.dataset.cant}"]`, v).checked = true; } pintar(); });
+  PC.$$('[data-precio]', v).forEach(c => c.oninput = () => { filas[c.dataset.precio].precio = parseFloat(c.value) || 0; pintar(); });
+  pintar();
+};
+
+PC.formCompra = compra => {
+  const suc = PC.sucActual();
+  const ins = PC.db.insumos.filter(i => !i.producido);
+  const c = compra || { insumo: 'carne', cant: '', costoU: PC.insumo('carne').costo, pagoDe: 'caja', proveedor: '' };
+  const botones = [{ texto: 'Cancelar', clase: 'btn-sec' }];
+  if (compra) botones.unshift({ texto: 'Borrar', icono: 'basura', clase: 'btn-sec', titulo: 'Borrar esta compra (se saca del inventario)', accion: async (v, cerrar) => {
+    if (!(await PC.preguntar({ titulo: 'Borrar compra', texto: 'Se borra la compra y se saca del inventario.', si: 'Borrar', peligro: true }))) return false;
+    PC.aplicarCompra(compra, -1);
+    PC.db.compras = PC.db.compras.filter(x => x !== compra);
+    cerrar(); PC.refrescar(); PC.aviso('Compra borrada');
+    return false;
+  } });
+  botones.push({ texto: compra ? 'Guardar cambios' : 'Guardar compra', icono: 'check', clase: 'btn-pri', accion: v => {
+    const cant = parseFloat(PC.$('#fc-cant', v).value) || 0;
+    const precio = parseFloat(PC.$('#fc-precio', v).value) || 0;
+    if (!(cant > 0)) { PC.aviso('Escriba la cantidad', 'error'); return false; }
+    if (compra) PC.aplicarCompra(compra, -1);
+    const n = compra || { id: PC.id('c'), suc, fecha: PC.hoy(), hora: PC.ahora() };
+    Object.assign(n, { insumo: PC.$('#fc-ins', v).value, cant, costoU: precio, total: Math.round(cant * precio * 100) / 100, pagoDe: PC.$('#fc-pago', v).value, proveedor: PC.$('#fc-prov', v).value.trim() });
+    if (!compra) PC.db.compras.push(n);
+    PC.aplicarCompra(n);
+    PC.estado.sub.compras = 'compras';
+    PC.refrescar(); PC.aviso(compra ? 'Compra cambiada' : 'Compra guardada · ' + PC.q(n.total));
+  } });
+  const { v } = PC.ventana({
+    titulo: compra ? 'Cambiar compra' : 'Anotar compra', ancho: 520,
+    cuerpo: `<label class="campo"><span>Insumo</span><select class="entrada" id="fc-ins">${PC.GRUPOS_INSUMO.filter(g => g.id !== 'producido').map(g => `<optgroup label="${g.nombre}">${ins.filter(i => i.grupo === g.id).map(i => `<option value="${i.id}" ${c.insumo === i.id ? 'selected' : ''}>${PC.esc(i.nombre)} (${i.unidad})</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <div class="fila-campos">
+        <label class="campo"><span>Cantidad <b id="fc-uni"></b></span><input class="entrada" id="fc-cant" type="number" inputmode="decimal" min="0" step="0.5" value="${c.cant}"></label>
+        <label class="campo"><span>Precio por unidad (Q)</span><input class="entrada" id="fc-precio" type="number" inputmode="decimal" min="0" step="0.05" value="${c.costoU}"></label>
+      </div>
+      <div class="fila-campos">
+        <label class="campo"><span>¿Quién pagó?</span><select class="entrada" id="fc-pago"><option value="caja" ${c.pagoDe === 'caja' ? 'selected' : ''}>De la caja</option><option value="dueno" ${c.pagoDe === 'dueno' ? 'selected' : ''}>El dueño</option></select></label>
+        <label class="campo"><span>Dónde se compró (opcional)</span><input class="entrada" id="fc-prov" maxlength="40" value="${PC.esc(c.proveedor || '')}" placeholder="Ej.: Carnicería del mercado"></label>
+      </div>
+      <div class="resumen-cobro"><div class="l total"><span>Total</span><span id="fc-tot">Q 0.00</span></div></div>`,
+    botones
+  });
+  const pintar = () => {
+    const i = PC.insumo(PC.$('#fc-ins', v).value);
+    PC.$('#fc-uni', v).textContent = '(' + i.unidad + ')';
+    PC.$('#fc-tot', v).textContent = PC.q((parseFloat(PC.$('#fc-cant', v).value) || 0) * (parseFloat(PC.$('#fc-precio', v).value) || 0));
+  };
+  PC.$('#fc-ins', v).onchange = () => { PC.$('#fc-precio', v).value = PC.insumo(PC.$('#fc-ins', v).value).costo; pintar(); };
+  PC.$('#fc-cant', v).oninput = pintar;
+  PC.$('#fc-precio', v).oninput = pintar;
+  pintar();
+};
+
+PC.formGasto = gasto => {
+  const suc = PC.sucActual();
+  const g = gasto || { cat: 'Varios', desc: '', monto: '', pagoDe: 'caja' };
+  let cat = g.cat;
+  let foto = !!g.foto;
+  const botones = [{ texto: 'Cancelar', clase: 'btn-sec' }];
+  if (gasto) botones.unshift({ texto: 'Borrar', icono: 'basura', clase: 'btn-sec', titulo: 'Borrar este gasto', accion: async (v, cerrar) => {
+    if (!(await PC.preguntar({ titulo: 'Borrar gasto', texto: 'Se borra este gasto del día.', si: 'Borrar', peligro: true }))) return false;
+    PC.db.gastos = PC.db.gastos.filter(x => x !== gasto);
+    cerrar(); PC.refrescar(); PC.aviso('Gasto borrado');
+    return false;
+  } });
+  botones.push({ texto: gasto ? 'Guardar cambios' : 'Guardar gasto', icono: 'check', clase: 'btn-pri', accion: v => {
+    const monto = parseFloat(PC.$('#fg-monto', v).value) || 0;
+    if (!(monto > 0)) { PC.aviso('Escriba el monto', 'error'); return false; }
+    const n = gasto || { id: PC.id('g'), suc, fecha: PC.hoy(), hora: PC.ahora() };
+    Object.assign(n, { cat, desc: PC.$('#fg-desc', v).value.trim(), monto, pagoDe: PC.$('#fg-pago', v).value, foto });
+    if (!gasto) PC.db.gastos.push(n);
+    PC.estado.sub.compras = 'gastos';
+    PC.refrescar(); PC.aviso(gasto ? 'Gasto cambiado' : 'Gasto guardado · ' + PC.q(monto));
+  } });
+  const { v } = PC.ventana({
+    titulo: gasto ? 'Cambiar gasto' : 'Anotar gasto', ancho: 520,
+    cuerpo: `<div class="campo"><span>Tipo de gasto</span><div class="chips">${PC.CATS_GASTO.map(c => `<button class="chip ${c === cat ? 'activo' : ''}" data-cat="${c}" title="${c}">${c}</button>`).join('')}</div></div>
+      <label class="campo"><span>Detalle</span><input class="entrada" id="fg-desc" maxlength="60" value="${PC.esc(g.desc)}" placeholder="Ej.: Pago de Luis"></label>
+      <div class="fila-campos">
+        <label class="campo"><span>Monto (Q)</span><input class="entrada" id="fg-monto" type="number" inputmode="decimal" min="0" step="0.5" value="${g.monto}"></label>
+        <label class="campo"><span>¿Quién pagó?</span><select class="entrada" id="fg-pago"><option value="caja" ${g.pagoDe === 'caja' ? 'selected' : ''}>De la caja</option><option value="dueno" ${g.pagoDe === 'dueno' ? 'selected' : ''}>El dueño</option></select></label>
+      </div>
+      <button class="btn btn-sec" id="fg-foto" title="Tomar una foto del recibo">${PC.icono('foto')}<span>${foto ? 'Recibo adjunto' : 'Foto del recibo'}</span></button>`,
+    botones
+  });
+  PC.$$('[data-cat]', v).forEach(b => b.onclick = () => { cat = b.dataset.cat; PC.$$('[data-cat]', v).forEach(x => x.classList.toggle('activo', x === b)); });
+  PC.$('#fg-foto', v).onclick = e => { foto = !foto; e.currentTarget.querySelector('span').textContent = foto ? 'Recibo adjunto' : 'Foto del recibo'; PC.aviso(foto ? 'En el sistema real aquí se abre la cámara' : 'Recibo quitado'); };
+};

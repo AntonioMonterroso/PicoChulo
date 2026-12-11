@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Propuesta para Carnitas El Pico Chulo · Monterroso Dev Studio</title>
+<meta name="description" content="Propuesta de Monterroso Dev Studio para Carnitas El Pico Chulo: ventas, mesas, la carne del día, personal y cierre de las tres sucursales en un solo sistema.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Propuesta para Carnitas El Pico Chulo">
+<meta property="og:description" content="El cuaderno, pero que suma solo.">
+<meta property="og:image" content="img/local.jpg">
+<meta name="theme-color" content="#6B4A2B">
+<link rel="icon" href="img/icono-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Caveat:wght@500;700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');document.documentElement.setAttribute('data-tema', sessionStorage.getItem('picochulo.propuesta.tema') || 'claro');</script>
+<link rel="stylesheet" href="css/propuesta.css?v=1">
+</head>
+<body>
+<header class="bar">
+  <span class="progreso" id="progreso" aria-hidden="true"></span>
+  <a class="firma" href="#inicio" title="Vuelve al inicio"><span class="placa"><img src="img/firma-m.png" alt="" width="36" height="29"></span><span><b>Monterroso Dev Studio</b><small>Sistemas a la medida</small></span></a>
+  <nav aria-label="Secciones" id="menu"><a href="#cuaderno">El cuaderno</a><a href="#dia">Un día</a><a href="#vivo">En vivo</a><a href="#paga">Se paga solo</a><a href="#inversion">Inversión</a></nav>
+  <button class="tema" id="tema" title="Cambiar a modo oscuro" aria-label="Cambiar tema"></button>
+  <a class="btn chico" href="#inversion" title="Baja a la inversión">Su plan</a>
+</header>
+
+<main>
+<section id="inicio" class="portada">
+  <div class="caja">
+    <div>
+      <p class="eti" data-r><img class="mini-logo" src="img/logo-recortado.png" alt="" width="34" height="28">Preparada para <b>Carnitas El Pico Chulo</b></p>
+      <h1 id="titulo">El cuaderno, <em>pero que suma solo.</em></h1>
+      <p class="lead" data-r style="--i:7">Ventas, mesas, la carne del día, el personal y el cierre de las tres sucursales en un solo sistema. Cada quien ve lo suyo. El dueño lo ve todo.</p>
+      <div class="acc" data-r style="--i:9"><a class="btn" href="sistema.html" target="_blank" rel="noopener" title="Abre el sistema de la demo en otra pestaña">Abrir el sistema</a><a class="btn suave" href="pagina.html" target="_blank" rel="noopener" title="Abre la página para los clientes en otra pestaña">Ver su página</a></div>
+    </div>
+    <div class="mosaico" id="mosaico" aria-hidden="true"></div>
+  </div>
+  <svg class="linea-h" id="lineaH" viewBox="0 0 1200 200" aria-hidden="true"></svg>
+</section>
+
+<section id="cuaderno" class="seccion hue" style="--h:85">
+  <div class="caja">
+    <header class="cab" data-r><span class="n">01</span><div><p class="eti">Lo de hoy</p><h2>El cuaderno <em>contra</em> el sistema</h2></div></header>
+    <p class="intro" data-r>El mismo día, apuntado de las dos formas. El cuaderno suma a mano y no dice si cuadra la carne.</p>
+    <div class="cuad-g">
+      <div class="cuad-izq" data-r>
+        <div class="seg2" role="group" aria-label="Ver el día en"><i></i><button data-ver="cuaderno" aria-pressed="true" title="Muestra el día en el cuaderno">El cuaderno</button><button data-ver="sistema" aria-pressed="false" title="Muestra el mismo día en el sistema">El sistema</button></div>
+        <div class="hojas" id="hojas" data-ver="cuaderno">
+          <div class="hoja-c" id="hoja-c"></div>
+          <div class="pant hoja-s" id="hoja-s"></div>
+        </div>
+      </div>
+      <ul class="cambios" id="cambios"></ul>
+    </div>
+  </div>
+</section>
+
+<section class="frase" id="frase"><p>En El Pico Chulo el día empieza a las seis con la compra de carne. <em>El sistema lo acompaña hasta el cierre.</em></p></section>
+
+<section id="dia" class="viaje" aria-label="Un día en El Pico Chulo">
+  <div class="escena">
+    <div class="pista">
+      <svg id="ruta" viewBox="0 0 1200 240" aria-hidden="true">
+        <defs><clipPath id="corte"><rect id="corteR" x="0" y="0" width="0" height="240"/></clipPath></defs>
+        <path id="lineaB" class="linea-b"/><path id="lineaA" class="linea-a" clip-path="url(#corte)"/>
+        <g id="nodos"></g>
+        <g id="ficha">
+          <g id="f-sol" class="fig on"><circle r="15" class="astro"/><path class="rayo" d="M0 -26v-7M0 26v7M-26 0h-7M26 0h7M-18 -18l-5 -5M18 18l5 5M-18 18l-5 5M18 -18l5 -5"/></g>
+          <g id="f-luna" class="fig"><path class="astro" d="M6 -17a17 17 0 1 0 11 27a14 14 0 1 1 -11 -27z"/></g>
+        </g>
+      </svg>
+    </div>
+    <div class="etapas" id="etapas">
+      <article class="etapa"><div class="txt"><span class="paso-n">06:00 · 1 de 6</span><h2>Compra de carne</h2><p></p></div>
+        <div class="pant"><header>Compras del día <span>Bella Aurora</span></header><div class="fl"><span>Carne de cerdo · 60 lb</span><b>Q 1,500.00</b></div><div class="fl"><span>Manteca · 10 lb</span><b>Q 180.00</b></div><div class="fl"><span>Tortillas · 8 cientos</span><b>Q 280.00</b></div><div class="gran"><span>Total</span><b data-de="0" data-a="1960" data-q="1">Q 0.00</b></div><span class="sello">Lo de siempre</span></div></article>
+      <article class="etapa"><div class="txt"><span class="paso-n">07:00 · 2 de 6</span><h2>La carne al fuego</h2><p></p></div>
+        <div class="pant"><header>La carne de hoy <span>Bella Aurora</span></header><div class="fl"><span>Entró cruda</span><b>60.0 lb</b></div><div class="fl"><span>Salió cocida</span><b>36.0 lb</b></div><div class="fl"><span>Rendimiento</span><b>60 %</b></div><div class="gran"><span>Cada libra cocida</span><b data-de="0" data-a="46.67" data-q="1">Q 0.00</b></div></div></article>
+      <article class="etapa"><div class="txt"><span class="paso-n">12:00 · 3 de 6</span><h2>Las mesas se llenan</h2><p></p></div>
+        <div class="pant"><header>Vender <span>Cuentas abiertas</span></header><div class="lote n1"><i class="c-nar"></i><span>Mesa 2</span><b>En cocina</b></div><div class="lote n2"><i class="c-roj"></i><span>Mesa 5</span><b>Pide la cuenta</b></div><div class="lote n3"><i class="c-ver"></i><span>Llevar · Ana</span><b>Listo</b></div><div class="lote n4"><i></i><span>Mesa 7</span><b>Comiendo</b></div></div></article>
+      <article class="etapa"><div class="txt"><span class="paso-n">15:30 · 4 de 6</span><h2>Pedido por WhatsApp</h2><p></p></div>
+        <div class="pant chat"><header>WhatsApp <span>Ana · 5551 0120</span></header><p class="burbuja n1">Buenas, quiero una libra de carnitas y una jarra de horchata. Paso a las 5.</p><p class="burbuja suya n3">Su pedido ya está listo. Total Q 125.00. Lo esperamos en Bella Aurora.<i></i></p></div></article>
+      <article class="etapa"><div class="txt"><span class="paso-n">21:00 · 5 de 6</span><h2>El cierre</h2><p></p></div>
+        <div class="pant"><header>Cierre del día <span>Bella Aurora</span></header><div class="fl"><span>Vendido</span><b>Q 4,860.00</b></div><div class="fl"><span>Compras y gastos</span><b>Q 1,960.00</b></div><div class="fl"><span>Carne cocida · vendida</span><b>36.0 · 34.5 lb</b></div><div class="gran mal"><span>Efectivo: faltan</span><b data-de="0" data-a="35" data-q="1">Q 0.00</b></div><span class="sello">Revisar</span></div></article>
+      <article class="etapa"><div class="txt"><span class="paso-n">21:10 · 6 de 6</span><h2>El dueño lo ve</h2><p></p></div>
+        <div class="pant"><header>Las 3 sucursales <span>Hoy</span></header><div class="ck n1"><i></i>Vendieron Q 12,940.00 entre las tres</div><div class="ck n2"><i></i>Bella Aurora: faltan Q 35.00 en caja</div><div class="ck n3"><i></i>San Felipe todavía no cierra</div><div class="ck n4"><i></i>Santander mandó 10 lb de carne a San Felipe</div></div></article>
+    </div>
+    <p class="ejemplo">Datos de ejemplo</p>
+  </div>
+</section>
+
+<section id="vivo" class="seccion hue" style="--h:27">
+  <div class="caja">
+    <header class="cab" data-r><span class="n">02</span><div><p class="eti">En vivo</p><h2>Tres aparatos, <em>un solo sistema</em></h2></div></header>
+    <p class="intro" data-r>No es un video: es la demo, con datos de ejemplo. Mande un pedido de prueba y mire cómo llega a la cocina y al dueño. También puede tocar las pantallas.</p>
+    <div class="control" data-r><button class="btn" id="simular" title="Abre una mesa en Bella Aurora y la manda a la cocina">Mandar un pedido de prueba</button><span class="vivo"><i></i><b id="nPed">0</b> <span id="nPedT">pedidos de prueba</span></span></div>
+    <div class="seg3" id="ver-tel" role="group" aria-label="Qué muestra el teléfono"><button data-tel="caja" aria-pressed="false" title="Muestra la caja en el teléfono">Caja</button><button data-tel="cocina" aria-pressed="false" title="Muestra la cocina en el teléfono">Cocina</button><button data-tel="dueno" aria-pressed="true" title="Muestra lo que ve el dueño en el teléfono">Dueño</button></div>
+    <div class="aparatos" id="aparatos">
+      <figure class="mac" data-r data-w="1280" data-h="800"><div class="pant-f"><iframe id="if-caja" title="Vender en la computadora de la caja" data-src="sistema.html?como=caja&amp;suc=centro#/caja"></iframe></div><figcaption>Vender, en la computadora de la caja</figcaption></figure>
+      <figure class="tab" data-r style="--i:2" data-w="820" data-h="1100"><div class="pant-f"><iframe id="if-cocina" title="Pedidos de cocina en la tablet" data-src="sistema.html?como=p1&amp;suc=centro#/cocina"></iframe></div><figcaption>Pedidos de cocina, en la tablet</figcaption></figure>
+      <figure class="tel" data-r style="--i:4" data-w="390" data-h="800"><div class="pant-f"><iframe id="if-dueno" title="Las sucursales en el teléfono del dueño" data-src="sistema.html?como=dueno&amp;suc=centro#/sucursales"></iframe></div><figcaption id="cap-tel">Las sucursales, en el teléfono del dueño</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="paga" class="seccion hue" style="--h:150">
+  <div class="caja dos">
+    <header class="cab" data-r><span class="n">03</span><div><p class="eti">Lo que recupera</p><h2>Se <em>paga solo</em></h2><p class="intro">Un ejemplo, no una promesa. Mueva las ventas y las sucursales: la cuenta se hace sola.</p></div></header>
+    <div>
+      <div class="ajustes" data-r>
+        <label class="rango"><span>Venta de un día, por sucursal</span><b id="ventas-t" class="num"></b><input type="range" id="ventas" min="1000" max="10000" step="500" value="3000"></label>
+        <div class="seg3" id="suc-paga" role="group" aria-label="Sucursales"><button data-n="1" aria-pressed="false" title="Calcula con una sucursal">1 sucursal</button><button data-n="2" aria-pressed="false" title="Calcula con dos sucursales">2</button><button data-n="3" aria-pressed="true" title="Calcula con las tres sucursales">Las 3</button></div>
+      </div>
+      <div class="pant recibo" id="recibo" data-r></div>
+      <ul class="puntos" id="supuestos"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="incluye" class="seccion hue" style="--h:55">
+  <div class="caja dos">
+    <header class="cab" data-r><span class="n">04</span><div><p class="eti">Qué incluye</p><h2>Todo lo que vio, <em>ya incluido</em></h2><p class="intro">Lo que pidieron y lo que les va a hacer falta: ventas, tickets, mesas, carne, gastos, propinas y el cierre.</p></div></header>
+    <div class="mods" id="mods" data-r></div>
+  </div>
+  <div class="caja">
+    <p class="sub" data-r>Cada quien entra con su PIN. Toque uno para ver la demo en su lugar.</p>
+    <div class="rol-g" id="rolG" data-r></div>
+  </div>
+</section>
+
+<section id="inversion" class="seccion hue" style="--h:45">
+  <div class="caja">
+    <header class="cab" data-r><span class="n">05</span><div><p class="eti">Inversión</p><h2>Se paga <em>por sucursal</em></h2></div></header>
+    <div class="plan" data-r>
+      <div class="plan-sel">
+        <div class="seg" role="group" aria-label="Sucursales"><i id="pill"></i><button data-n="1" aria-pressed="false" title="Precio con una sucursal">1 sucursal</button><button data-n="2" aria-pressed="false" title="Precio con dos sucursales">2 sucursales</button><button data-n="3" aria-pressed="true" title="Precio con las tres sucursales">Las 3</button></div>
+        <label class="iva"><input type="checkbox" id="iva"><span></span>Con IVA</label>
+      </div>
+      <div class="plan-num">
+        <div><span>Arranque, una sola vez</span><b id="m1" class="num"></b></div>
+        <div class="mas" aria-hidden="true">+</div>
+        <div><span>Cada mes</span><b id="m2" class="num"></b></div>
+      </div>
+      <p class="nota-p" id="pPara"></p>
+      <ul class="incl" id="incl"></ul>
+      <p class="nota-p" id="anio"></p>
+      <a class="btn" id="plan-wa" target="_blank" rel="noopener" title="Abre WhatsApp con el plan escrito">Pedir este plan por WhatsApp</a>
+    </div>
+    <div class="fuera" data-r>
+      <h3>Equipo, si lo quieren</h3>
+      <p class="nota-p" style="margin-top:0">No está incluido y no es obligatorio. Precios aproximados por sucursal; se cotizan al comprar.</p>
+      <ul id="equipo"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="pasos" class="seccion hue" style="--h:200">
+  <div class="caja dos">
+    <header class="cab" data-r><span class="n">06</span><div><p class="eti">Cómo seguimos</p><h2>De la visita <em>al primer cierre</em></h2><p class="intro" style="font-size:1rem">Nada avanza sin su visto bueno. Un solo contacto: Antonio, por WhatsApp.</p></div></header>
+    <ol class="tiempo" id="tiempo"></ol>
+  </div>
+</section>
+
+<section id="preguntas" class="seccion hue" style="--h:85">
+  <div class="caja dos">
+    <header class="cab" data-r><span class="n">07</span><div><p class="eti">Preguntas</p><h2>Lo que <em>siempre</em> preguntan</h2></div></header>
+    <div class="mods" id="faq" data-r></div>
+  </div>
+</section>
+
+<section class="cierre">
+  <div class="caja">
+    <h2 data-r>Empecemos.</h2>
+    <p data-r style="--i:1">Antonio Monterroso, Monterroso Dev Studio. Detrás hay una firma de contadores: cierres, planilla con IGSS y reportes para la SAT son el trabajo de todos los días. Le muestro el sistema con su menú y sus números.</p>
+    <ul class="compromisos" id="compromisos" data-r style="--i:2"></ul>
+    <a class="btn" data-r style="--i:3" id="cierre-wa" target="_blank" rel="noopener" title="Abre WhatsApp para agendar la visita">Escribir por WhatsApp · 3764 5139</a>
+    <p class="pdf" data-r style="--i:4"><a href="Propuesta%20El%20Pico%20Chulo.pdf" target="_blank" rel="noopener" title="Abre la propuesta en PDF de 8 hojas">Ver la propuesta en PDF</a></p>
+  </div>
+</section>
+</main>
+<footer class="pie"><div class="caja" id="pie"></div></footer>
+
+<script type="module" src="js/propuesta.js?v=1"></script>
+</body>
+</html>
