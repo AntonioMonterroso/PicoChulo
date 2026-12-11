@@ -51,7 +51,7 @@ PC.RECORRIDOS = {
     ['.btn-icono[data-precio], .btn-icono[data-perm], .btn-icono[data-suc-ed]', 'Con el lápiz se cambia.']
   ],
   compras: [
-    ['#lo-de-siempre', 'La compra de todos los días, ya llena.'],
+    ['#lo-de-siempre', 'Costos diarios: la compra de todos los días, ya llena.'],
     ['#nueva-compra', 'Anote una compra de insumos.'],
     ['#nuevo-gasto', 'Anote un gasto: luz, gas, flete.'],
     ['.cifras', 'Lo gastado hoy.']

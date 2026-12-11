@@ -5,7 +5,7 @@ export const VALIDA = '31 de diciembre de 2026';
 export const CUADERNO = [
   ['Lo que se vendió', 'Cada venta queda en la caja y suma sola, por sucursal.', 'Vender'],
   ['Las mesas apuntadas a mano', 'Mesas, mostrador y para llevar en una sola pantalla, con lo que va a la cocina.', 'Vender'],
-  ['Cuánta carne se compró', 'Compras del día con «Lo de siempre»: la lista diaria en un toque.', 'Compras y gastos'],
+  ['Cuánta carne se compró', 'Compras del día con «Costos diarios»: la lista diaria en un toque.', 'Compras y gastos'],
   ['Cuánta carne salió', 'Libras crudas, libras cocidas y lo que cuesta de verdad cada libra.', 'Carne e inventario'],
   ['Las propinas en un sobre', 'Propina por cobro y reparto al cierre, por partes iguales o por puesto.', 'Personal y propinas'],
   ['Las cuentas del final del día', 'Vendido menos gastado, efectivo contado contra esperado y si cuadra la carne.', 'Cierre del día'],
@@ -17,7 +17,7 @@ export const HOJA = {
 };
 
 export const DIA = [
-  ['06:00', 'Compra de carne', 'compra', 85, 'Con «Lo de siempre» la lista del día se carga en un toque. Solo se corrige lo que cambió.'],
+  ['06:00', 'Compra de carne', 'compra', 85, 'Con «Costos diarios» la lista del día se carga en un toque. Solo se corrige lo que cambió.'],
   ['07:00', 'La carne al fuego', 'carne', 55, 'Entra cruda y sale cocida. El sistema saca el rendimiento y cuánto cuesta de verdad cada libra.'],
   ['12:00', 'Las mesas se llenan', 'mesas', 27, 'Mesa, mostrador o para llevar en la misma pantalla. El pedido llega solo a la cocina.'],
   ['15:30', 'Pedido por WhatsApp', 'llevar', 150, 'El cliente arma su pedido en la página y lo manda. Cuando está listo, le llega el aviso.'],
@@ -27,7 +27,7 @@ export const DIA = [
 
 export const INCLUYE = [
   ['Vender', 'La caja de cada sucursal.', ['Mesas, mostrador y para llevar en una pantalla', 'Venta por libra, por orden o «deme Q 50»', 'Ticket y comanda en impresora térmica', 'Menú QR en las mesas: piden desde la mesa, llaman al mesero y piden la cuenta', 'Llevar y domicilio con aviso por WhatsApp', 'Anular o descontar solo con PIN y motivo']],
-  ['La carne y la cocina', 'Lo que más cuesta, a la vista.', ['Compras del día con «Lo de siempre»', 'Carne cruda y cocida, rendimiento y costo por libra', 'Pedidos de cocina con «Listo»', 'Inventario con aviso de lo que se acaba', 'Costo y ganancia por plato']],
+  ['La carne y la cocina', 'Lo que más cuesta, a la vista.', ['Compras del día con «Costos diarios»', 'Carne cruda y cocida, rendimiento y costo por libra', 'Pedidos de cocina con «Listo»', 'Inventario con aviso de lo que se acaba', 'Costo y ganancia por plato']],
   ['El personal', 'Cada quien con su PIN.', ['Cada puesto ve solo lo suyo', 'Asistencia de entrada y salida', 'Nómina diaria, semanal, quincenal o mensual', 'Adelantos, préstamos, IGSS, bono 14 y aguinaldo', 'Propinas repartidas al cierre']],
   ['El dueño', 'Las tres sucursales en su celular.', ['Resumen de hoy, 7 y 14 días', 'Control: faltantes, anulados, descuentos y quién no cerró', 'Envíos entre sucursales que confirma la que recibe', 'Menú y precios iguales en todas', 'Eventos con anticipo y calendario', 'Página pública con menú, sucursales y pedidos']],
 ];
@@ -45,7 +45,7 @@ export const EQUIPO = [
 
 export const PASOS = [
   ['Conocer las sucursales', 'Una visita a cada una: cómo se vende, cómo se compra la carne y cómo se cierra hoy.'],
-  ['Su menú y sus precios', 'Productos, recetas, personal y la lista de «Lo de siempre» de cada sucursal.'],
+  ['Su menú y sus precios', 'Productos, recetas, personal y la lista de «Costos diarios» de cada sucursal.'],
   ['Armado y pruebas', 'Con sus datos, en modo práctica, sin tocar todavía el cuaderno.'],
   ['Instalación y capacitación', 'En cada sucursal y por puesto: caja, mesero, cocina y dueño.'],
   ['Un mes de ajustes sin costo', 'Después, soporte en la mensualidad.'],

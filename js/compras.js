@@ -13,7 +13,7 @@ PC.vistas.compras = cont => {
     <div class="cabeza">
       <div><h1>Compras y gastos</h1><p>Lo que salió hoy, ${PC.fechaLarga(hoy)} · ${PC.esc(PC.suc(suc).nombre)}</p></div>
       <div class="acciones">
-        <button class="btn btn-pri" id="lo-de-siempre" title="Cargar la lista de compra diaria con las cantidades y precios de costumbre">${PC.icono('repetir')}<span>Lo de siempre</span></button>
+        <button class="btn btn-pri" id="lo-de-siempre" title="Cargar la lista de compra diaria con las cantidades y precios de costumbre">${PC.icono('repetir')}<span>Costos diarios</span></button>
         <button class="btn btn-sec" id="nueva-compra" title="Anotar una compra de insumos">${PC.icono('compras')}<span>Compra</span></button>
         <button class="btn btn-sec" id="nuevo-gasto" title="Anotar un gasto (sueldos, luz, alquiler…)">${PC.icono('dinero')}<span>Gasto</span></button>
       </div>
@@ -58,7 +58,7 @@ PC.listaCompras = (caja, compras) => {
         </tr>`;
       }).join('')}</tbody>
       <tfoot><tr><td colspan="4">Total de compras</td><td class="der">${PC.q(compras.reduce((a, c) => a + c.total, 0))}</td><td colspan="2"></td></tr></tfoot>
-    </table>` : `<div class="vacio">${PC.icono('compras')}<div>Todavía no hay compras hoy. Toque «Lo de siempre» para cargar la lista diaria.</div></div>`}
+    </table>` : `<div class="vacio">${PC.icono('compras')}<div>Todavía no hay compras hoy. Toque «Costos diarios» para cargar la lista del día.</div></div>`}
   </div></div>`;
   PC.$$('[data-ed]', caja).forEach(b => b.onclick = () => PC.formCompra(PC.db.compras.find(c => c.id === b.dataset.ed)));
 };
@@ -125,17 +125,15 @@ PC.loDeSiempre = () => {
   const ya = new Set(PC.delDia('compras', suc, PC.hoy()).map(c => c.insumo));
   const filas = lista.map(i => ({ i, marcado: i.siempre > 0 && !ya.has(i.id), cant: i.siempre || '', precio: i.costo }));
   const { v } = PC.ventana({
-    titulo: 'Lo de siempre · compras del día', ancho: 760,
-    cuerpo: `<p class="nota-suave">Marque lo que compró hoy y corrija solo lo que cambió. Lo marcado entra al inventario y cuenta como costo del día.${ya.size ? ' Lo que ya se anotó hoy sale sin marcar.' : ''}</p>
-      <div class="lista-siempre">
-        <div class="siempre-fila siempre-cab"><span></span><span>Insumo</span><span style="text-align:right">Cantidad</span><span style="text-align:right">Precio</span><span style="text-align:right">Total</span></div>
-        ${filas.map((f, k) => `<div class="siempre-fila">
-          <input type="checkbox" class="marca" data-k="${k}" ${f.marcado ? 'checked' : ''} aria-label="Comprar ${PC.esc(f.i.nombre)}" style="width:22px;height:22px;accent-color:var(--naranja)">
-          <div class="nom"><b>${PC.esc(f.i.nombre)}</b><small>${f.i.unidad}${f.i.nota ? ' · ' + PC.esc(f.i.nota) : ''}${ya.has(f.i.id) ? ' · ya anotado hoy' : ''}</small></div>
-          <input class="entrada" type="number" inputmode="decimal" min="0" step="0.5" data-cant="${k}" value="${f.cant}" aria-label="Cantidad de ${PC.esc(f.i.nombre)}">
-          <input class="entrada" type="number" inputmode="decimal" min="0" step="0.05" data-precio="${k}" value="${f.precio}" aria-label="Precio de ${PC.esc(f.i.nombre)}">
-          <div class="tot" data-tot="${k}"></div>
-        </div>`).join('')}
+    titulo: 'Costos diarios', ancho: 760,
+    cuerpo: `<div class="lista-siempre">
+        ${PC.GRUPOS_INSUMO.filter(g => filas.some(f => f.i.grupo === g.id)).map(g => `<div class="siempre-grupo">${PC.esc(g.nombre)}</div>` + filas.map((f, k) => f.i.grupo !== g.id ? '' : `<div class="siempre-fila ${f.marcado ? 'marcada' : ''}" data-fila="${k}">
+          <input type="checkbox" class="marca" id="ls-${k}" data-k="${k}" ${f.marcado ? 'checked' : ''} title="Marcar si se compró hoy">
+          <label class="nom" for="ls-${k}"><b>${PC.esc(f.i.nombre)}</b>${f.i.nota || ya.has(f.i.id) ? `<small>${f.i.nota ? PC.esc(f.i.nota) : ''}${ya.has(f.i.id) ? `<span class="ya-hoy">${PC.icono('check')}Ya anotado hoy</span>` : ''}</small>` : ''}</label>
+          <label class="sf-campo sf-cant"><span>Cantidad</span><span class="sf-caja con-uni"><input type="number" inputmode="decimal" min="0" step="0.5" data-cant="${k}" value="${f.cant}" placeholder="0"><i>${PC.esc(f.i.unidad === 'unidad' ? 'u.' : f.i.unidad)}</i></span></label>
+          <label class="sf-campo sf-precio"><span>Precio por ${PC.esc(f.i.unidad)}</span><span class="sf-caja con-q"><i>Q</i><input type="number" inputmode="decimal" min="0" step="0.05" data-precio="${k}" value="${Number(f.precio).toFixed(2)}" placeholder="0.00"></span></label>
+          <div class="tot"><span>Total</span><b data-tot="${k}"></b></div>
+        </div>`).join('')).join('')}
       </div>
       <label class="campo"><span>¿De dónde salió el dinero?</span><select class="entrada" id="ls-pago"><option value="caja">De la caja</option><option value="dueno">Lo pagó el dueño</option></select></label>`,
     botones: [
@@ -161,12 +159,13 @@ PC.loDeSiempre = () => {
       if (f.marcado) t += tot;
       const el = PC.$(`[data-tot="${k}"]`, v);
       el.textContent = PC.q(tot);
-      el.style.opacity = f.marcado ? 1 : .4;
+      el.closest('.siempre-fila').classList.toggle('marcada', !!f.marcado);
     });
     pie.querySelector('span').textContent = 'Guardar compras · ' + PC.q(t);
   };
   PC.$$('.marca', v).forEach(c => c.onchange = () => { filas[c.dataset.k].marcado = c.checked; pintar(); });
   PC.$$('[data-cant]', v).forEach(c => c.oninput = () => { const f = filas[c.dataset.cant]; f.cant = parseFloat(c.value) || 0; if (f.cant > 0 && !f.marcado) { f.marcado = true; PC.$(`.marca[data-k="${c.dataset.cant}"]`, v).checked = true; } pintar(); });
+  PC.$$('.sf-caja input', v).forEach(c => c.onfocus = () => c.select());
   PC.$$('[data-precio]', v).forEach(c => c.oninput = () => { filas[c.dataset.precio].precio = parseFloat(c.value) || 0; pintar(); });
   pintar();
 };
