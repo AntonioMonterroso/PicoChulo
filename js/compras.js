@@ -49,6 +49,15 @@ PC.vistas.compras = cont => {
   else PC.semanaCompras(caja, suc);
 };
 
+PC.ICO_GRUPO = { cazo: 'olla', producido: 'olla', mesa: 'taco', bebidas: 'vaso', llevar: 'bolsa' };
+PC.ICO_GASTO = { Sueldos: 'usuario', 'Adelantos y préstamos': 'usuario', IGSS: 'usuario', Eventos: 'regalo', Luz: 'sol', Agua: 'vaso', Alquiler: 'sucursal', Internet: 'wifi', Transporte: 'moto', Mantenimiento: 'ajustes', Limpieza: 'repetir', Varios: 'dinero' };
+PC.recibo = ({ ico, nombre, detalle, total, pago, boton }) => `<li class="recibo">
+    <span class="rc-ico">${PC.icono(ico)}</span>
+    <span class="rc-txt"><b>${nombre}</b><small>${detalle}</small></span>
+    <span class="rc-monto"><b>${PC.q(total)}</b><span class="etiqueta ${pago === 'caja' ? 'et-naranja' : 'et-gris'}">${PC.pagoTxt(pago)}</span></span>
+    ${boton}
+  </li>`;
+
 PC.listaCompras = (caja, compras) => {
   caja.innerHTML = `<div class="tarjeta"><div class="tarjeta-cuerpo">
     ${compras.length ? `<table class="tabla responsiva">
@@ -66,7 +75,9 @@ PC.listaCompras = (caja, compras) => {
         </tr>`;
       }).join('')}</tbody>
       <tfoot><tr><td colspan="4">Total de compras</td><td class="der">${PC.q(compras.reduce((a, c) => a + c.total, 0))}</td><td colspan="2"></td></tr></tfoot>
-    </table>` : `<div class="vacio">${PC.icono('compras')}<div>Todavía no hay compras hoy. Toque «Costos diarios» para cargar la lista del día.</div></div>`}
+    </table>
+    <ul class="recibos">${compras.map(c => { const i = PC.insumo(c.insumo); return PC.recibo({ ico: PC.ICO_GRUPO[i.grupo] || 'compras', nombre: PC.esc(i.nombre), detalle: `${PC.num(c.cant)} ${PC.esc(i.unidad === 'unidad' ? 'u.' : i.unidad)} × ${PC.q(c.costoU)} · ${c.hora}${c.proveedor ? ' · ' + PC.esc(c.proveedor) : ''}`, total: c.total, pago: c.pagoDe, boton: `<button class="btn-icono" data-ed="${c.id}" title="Cambiar esta compra" aria-label="Editar">${PC.icono('lapiz')}</button>` }); }).join('')}
+      <li class="recibo-total"><span>Total de compras</span><b>${PC.q(compras.reduce((a, c) => a + c.total, 0))}</b></li></ul>` : `<div class="vacio">${PC.icono('compras')}<div>Todavía no hay compras hoy. Toque «Costos diarios» para cargar la lista del día.</div></div>`}
   </div></div>`;
   PC.$$('[data-ed]', caja).forEach(b => b.onclick = () => PC.formCompra(PC.db.compras.find(c => c.id === b.dataset.ed)));
 };
@@ -84,7 +95,9 @@ PC.listaGastos = (caja, gastos) => {
         <td class="acc">${g.pago || g.adelanto ? `<button class="btn-icono" data-${g.pago ? 'pago' : 'vale'}="${g.pago || g.adelanto}" title="Ver el recibo (se cambia desde Personal)" aria-label="Ver recibo">${PC.icono('ojo')}</button>` : `<button class="btn-icono" data-ed="${g.id}" title="Cambiar este gasto" aria-label="Editar">${PC.icono('lapiz')}</button>`}</td>
       </tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="3">Total de gastos</td><td class="der">${PC.q(gastos.reduce((a, g) => a + g.monto, 0))}</td><td colspan="2"></td></tr></tfoot>
-    </table>` : `<div class="vacio">${PC.icono('dinero')}<div>No hay gastos anotados hoy</div></div>`}
+    </table>
+    <ul class="recibos">${gastos.map(g => PC.recibo({ ico: PC.ICO_GASTO[g.cat] || 'dinero', nombre: PC.esc(g.desc || g.cat), detalle: `${PC.esc(g.cat)} · ${g.hora}${g.foto ? ' · con recibo' : ''}`, total: g.monto, pago: g.pagoDe, boton: g.pago || g.adelanto ? `<button class="btn-icono" data-${g.pago ? 'pago' : 'vale'}="${g.pago || g.adelanto}" title="Ver el recibo (se cambia desde Personal)" aria-label="Ver recibo">${PC.icono('ojo')}</button>` : `<button class="btn-icono" data-ed="${g.id}" title="Cambiar este gasto" aria-label="Editar">${PC.icono('lapiz')}</button>` })).join('')}
+      <li class="recibo-total"><span>Total de gastos</span><b>${PC.q(gastos.reduce((a, g) => a + g.monto, 0))}</b></li></ul>` : `<div class="vacio">${PC.icono('dinero')}<div>No hay gastos anotados hoy</div></div>`}
   </div></div>`;
   PC.$$('[data-ed]', caja).forEach(b => b.onclick = () => PC.formGasto(PC.db.gastos.find(g => g.id === b.dataset.ed)));
   PC.$$('[data-pago]', caja).forEach(b => b.onclick = () => PC.verPago(b.dataset.pago));

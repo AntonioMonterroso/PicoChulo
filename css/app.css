@@ -1442,3 +1442,33 @@ select.dd-oculto { display: none !important; }
 .dd-op:focus { outline: none; }
 .dd-op:focus-visible { box-shadow: inset 0 0 0 2px var(--naranja); }
 .caja-grid.foco .cuenta-cab > .fila:first-child { display: none; }
+
+.recibos { display: none; list-style: none; margin: 0; padding: 0; gap: 8px; }
+.recibo { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 40px; align-items: center; gap: 10px; padding: 10px 6px 10px 10px; border-radius: 14px; background: var(--fondo); border: 1.5px solid var(--linea); }
+.rc-ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--naranja-suave); color: var(--naranja-fuerte); }
+[data-tema="oscuro"] .rc-ico { color: var(--naranja); }
+.rc-ico .ico { width: 21px; height: 21px; }
+.rc-txt { display: grid; gap: 2px; min-width: 0; }
+.rc-txt b { font-size: 15px; font-weight: 800; line-height: 1.25; }
+.rc-txt small { font-size: 12.5px; font-weight: 600; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.rc-monto { display: grid; justify-items: end; gap: 4px; }
+.rc-monto b { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rc-monto .etiqueta { font-size: 12px; padding: 1px 9px; }
+.recibo .btn-icono { width: 40px; height: 40px; }
+.recibo-total { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 10px 4px; font-weight: 800; }
+.recibo-total span { color: var(--texto-2); }
+.recibo-total b { font-size: 18px; font-variant-numeric: tabular-nums; }
+@media (max-width: 860px) {
+  .tarjeta-cuerpo:has(> .recibos) > .tabla { display: none; }
+  .recibos { display: grid; }
+}
+@media (max-width: 380px) {
+  .recibo { grid-template-columns: 38px minmax(0, 1fr) auto 36px; gap: 8px; padding: 8px 4px 8px 8px; }
+  .rc-ico { width: 38px; height: 38px; }
+  .recibo .btn-icono { width: 36px; height: 36px; }
+}
+@media (max-width: 860px) {
+  .tarjeta:has(> .tarjeta-cuerpo > .recibos) { background: transparent; box-shadow: none; border: 0; }
+  .tarjeta:has(> .tarjeta-cuerpo > .recibos) > .tarjeta-cuerpo { padding: 0; }
+  .recibo { background: var(--superficie); box-shadow: var(--sombra); border-color: transparent; }
+}
