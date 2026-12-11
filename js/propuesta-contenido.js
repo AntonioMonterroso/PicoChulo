@@ -32,15 +32,6 @@ export const INCLUYE = [
   ['El dueño', 'Las tres sucursales en su celular.', ['Resumen de hoy, 7 y 14 días', 'Control: faltantes, anulados, descuentos y quién no cerró', 'Envíos entre sucursales que confirma la que recibe', 'Menú y precios iguales en todas', 'Eventos con anticipo y calendario', 'Página pública con menú, sucursales y pedidos']],
 ];
 
-export const RECUPERA = {
-  ventasDia: 3000,
-  lineas: [
-    ['faltantes', 'Faltantes de caja', (v) => v * 0.005, 'Suponemos que 1 % del efectivo no cuadra. Con el cuadre del cierre y el Control del dueño, se corta a la mitad.'],
-    ['carne', 'Carne que no cuadra', (v) => v * 0.35 * 0.05 * 0.5, 'La carne es cerca de 35 % de lo que se vende y 5 % se va en porciones grandes o sin anotar. Medir libras cocidas contra vendidas lo baja a la mitad.'],
-    ['whatsapp', 'Pedidos por WhatsApp', (v, n) => 32 * 30 * n, 'Un pedido más al día por sucursal desde la página, de Q 80.00, con una ganancia de 40 %.'],
-  ],
-};
-
 export const PRECIO = { ini: 7500, mes: 1050, iniMas: 2500, mesMas: 500 };
 export const precioDe = (n) => ({ ini: PRECIO.ini + (n - 1) * PRECIO.iniMas, mes: PRECIO.mes + (n - 1) * PRECIO.mesMas });
 

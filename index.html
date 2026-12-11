@@ -21,7 +21,7 @@
 <header class="bar">
   <span class="progreso" id="progreso" aria-hidden="true"></span>
   <a class="firma" href="#inicio" title="Vuelve al inicio"><span class="placa"><img src="img/firma-m.png" alt="" width="36" height="29"></span><span><b>Monterroso Dev Studio</b><small>Sistemas a la medida</small></span></a>
-  <nav aria-label="Secciones" id="menu"><a href="#cuaderno">El cuaderno</a><a href="#dia">Un día</a><a href="#vivo">En vivo</a><a href="#paga">Se paga solo</a><a href="#inversion">Inversión</a></nav>
+  <nav aria-label="Secciones" id="menu"><a href="#cuaderno">El cuaderno</a><a href="#dia">Un día</a><a href="#vivo">En vivo</a><a href="#inversion">Inversión</a></nav>
   <button class="tema" id="tema" title="Cambiar a modo oscuro" aria-label="Cambiar tema"></button>
   <a class="btn chico" href="#inversion" title="Baja a la inversión">Su plan</a>
 </header>
@@ -104,23 +104,9 @@
   </div>
 </section>
 
-<section id="paga" class="seccion hue" style="--h:150">
-  <div class="caja dos">
-    <header class="cab" data-r><span class="n">03</span><div><p class="eti">Lo que recupera</p><h2>Se <em>paga solo</em></h2><p class="intro">Un ejemplo, no una promesa. Mueva las ventas y las sucursales: la cuenta se hace sola.</p></div></header>
-    <div>
-      <div class="ajustes" data-r>
-        <label class="rango"><span>Venta de un día, por sucursal</span><b id="ventas-t" class="num"></b><input type="range" id="ventas" min="1000" max="10000" step="500" value="3000"></label>
-        <div class="seg3" id="suc-paga" role="group" aria-label="Sucursales"><button data-n="1" aria-pressed="false" title="Calcula con una sucursal">1 sucursal</button><button data-n="2" aria-pressed="false" title="Calcula con dos sucursales">2</button><button data-n="3" aria-pressed="true" title="Calcula con las tres sucursales">Las 3</button></div>
-      </div>
-      <div class="pant recibo" id="recibo" data-r></div>
-      <ul class="puntos" id="supuestos"></ul>
-    </div>
-  </div>
-</section>
-
 <section id="incluye" class="seccion hue" style="--h:55">
   <div class="caja dos">
-    <header class="cab" data-r><span class="n">04</span><div><p class="eti">Qué incluye</p><h2>Todo lo que vio, <em>ya incluido</em></h2><p class="intro">Lo que pidieron y lo que les va a hacer falta: ventas, tickets, mesas, carne, gastos, propinas y el cierre.</p></div></header>
+    <header class="cab" data-r><span class="n">03</span><div><p class="eti">Qué incluye</p><h2>Todo lo que vio, <em>ya incluido</em></h2><p class="intro">Lo que pidieron y lo que les va a hacer falta: ventas, tickets, mesas, carne, gastos, propinas y el cierre.</p></div></header>
     <div class="mods" id="mods" data-r></div>
   </div>
   <div class="caja">
@@ -131,7 +117,7 @@
 
 <section id="inversion" class="seccion hue" style="--h:45">
   <div class="caja">
-    <header class="cab" data-r><span class="n">05</span><div><p class="eti">Inversión</p><h2>Se paga <em>por sucursal</em></h2></div></header>
+    <header class="cab" data-r><span class="n">04</span><div><p class="eti">Inversión</p><h2>Se paga <em>por sucursal</em></h2></div></header>
     <div class="plan" data-r>
       <div class="plan-sel">
         <div class="seg" role="group" aria-label="Sucursales"><i id="pill"></i><button data-n="1" aria-pressed="false" title="Precio con una sucursal">1 sucursal</button><button data-n="2" aria-pressed="false" title="Precio con dos sucursales">2 sucursales</button><button data-n="3" aria-pressed="true" title="Precio con las tres sucursales">Las 3</button></div>
@@ -157,14 +143,14 @@
 
 <section id="pasos" class="seccion hue" style="--h:200">
   <div class="caja dos">
-    <header class="cab" data-r><span class="n">06</span><div><p class="eti">Cómo seguimos</p><h2>De la visita <em>al primer cierre</em></h2><p class="intro" style="font-size:1rem">Nada avanza sin su visto bueno. Un solo contacto: Antonio, por WhatsApp.</p></div></header>
+    <header class="cab" data-r><span class="n">05</span><div><p class="eti">Cómo seguimos</p><h2>De la visita <em>al primer cierre</em></h2><p class="intro" style="font-size:1rem">Nada avanza sin su visto bueno. Un solo contacto: Antonio, por WhatsApp.</p></div></header>
     <ol class="tiempo" id="tiempo"></ol>
   </div>
 </section>
 
 <section id="preguntas" class="seccion hue" style="--h:85">
   <div class="caja dos">
-    <header class="cab" data-r><span class="n">07</span><div><p class="eti">Preguntas</p><h2>Lo que <em>siempre</em> preguntan</h2></div></header>
+    <header class="cab" data-r><span class="n">06</span><div><p class="eti">Preguntas</p><h2>Lo que <em>siempre</em> preguntan</h2></div></header>
     <div class="mods" id="faq" data-r></div>
   </div>
 </section>
@@ -175,7 +161,7 @@
     <p data-r style="--i:1">Antonio Monterroso, Monterroso Dev Studio. Detrás hay una firma de contadores: cierres, planilla con IGSS y reportes para la SAT son el trabajo de todos los días. Le muestro el sistema con su menú y sus números.</p>
     <ul class="compromisos" id="compromisos" data-r style="--i:2"></ul>
     <a class="btn" data-r style="--i:3" id="cierre-wa" target="_blank" rel="noopener" title="Abre WhatsApp para agendar la visita">Escribir por WhatsApp · 3764 5139</a>
-    <p class="pdf" data-r style="--i:4"><a href="Propuesta%20El%20Pico%20Chulo.pdf" target="_blank" rel="noopener" title="Abre la propuesta en PDF de 8 hojas">Ver la propuesta en PDF</a></p>
+    <p class="pdf" data-r style="--i:4"><a href="Propuesta%20El%20Pico%20Chulo.pdf" target="_blank" rel="noopener" title="Abre la propuesta en PDF de 7 hojas">Ver la propuesta en PDF</a></p>
   </div>
 </section>
 </main>

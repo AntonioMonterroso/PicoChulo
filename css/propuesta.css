@@ -198,15 +198,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 .tel .pant-f { border: 7px solid #2E1D10; border-radius: 22px; }
 [data-tema="oscuro"] .mac .pant-f, [data-tema="oscuro"] .tab .pant-f, [data-tema="oscuro"] .tel .pant-f { border-color: #4A3624; }
 
-.ajustes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
-.ajustes .seg3 { max-width: 380px; }
-.rango { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: baseline; font-weight: 700; font-size: .9375rem; }
-.rango b { font: 400 1.25rem var(--titulo); }
-.rango input { grid-column: 1 / -1; width: 100%; accent-color: var(--ac); min-height: 32px; cursor: pointer; }
-.recibo { margin-bottom: 14px; }
-.recibo .gran b { color: var(--ac); }
-.recibo .fl.menos b { color: var(--ti2); }
-.recibo .pie-r { color: var(--ti2); font-size: .875rem; padding-top: 10px; }
 .puntos { display: flex; flex-direction: column; gap: 8px; }
 .puntos li { position: relative; background: var(--hoja); border-radius: 14px; padding: 14px 16px 14px 52px; color: var(--ti2); }
 .puntos li::before { content: ''; position: absolute; left: 14px; top: 16px; width: 24px; height: 24px; border-radius: 50%; background: var(--f2); }
@@ -321,7 +312,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   .acc .btn { flex: 1 1 100%; }
   .pant { font-size: .875rem; padding: 14px 16px; }
   .gran b { font-size: 1.35rem; }
-  .ajustes { grid-template-columns: minmax(0, 1fr); }
   .fuera li { flex-direction: column; gap: 2px; }
   .hoja-c { font-size: 1.4rem; padding-left: 50px; padding-right: 16px; }
   .hoja-c::before { left: 36px; }

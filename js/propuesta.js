@@ -1,4 +1,4 @@
-import { WA, FECHA, VALIDA, CUADERNO, HOJA, DIA, INCLUYE, RECUPERA, PRECIO, precioDe, INCLUIDO, EQUIPO, PASOS, FAQ, CONFIANZA } from './propuesta-contenido.js';
+import { WA, FECHA, VALIDA, CUADERNO, HOJA, DIA, INCLUYE, PRECIO, precioDe, INCLUIDO, EQUIPO, PASOS, FAQ, CONFIANZA } from './propuesta-contenido.js';
 import { objeto, avatar, lineaComida, ANCHO_MOTIVO } from './propuesta-dibujos.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -136,7 +136,7 @@ function correr() {
 
 const pasos = $('#tiempo'), prog = $('#progreso');
 const links = $$('.bar nav a');
-const SEC_NAV = { cuaderno: 'cuaderno', dia: 'dia', vivo: 'vivo', paga: 'paga', incluye: 'paga', inversion: 'inversion', pasos: 'inversion', preguntas: 'inversion' };
+const SEC_NAV = { cuaderno: 'cuaderno', dia: 'dia', vivo: 'vivo', incluye: 'vivo', inversion: 'inversion', pasos: 'inversion', preguntas: 'inversion' };
 function alBajar() {
   const rv = viaje.getBoundingClientRect(), vh = innerHeight;
   pObj = Math.min(1, Math.max(0, -rv.top / (rv.height - vh)));
@@ -217,25 +217,6 @@ const ROLES = [
   ['Cliente', 'Ve el menú, arma su pedido y lo manda por WhatsApp.', 'cliente', ''],
 ];
 $('#rolG').innerHTML = ROLES.map(([t, d, rol, q]) => `<a class="rol-c" href="${q ? 'sistema.html?' + q : 'pagina.html'}" target="_blank" rel="noopener" title="Abre la demo como ${t.toLowerCase()}">${avatar(rol, 50)}<div><b>${t}</b><span>${d}</span></div></a>`).join('');
-
-let nPaga = 3;
-function recupera() {
-  const dia = +$('#ventas').value, n = nPaga, v = dia * 30 * n;
-  $('#ventas-t').textContent = Q(dia);
-  const ls = RECUPERA.lineas.map(([id, t, f]) => [t, f(v, n)]);
-  const tot = ls.reduce((a, l) => a + l[1], 0);
-  const p = precioDe(n), queda = tot - p.mes;
-  const meses = queda > 0 ? Math.ceil(p.ini / queda) : 0;
-  $('#recibo').innerHTML = `<header>Ejemplo mensual <span>Ventas ${Q(v)}</span></header>
-    ${ls.map(([t, m]) => `<div class="fl"><span>${t}</span><b>${Q(m)}</b></div>`).join('')}
-    <div class="fl menos"><span>Mensualidad, ${n === 1 ? '1 sucursal' : n + ' sucursales'}</span><b>− ${Q(p.mes)}</b></div>
-    <div class="gran"><span>Le queda al mes</span><b>${Q(Math.max(0, queda))}</b></div>
-    <p class="pie-r">${queda > 0 ? `El arranque de ${Q(p.ini)} se recupera en ${meses === 1 ? 'un mes' : 'unos ' + meses + ' meses'}.` : 'Con estas ventas no alcanza a pagarse solo. Ahí lo que paga es el orden.'} Montos sin IVA.</p>`;
-}
-$('#supuestos').innerHTML = RECUPERA.lineas.map(([, t, , d], i) => `<li data-r style="--i:${i}"><b>${t}</b>${d}</li>`).join('') + '<li data-r style="--i:3"><b>Con sus números</b>Cada sucursal es distinta. En la visita hacemos esta misma cuenta con las ventas de verdad.</li>';
-$('#ventas').addEventListener('input', recupera);
-$('#suc-paga').addEventListener('click', (ev) => { const b = ev.target.closest('[data-n]'); if (!b) return; nPaga = +b.dataset.n; $$('#suc-paga button').forEach((x) => x.setAttribute('aria-pressed', x === b)); recupera(); });
-recupera();
 
 let nPlan = 3, v1 = 0, v2 = 0;
 const iva = () => ($('#iva').checked ? 1.12 : 1);
