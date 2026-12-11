@@ -189,7 +189,7 @@ PC.llegaronLlamadas = () => {
   nuevas.forEach(l => {
     PC.estado.llamadasVistas[l.id] = true;
     if (l.tipo === 'cuenta') { const c = PC.db.cuentas.find(k => k.suc === suc && k.tipo === 'mesa' && k.mesa === l.mesa); if (c) { c.pidioCuenta = true; PC.guardar(); } }
-    PC.aviso('Mesa ' + l.mesa + (l.tipo === 'cuenta' ? ' pide la cuenta' : ' llama al mesero'));
+    PC.aviso('Mesa ' + l.mesa + (l.tipo === 'cuenta' ? ' pide la cuenta' : l.tipo === 'pedido' ? ' mandó su comanda' : ' llama al mesero'));
   });
   PC.pintarBarra();
   if (PC.ruta() === 'caja' && !PC.modoMesero()) PC.pintarAbiertas();
@@ -201,6 +201,14 @@ PC.bannerLlamadas = suc => {
   if (!pend.length) return '';
   return `<div class="llamadas" role="status">${pend.map(l => {
     const c = PC.db.cuentas.find(k => k.suc === suc && k.tipo === 'mesa' && k.mesa === l.mesa);
+    if (l.tipo === 'pedido') {
+      const n = l.items.reduce((a, i) => a + i.cant, 0);
+      return `<div class="llamada pedido">
+      ${PC.icono('lista')}
+      <span><b>Mesa ${l.mesa}</b> mandó su comanda · ${n} ${n === 1 ? 'cosa' : 'cosas'} · ${PC.q(PC.totalItems(l.items))} <span class="tenue">· ${PC.hace(l.iso)}</span></span>
+      <button class="btn btn-pri btn-chico" data-pedido="${l.id}" title="Ver lo que pidió la mesa ${l.mesa} y mandarlo a cocina">${PC.icono('ojo')}<span>Revisar</span></button>
+    </div>`;
+    }
     return `<div class="llamada ${l.tipo}">
       ${PC.icono(l.tipo === 'cuenta' ? 'dinero' : 'campana')}
       <span><b>Mesa ${l.mesa}</b> ${l.tipo === 'cuenta' ? 'pide la cuenta' : 'llama al mesero'} <span class="tenue">· ${PC.hace(l.iso)}</span></span>
@@ -211,6 +219,7 @@ PC.bannerLlamadas = suc => {
 };
 
 PC.conectarLlamadas = cont => {
+  PC.$$('[data-pedido]', cont).forEach(b => b.onclick = () => PC.revisarPedido(b.dataset.pedido));
   PC.$$('[data-atender]', cont).forEach(b => b.onclick = () => { PC.atenderLlamada(b.dataset.atender); PC.pintarBarra(); PC.pintarVista(); });
   PC.$$('[data-llc]', cont).forEach(b => b.onclick = () => {
     const c = PC.db.cuentas.find(k => k.id === b.dataset.k);
@@ -218,6 +227,53 @@ PC.conectarLlamadas = cont => {
     c.pidioCuenta = true; PC.refrescar(); PC.pintarBarra();
     PC.mostrarTicket('Cuenta de la mesa ' + c.mesa, PC.ticketPrecuenta(c));
   });
+};
+
+PC.revisarPedido = id => {
+  const l0 = PC.llamadas().find(x => x.id === id);
+  if (!l0 || l0.atendida) { PC.aviso('Esa comanda ya se atendió'); PC.pintarVista(); return; }
+  const items = l0.items.map(i => ({ ...i }));
+  const filas = () => items.length ? items.map((i, n) => `<div class="rp-fila">
+      <div class="rp-cant"><button class="btn-icono" data-menos="${n}" title="Uno menos" aria-label="Uno menos de ${PC.esc(i.nombre)}">${PC.icono('menos')}</button><b>${i.cant}</b><button class="btn-icono" data-mas="${n}" title="Uno más" aria-label="Uno más de ${PC.esc(i.nombre)}">${PC.icono('mas')}</button></div>
+      <span>${PC.esc(i.nombre)}</span><b class="num">${PC.q(i.precio * i.cant)}</b>
+    </div>`).join('') + `<div class="rp-total"><span>Total</span><b class="num">${PC.q(PC.totalItems(items))}</b></div>` : '<p class="nota-suave">Ya no queda nada en la comanda.</p>';
+  const { v } = PC.ventana({
+    titulo: 'Comanda de la mesa ' + l0.mesa, ancho: 480, clase: 'rev-pedido',
+    cuerpo: `<p class="nota-suave">La mandó la mesa desde el QR ${PC.hace(l0.iso)}. Puede cambiar cantidades antes de mandarla.</p>
+      <div class="rp-lista" id="rp-lista">${filas()}</div>
+      ${l0.nota ? `<p class="rp-nota">${PC.icono('lapiz')}<span>${PC.esc(l0.nota)}</span></p>` : ''}`,
+    botones: [
+      { texto: 'No mandar', icono: 'x', titulo: 'Quitar la comanda sin mandarla; pase a la mesa', accion: () => {
+        const l = PC.llamadas(); const x = l.find(y => y.id === id);
+        if (x) { x.atendida = true; x.estado = 'rechazado'; x.atendio = PC.ahora(); x.atendioIso = new Date().toISOString(); }
+        PC.guardarLlamadas(l); PC.pintarBarra(); PC.pintarVista(); PC.aviso('Comanda quitada: pase a la mesa ' + l0.mesa);
+      } },
+      { texto: 'Mandar a cocina', icono: 'cocina', clase: 'btn-pri', titulo: 'Agregar a la cuenta de la mesa y mandar a cocina', accion: () => {
+        if (!items.length) { PC.aviso('No queda nada que mandar', 'error'); return false; }
+        const l = PC.llamadas(); const x = l.find(y => y.id === id);
+        if (!x || x.atendida) { PC.aviso('Esa comanda ya se atendió'); PC.pintarVista(); return; }
+        let c = PC.db.cuentas.find(k => k.suc === x.suc && k.tipo === 'mesa' && k.mesa === x.mesa);
+        if (!c) { c = PC.nuevaCuenta('mesa', { mesa: x.mesa, suc: x.suc }); PC.db.cuentas.push(c); }
+        const nuevos = items.map((i, n) => ({ pid: i.pid, nombre: i.nombre, precio: i.precio, cant: i.cant, nota: n === 0 && x.nota ? x.nota : '', enviado: true, desdeMesa: true }));
+        c.items.push(...nuevos);
+        const k = PC.crearComanda(c, nuevos);
+        k.quien = 'Desde la mesa' + (k.quien ? ' · ' + k.quien : '');
+        x.atendida = true; x.estado = 'cocina'; x.comanda = k.id; x.atendio = PC.ahora();
+        PC.guardar(); PC.guardarLlamadas(l);
+        PC.pintarBarra(); PC.pintarVista(); if (PC.mapaAbierto) PC.mapaAbierto();
+        PC.aviso('Mesa ' + x.mesa + ': mandado a cocina', 'ok');
+      } }
+    ]
+  });
+  const lista = PC.$('#rp-lista', v);
+  lista.onclick = e => {
+    const b = e.target.closest('[data-mas],[data-menos]');
+    if (!b) return;
+    const n = +(b.dataset.mas ?? b.dataset.menos);
+    if (b.dataset.mas !== undefined) items[n].cant++;
+    else if (--items[n].cant <= 0) items.splice(n, 1);
+    lista.innerHTML = filas();
+  };
 };
 
 PC.qrSVG = (texto, tam, color) => {

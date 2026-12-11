@@ -881,6 +881,17 @@ a.btn { text-decoration: none; }
 .suc-ahora .ico { width: 16px; height: 16px; }
 .suc-card > .btn { width: 100%; }
 .globo-chip { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 2px; border-radius: 10px; background: var(--rojo); color: #fff; font-size: 11.5px; }
+.llamada.pedido { background: var(--naranja-suave); border-color: var(--naranja); }
+.llamada.pedido > .ico { color: var(--naranja-fuerte); }
+[data-tema="oscuro"] .llamada.pedido > .ico { color: var(--naranja); }
+.rp-lista { display: grid; border-top: 1px dashed var(--linea-fuerte); margin-top: 10px; }
+.rp-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--linea); }
+.rp-fila > span { font-weight: 700; }
+.rp-cant { display: flex; align-items: center; gap: 4px; }
+.rp-cant b { min-width: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.rp-total { display: flex; justify-content: space-between; padding: 10px 0 2px; font-weight: 800; font-size: 17px; }
+.rp-nota { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--amarillo-suave); font-weight: 700; }
+.rp-nota .ico { width: 18px; height: 18px; flex: none; margin-top: 2px; }
 .llamada.traslado { background: var(--naranja-suave); border-color: var(--naranja); }
 .llamada.traslado > .ico { color: var(--naranja-fuerte); }
 [data-tema="oscuro"] .llamada.traslado > .ico { color: var(--naranja); }
