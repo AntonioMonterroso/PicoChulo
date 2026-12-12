@@ -71,7 +71,7 @@ PC.tema = () => {
   if (PC.temaFijo) return PC.temaFijo;
   return (PC.db && PC.db.ajustes && PC.db.ajustes.tema) || 'claro';
 };
-PC.COLORES = [['naranja', 'Naranja', '#F28C28'], ['rojo', 'Rojo', '#E5553F'], ['verde', 'Verde', '#4FAE6C'], ['azul', 'Azul', '#4A8FD9'], ['morado', 'Morado', '#C25B9E']];
+PC.COLORES = [['naranja', 'Naranja', '#F28C28'], ['rojo', 'Rojo', '#E5553F'], ['verde', 'Verde', '#4FAE6C'], ['azul', 'Azul', '#4A8FD9'], ['morado', 'Morado', '#C25B9E'], ['cafe', 'Café', '#B97C46'], ['mostaza', 'Mostaza', '#DF9C16'], ['terracota', 'Terracota', '#D46A49'], ['turquesa', 'Turquesa', '#2FC6B7'], ['limon', 'Verde limón', '#89C133'], ['marino', 'Azul marino', '#6989D3'], ['vino', 'Vino', '#CD6A83'], ['grafito', 'Grafito', '#828B97'], ['dorado', 'Dorado', '#C6A82F'], ['rosa', 'Rosa', '#E35490'], ['lila', 'Lila', '#A377CF'], ['menta', 'Menta', '#40B57E']];
 PC.color = () => (PC.db && PC.db.ajustes && PC.db.ajustes.color) || 'naranja';
 PC.aplicarTema = () => { document.documentElement.setAttribute('data-tema', PC.tema()); document.documentElement.setAttribute('data-color', PC.color()); };
 PC.ponerColor = nuevo => {
