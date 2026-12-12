@@ -768,17 +768,19 @@ PC.pintarAbiertas = () => {
     const st = PC.estadoCuenta(c, llamadas, comandas);
     const ic = c.tipo === 'mesa' ? '' : c.entrega === 'domicilio' ? PC.icono('moto') : PC.icono('bolsa');
     const nom = c.tipo === 'mesa' ? 'Mesa ' + c.mesa : PC.etiquetaAbierta(c);
-    return `<div class="cp-fila k-${st.k} ${c === activa ? 'activa' : ''}">
-      <button class="cp-abrir" data-ab="${c.id}" title="Abrir ${PC.esc(nom)}">
+    const np = c.items.reduce((a, i) => a + (i.cant || 1), 0);
+    const mn = c.abierta ? PC.minDesde(c.abierta) : 0;
+    const meta = [np ? np + (np === 1 ? ' plato' : ' platos') : 'Sin platos', c.abierta ? (mn < 60 ? mn + ' min' : Math.floor(mn / 60) + ' h ' + PC.pad(mn % 60)) : '', c.tipo !== 'mesa' && c.horaEntrega ? 'entrega ' + c.horaEntrega : ''].filter(Boolean).join(' · ');
+    return `<div class="cp-fila k-${st.k} ${c === activa ? 'activa' : ''}" data-cpk="${['rojo', 'amarillo', 'naranja'].includes(st.k) && st.acc || st.k === 'rojo' || st.k === 'amarillo' ? 'atender' : st.k === 'verde' ? 'listo' : 'otro'}">
+      <button class="cp-abrir cp-abrir2" data-ab="${c.id}" title="Abrir ${PC.esc(nom)}">
         <span class="cp-sello">${c.tipo === 'mesa' ? `<b>${c.mesa}</b>` : ic}</span>
-        <span class="cp-txt"><b>${PC.esc(nom)}</b><small class="cp-estado">${PC.icono(st.ico)}${st.t}</small></span>
-        <span class="cp-monto">${PC.q(PC.totalItems(c.items))}</span>
+        <span class="cp-txt"><span class="cp-l1"><b>${PC.esc(nom)}</b><span class="cp-monto">${PC.q(PC.totalItems(c.items))}</span></span><small class="cp-estado">${PC.icono(st.ico)}${st.t}</small><small class="cp-meta">${PC.esc(meta)}</small></span>
         ${PC.icono('flecha', 'cp-ir')}
       </button>
       ${st.acc ? `<div class="cp-acc">${st.acc}</div>` : ''}
     </div>`;
   };
-  const suelta = l => `<div class="cp-fila k-${l.tipo === 'cuenta' ? 'rojo' : l.tipo === 'pedido' ? 'naranja' : 'amarillo'}">
+  const suelta = l => `<div class="cp-fila k-${l.tipo === 'cuenta' ? 'rojo' : l.tipo === 'pedido' ? 'naranja' : 'amarillo'}" data-cpk="atender">
       <div class="cp-abrir sin-cuenta"><span class="cp-sello"><b>${l.mesa}</b></span><span class="cp-txt"><b>Mesa ${l.mesa}</b><small class="cp-estado">${PC.icono(l.tipo === 'pedido' ? 'lista' : 'campana')}${l.tipo === 'pedido' ? 'Mandó su comanda' : l.tipo === 'cuenta' ? 'Pide la cuenta' : 'Llama · ' + PC.minDesde(l.iso) + ' min'}</small></span><span class="cp-monto">${l.tipo === 'pedido' ? PC.q(PC.totalItems(l.items)) : ''}</span></div>
       <div class="cp-acc">${l.tipo === 'pedido' ? `<button class="btn btn-pri btn-chico" data-pedido="${l.id}" title="Ver lo que pidió la mesa ${l.mesa}">${PC.icono('ojo')}<span>Revisar</span></button>` : `<button class="btn btn-pri btn-chico" data-atender="${l.id}" title="Quitar el aviso: ya se atendió">${PC.icono('check')}<span>Ya voy</span></button>`}</div>
     </div>`;
@@ -820,12 +822,27 @@ PC.pintarAbiertas = () => {
       ${bor && bor.items.length ? `<button class="cp-seguir" data-ab="" title="Seguir con la venta que quedó sin terminar">${PC.icono('reloj')}<span class="cp-v-txt"><b>Sin terminar · ${PC.esc(borTit)}</b><small>${PC.q(PC.totalItems(bor.items))}</small></span>${PC.icono('flecha', 'cp-ir')}</button>` : ''}
       <div class="cp-atajos"><span>Directo a</span><button class="chip" id="ab-mesa" title="Abrir una mesa">${PC.icono('mesa')}<span>Mesa</span></button><button class="chip" id="ab-llevar" title="Pedido para llevar o a domicilio">${PC.icono('bolsa')}<span>Para llevar</span></button></div>
     </div>
-    <div class="cp-grupos">
+    ${cuentas.length || sueltas.length ? (() => {
+      const st = cuentas.map(c => PC.estadoCuenta(c, llamadas, comandas));
+      const nAt = st.filter(x => x.acc || x.k === 'rojo' || x.k === 'amarillo').length + sueltas.length;
+      const nLi = st.filter(x => x.k === 'verde').length;
+      const f = PC.estado.cpFiltro || 'todas';
+      return `<div class="cp-resumen">
+        <div class="cp-res-dato"><small>Por cobrar</small><b>${PC.q(cuentas.reduce((a, c) => a + PC.totalItems(c.items), 0))}</b><span>${cuentas.length} ${cuentas.length === 1 ? 'cuenta abierta' : 'cuentas abiertas'}</span></div>
+        <div class="seg cp-filtro" role="group" aria-label="Filtrar cuentas">${[['todas', 'Todas', cuentas.length + sueltas.length], ['atender', 'Atender', nAt], ['listo', 'Comida lista', nLi]].map(([k, n, c]) => `<button class="${f === k ? 'activo' : ''}" data-cpf="${k}" title="Ver ${n.toLowerCase()}">${n}<i>${c}</i></button>`).join('')}</div>
+      </div>`;
+    })() : ''}
+    <div class="cp-grupos" data-filtro="${PC.estado.cpFiltro || 'todas'}">
       ${PC.webGrupo ? PC.webGrupo(grupo) : ''}
       ${grupo('Mesas', 'mesa', mesas.length + sueltas.length, sueltas.map(suelta).join('') + mesas.map(fila).join(''), 'Ninguna mesa abierta')}
       ${grupo('Para llevar', 'bolsa', llevar.length, llevar.map(fila).join(''), 'Ningún pedido para llevar')}
     </div>`;
   PC.conectarLlamadas(zona);
+  PC.$$('[data-cpf]', zona).forEach(b => b.onclick = () => {
+    PC.estado.cpFiltro = b.dataset.cpf;
+    PC.$$('[data-cpf]', zona).forEach(x => x.classList.toggle('activo', x === b));
+    PC.$('.cp-grupos', zona).dataset.filtro = b.dataset.cpf;
+  });
   PC.$$('[data-web]', zona).forEach(b => b.onclick = () => PC.revisarWeb(b.dataset.web));
   PC.$$('[data-ab]', zona).forEach(b => b.onclick = () => {
     PC.estado.cuentaId = b.dataset.ab || null; PC.estado.fijada = null;

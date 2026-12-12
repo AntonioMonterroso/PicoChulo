@@ -282,15 +282,16 @@ PC.pintarBarra = () => {
   const enlaces = m => `<a href="#/${m.id}" class="${act === m.id ? 'activo' : ''}" title="Ir a ${m.nombre}">${PC.icono(m.icono)}${m.id === 'sucursales' && nTr ? `<b class="globo" title="${nTr} en camino">${nTr}</b>` : ''}${m.id === 'caja' && nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : ''}<span>`;
   if (PC.esDueno()) {
     const m = id => PC.MENU.find(x => x.id === id);
-    const area = act !== 'compras' && PC.AREAS.includes(act) ? m(act) : null;
+    const area = act !== 'compras' && act !== 'caja' && PC.AREAS.includes(act) ? m(act) : null;
     const nRev = PC.alertas ? PC.alertas(PC.diasAtras(6)).length : 0;
     const a = (x, g) => `<a href="#/${x.id}" class="${act === x.id ? 'activo' : ''}" title="Ir a ${x.nombre}">${PC.icono(x.icono)}${g || ''}<span><span class="m-largo">${x.nombre}</span><span class="m-corto">${x.corto}</span></span></a>`;
     const gRev = nRev ? `<b class="globo" title="${nRev} para revisar">${nRev}</b>` : '';
-    const suc = `<button class="menu-suc ${area ? 'activo' : ''}" data-areas aria-haspopup="true" aria-expanded="false" title="Vender, compras, inventario, personal, eventos y cierre de ${PC.esc(s.corto)}">${PC.icono('sucursal')}${nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : ''}<span><span class="ms-nom">${PC.esc(s.corto)}</span>${area ? `<span class="ms-area"> · ${area.corto}</span>` : ''}</span>${PC.icono('abajo', 'ms-flecha')}</button>`;
-    const html = a(m('sucursales')) + a(m('compras')) + a(m('revisar'), gRev) + suc;
+    const suc = `<button class="menu-suc ${area ? 'activo' : ''}" data-areas aria-haspopup="true" aria-expanded="false" title="Vender, compras, inventario, personal, eventos y cierre de ${PC.esc(s.corto)}">${PC.icono('sucursal')}<span><span class="ms-nom">${PC.esc(s.corto)}</span>${area ? `<span class="ms-area"> · ${area.corto}</span>` : ''}</span>${PC.icono('abajo', 'ms-flecha')}</button>`;
+    const vender = `<a href="#/caja" class="nav-vender ${act === 'caja' ? 'activo' : ''}" title="Vender en ${PC.esc(s.corto)}"><span class="nv-bola">${PC.icono('caja')}${nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : ''}</span><span>Vender</span></a>`;
+    const html = a(m('sucursales')) + a(m('compras')) + vender + a(m('revisar'), gRev) + suc;
     PC.$('#menu').innerHTML = a(m('sucursales')) + a(m('compras')) + a(m('revisar'), gRev) + '<span class="menu-sep" aria-hidden="true"></span><div class="menu-grupo" role="group" aria-label="Áreas de ${PC.esc(s.nombre)}">' + PC.AREAS.filter(id => id !== 'compras').map(id => a(m(id), id === 'caja' && nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : '')).join('') + `<button class="menu-de" id="menu-de-suc" aria-haspopup="true" aria-expanded="false" title="Estas pestañas son de ${PC.esc(s.nombre)}. Toque para cambiar de sucursal">${PC.icono('sucursal')}<span><small>Sucursal</small>${PC.esc(s.corto)}</span>${PC.icono('abajo')}</button></div>`;
     PC.$('#nav-movil').innerHTML = html;
-    PC.$('#nav-movil').style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+    PC.$('#nav-movil').style.gridTemplateColumns = 'repeat(5, minmax(0, 1fr))';
     PC.$$('.menu-suc').forEach(b => b.onclick = () => PC.abrirAreas(b));
   } else {
     PC.$('#menu').innerHTML = menu.map(m => enlaces(m) + '<span class="m-largo">' + m.nombre + '</span><span class="m-corto">' + m.corto + '</span></span></a>').join('');

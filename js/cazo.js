@@ -137,11 +137,20 @@ PC.formCazo = () => {
     ]
   });
   const leer = w => ({ cruda: parseFloat(PC.$('#z-cruda', w).value) || 0, manteca: parseFloat(PC.$('#z-manteca', w).value) || 0, especias: parseFloat(PC.$('#z-especias', w).value) || 0, gas: parseFloat(PC.$('#z-gas', w).value) || 0 });
+  let compro = false;
   const pintar = () => {
     const n = leer(v);
     PC.$('#z-tot', v).textContent = PC.q(PC.costoCazo(n));
-    const falta = [['carne', n.cruda], ['manteca', n.manteca]].filter(([k, c]) => c > PC.stock(suc, k) + 0.001);
-    PC.$('#z-aviso', v).innerHTML = falta.length ? `<div class="diferencia neutro">${PC.icono('alerta')}<span>En el sistema hay ${falta.map(([k]) => PC.lb(PC.stock(suc, k)) + ' de ' + PC.insumo(k).nombre.toLowerCase()).join(' y ')}. Puede montar igual; recuerde anotar la compra.</span></div>` : '';
+    const usa = [['carne', n.cruda], ['manteca', n.manteca], ['especias', n.especias]].filter(([k]) => PC.insumo(k));
+    const falta = usa.filter(([k, c]) => c > PC.stock(suc, k) + 0.001);
+    const za = PC.$('#z-aviso', v);
+    za.innerHTML = falta.length ? `<div class="z-falta">
+        <div class="z-falta-cab">${PC.icono('alerta')}<span><b>No alcanza lo que dice el sistema</b><small>Anote la compra y se pone al día solo. También puede cocinar igual.</small></span></div>
+        <ul>${falta.map(([k, c]) => { const i = PC.insumo(k); return `<li><span>${PC.esc(i.nombre)}</span><span>hay <b>${PC.num(Math.max(0, PC.stock(suc, k)))}${PC.uni(i)}</b> · usa ${PC.num(c)}${PC.uni(i)}</span><span class="z-faltan">faltan ${PC.num(c - Math.max(0, PC.stock(suc, k)))}${PC.uni(i)}</span></li>`; }).join('')}</ul>
+        <button class="btn btn-pri btn-chico" id="z-compra" title="Anotar lo que se compró para que cuadre">${PC.icono('compras')}<span>Anotar la compra</span></button>
+      </div>` : compro ? `<div class="z-ok">${PC.icono('check')}<span><b>Ya coincide</b><small>${usa.map(([k]) => PC.num(PC.stock(suc, k)) + PC.uni(PC.insumo(k)) + ' de ' + PC.insumo(k).nombre.toLowerCase()).join(' · ')}</small></span></div>` : '';
+    const zc = PC.$('#z-compra', v);
+    if (zc) zc.onclick = () => PC.compraRapida({ suc, titulo: 'Anotar la compra para cocinar', items: falta.map(([k, c]) => ({ ins: k, cant: Math.ceil(c - Math.max(0, PC.stock(suc, k))) })), alGuardar: () => { compro = true; pintar(); const ok = PC.$('.z-ok', v); if (ok) ok.classList.add('entra'); } });
   };
   PC.$$('input', v).forEach(i => i.oninput = pintar);
   pintar();
@@ -173,6 +182,73 @@ PC.formSacar = z => {
   pintar();
 };
 
+PC.ultimoMov = (suc, ins) => {
+  const cs = PC.db.compras.filter(c => c.suc === suc && c.insumo === ins).map(c => ({ t: c.fecha + ' ' + c.hora, fecha: c.fecha, hora: c.hora, txt: 'Compra +' + PC.num(c.cant), k: 'compra' }));
+  const ct = ((PC.db.ajustes || {}).conteos || []).filter(c => c.suc === suc && c.insumo === ins).map(c => ({ t: c.fecha + ' ' + c.hora, fecha: c.fecha, hora: c.hora, txt: c.despues === 0 ? 'Se acabó' : 'Contado ' + PC.num(c.despues), k: 'conteo' }));
+  const u = [...cs, ...ct].sort((a, b) => a.t < b.t ? 1 : -1)[0];
+  return u ? { ...u, cuando: (PC.diaRelativo(u.fecha) || PC.diaCorto(u.fecha)) + ' ' + u.hora } : null;
+};
+
+PC.contarInsumo = (suc, id) => {
+  const i = PC.insumo(id);
+  const st = { real: Math.max(0, PC.stock(suc, id)), motivo: 'Conteo del día', compro: false };
+  const uni = i.unidad === 'unidad' ? ' u.' : ' ' + i.unidad;
+  const { v } = PC.ventana({
+    titulo: 'Contar ' + i.nombre.toLowerCase(), ancho: 480, clase: 'ventana-llevar ventana-contar',
+    cuerpo: `<div class="ct-cab"><div><small>En el sistema</small><b id="ct-sis"></b></div><div><small>Vale</small><b id="ct-val"></b></div></div>
+      <section class="ll-sec"><h3 class="ll-t"><span class="vp-n">1</span>¿Hay ${PC.esc(i.nombre.toLowerCase())}?</h3>
+        <div class="formas modos ct-si">
+          <button class="forma" data-ct-si="1" title="Sí hay">${PC.icono('check')}<span>Sí hay</span></button>
+          <button class="forma" data-ct-si="0" title="Se acabó">${PC.icono('x')}<span>Se acabó</span></button>
+        </div>
+        <div id="ct-cuanto" class="ct-cuanto"><label class="campo"><span>¿Cuánto hay de verdad?</span><span class="sf-caja con-uni ct-caja"><input type="number" inputmode="decimal" min="0" step="0.5" id="ct" value="${PC.num(st.real, 2).replace(/,/g, '')}"><i>${PC.esc(uni.trim())}</i></span></label>
+          <div class="ct-pasos">${[-1, -0.5, 0.5, 1].map(n => `<button class="chip" data-ct-mas="${n}" title="${n > 0 ? 'Sumar' : 'Restar'} ${Math.abs(n)}">${n > 0 ? '+' : '−'}${PC.num(Math.abs(n))}</button>`).join('')}</div></div>
+      </section>
+      <div id="ct-dif"></div>
+      <section class="ll-sec" id="ct-mot"><h3 class="ll-t"><span class="vp-n">2</span>¿Por qué cambia?</h3>
+        <div class="chips">${['Conteo del día', 'Se echó a perder', 'Se usó para el personal', 'Error al anotar'].map(m => `<button class="chip ${m === st.motivo ? 'activo' : ''}" data-ct-m="${PC.esc(m)}" title="${PC.esc(m)}">${PC.esc(m)}</button>`).join('')}</div>
+      </section>`,
+    botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Guardar', icono: 'check', clase: 'btn-pri', accion: () => {
+      const hay = PC.stock(suc, id);
+      const n = st.real;
+      if (!(n >= 0)) { PC.aviso('Escriba la cantidad', 'error'); return false; }
+      if (Math.abs(n - hay) < 1e-9) { PC.refrescar(); PC.aviso(i.nombre + ': ya coincide'); return; }
+      PC.db.ajustes.conteos = PC.db.ajustes.conteos || [];
+      PC.db.ajustes.conteos.push({ suc, fecha: PC.hoy(), hora: PC.ahora(), insumo: id, antes: hay, despues: n, motivo: st.motivo, usuario: PC.usuario().id });
+      PC.mover(suc, id, n - hay);
+      PC.refrescar(); PC.aviso(n === 0 ? i.nombre + ': se acabó' : i.nombre + ': ' + PC.num(n) + uni);
+    } }]
+  });
+  const pintar = () => {
+    const hay = PC.stock(suc, id);
+    PC.$('#ct-sis', v).textContent = PC.num(Math.max(0, hay)) + uni;
+    PC.$('#ct-val', v).textContent = PC.q(Math.max(0, hay) * i.costo);
+    PC.$$('[data-ct-si]', v).forEach(b => b.classList.toggle('activo', (b.dataset.ctSi === '1') === (st.real > 0)));
+    PC.$('#ct-cuanto', v).classList.toggle('oculto', st.real <= 0);
+    const d = st.real - hay;
+    const ok = Math.abs(d) < 1e-9;
+    PC.$('#ct-dif', v).innerHTML = ok
+      ? `<div class="z-ok ${st.compro ? 'entra' : ''}">${PC.icono('check')}<span><b>Coincide con el sistema</b><small>${st.compro ? 'La compra quedó anotada y lo que hay se puso al día.' : 'No hay nada que corregir.'}</small></span></div>`
+      : d > 0
+        ? `<div class="z-falta ct-sobra"><div class="z-falta-cab">${PC.icono('compras')}<span><b>Hay ${PC.num(d)}${uni} más que en el sistema</b><small>Si es porque se compró, anote la compra y el gasto queda en Compras.</small></span></div>
+            <div class="ct-bot"><button class="btn btn-pri btn-chico" id="ct-compra" title="Anotar lo que se compró">${PC.icono('compras')}<span>Sí, lo compré</span></button><span class="tenue">o guarde el conteo así</span></div></div>`
+        : `<div class="z-falta"><div class="z-falta-cab">${PC.icono('alerta')}<span><b>Faltan ${PC.num(-d)}${uni} · ${PC.q(-d * i.costo)}</b><small>Elija el motivo y guarde el conteo.</small></span></div></div>`;
+    PC.$('#ct-mot', v).classList.toggle('oculto', ok || d > 0 && st.compro);
+    const cb = PC.$('#ct-compra', v);
+    if (cb) cb.onclick = () => PC.compraRapida({ suc, titulo: 'Anotar la compra', items: [{ ins: id, cant: Math.round(d * 100) / 100 }], alGuardar: () => { st.compro = true; pintar(); } });
+  };
+  const inp = PC.$('#ct', v);
+  inp.oninput = () => { st.real = Math.max(0, parseFloat(inp.value) || 0); pintar(); };
+  PC.$$('[data-ct-si]', v).forEach(b => b.onclick = () => {
+    if (b.dataset.ctSi === '0') st.real = 0;
+    else if (st.real <= 0) st.real = Math.max(1, Math.max(0, PC.stock(suc, id)));
+    inp.value = st.real; pintar(); if (st.real > 0) inp.focus();
+  });
+  PC.$$('[data-ct-mas]', v).forEach(b => b.onclick = () => { st.real = Math.max(0, Math.round((st.real + Number(b.dataset.ctMas)) * 100) / 100); inp.value = st.real; pintar(); });
+  PC.$$('[data-ct-m]', v).forEach(b => b.onclick = () => { st.motivo = b.dataset.ctM; PC.$$('[data-ct-m]', v).forEach(x => x.classList.toggle('activo', x === b)); });
+  pintar();
+};
+
 PC.subExistencias = caja => {
   const suc = PC.sucActual();
   const filas = PC.db.insumos.map(i => {
@@ -194,7 +270,8 @@ PC.subExistencias = caja => {
       <span class="ex-hay"><b>${PC.num(hay)} <i>${PC.esc(f.i.unidad)}</i></b><small>${f.hay < 0 ? '<em>Hay que contarlo</em>' : f.i.minimo > 0 ? 'mínimo ' + PC.num(f.i.minimo) : 'sin mínimo'}</small></span>
       <span class="ex-nivel" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Nivel de ${PC.esc(f.i.nombre)}"><span class="ex-barra" style="width:${pct}%"></span>${tope ? '<span class="ex-min" title="Mínimo"></span>' : ''}</span>
       <span class="ex-valor"><b>${PC.q(hay * f.i.costo)}</b><small>${PC.q(f.i.costo)} por ${PC.esc(f.i.unidad)}</small></span>
-      <button class="btn-icono ex-lapiz" data-contar="${f.i.id}" title="Contar y corregir lo que hay" aria-label="Contar ${PC.esc(f.i.nombre)}">${PC.icono('lapiz')}</button>
+      <span class="ex-acc">${(u => u ? `<small class="ex-ult k-${u.k}">${PC.icono(u.k === 'compra' ? 'compras' : 'lista')}${PC.esc(u.txt)} · ${PC.esc(u.cuando)}</small>` : '<small class="ex-ult">Sin movimientos</small>')(PC.ultimoMov(suc, f.i.id))}
+        <span class="ex-bots"><button class="btn btn-sec btn-chico" data-contar="${f.i.id}" title="Contar lo que hay de ${PC.esc(f.i.nombre)}" aria-label="Contar ${PC.esc(f.i.nombre)}">${PC.icono('lista')}<span>Contar</span></button><button class="btn btn-sec btn-chico" data-compre="${f.i.id}" title="Anotar la compra de ${PC.esc(f.i.nombre)}" aria-label="Compré ${PC.esc(f.i.nombre)}">${PC.icono('compras')}<span>Compré</span></button></span></span>
     </li>`;
   };
   const bajos = filas.filter(f => f.estado[0] !== 'et-verde' && f.i.minimo > 0);
@@ -202,11 +279,12 @@ PC.subExistencias = caja => {
   caja.innerHTML = `
     <div class="cifras">
       <div class="tarjeta cifra"><small>${PC.icono('lista')}Valor de lo que hay</small><strong>${PC.q(valor)}</strong><span>${filas.length} insumos</span></div>
-      <div class="tarjeta cifra"><small>${PC.icono('alerta')}Por comprar</small><strong>${bajos.length}</strong><span>${bajos.length ? bajos.slice(0, 3).map(f => PC.esc(f.i.nombre)).join(', ') + (bajos.length > 3 ? '…' : '') : 'Todo en orden'}</span></div>
+      <div class="tarjeta cifra ${bajos.length ? 'ex-cif-alerta' : ''}"><small>${PC.icono('alerta')}Por comprar</small><strong>${bajos.length}</strong><span>${bajos.length ? bajos.slice(0, 3).map(f => PC.esc(f.i.nombre)).join(', ') + (bajos.length > 3 ? '…' : '') : 'Todo en orden'}</span>${bajos.length ? `<button class="btn btn-pri btn-chico ex-cif-btn" id="ex-comprar" title="Anotar la compra de lo que falta">${PC.icono('compras')}<span>Anotar la compra</span></button>` : ''}</div>
+      <div class="tarjeta cifra"><small>${PC.icono('reloj')}Último conteo</small><strong class="ex-cif-txt">${(u => u ? PC.esc((PC.diaRelativo(u.fecha) || PC.diaCorto(u.fecha)) + ' ' + u.hora) : 'Sin contar')(((PC.db.ajustes || {}).conteos || []).filter(c => c.suc === suc).slice(-1)[0])}</strong><span>${((PC.db.ajustes || {}).conteos || []).filter(c => c.suc === suc && c.fecha === PC.hoy()).length} contados hoy</span></div>
     </div>
     <div class="ex-cab">
       <h2>Lo que hay en ${PC.esc(PC.suc(suc).corto)}</h2>
-      <label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-ins" placeholder="Buscar insumo" aria-label="Buscar insumo"></label>
+      <div class="acciones"><label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-ins" placeholder="Buscar insumo" aria-label="Buscar insumo"></label></div>
     </div>
     <div class="ex-grupos">${EST.map(([k, n, ic]) => {
       const fs = orden.filter(f => f.k === k);
@@ -219,24 +297,10 @@ PC.subExistencias = caja => {
     PC.$$('.ex-grupo', caja).forEach(g => { const v = PC.$$('li[data-buscar]:not(.oculto)', g).length; g.classList.toggle('oculto', !v); if (v) alguno = true; });
     PC.$('#ex-nada', caja).classList.toggle('oculto', alguno);
   };
-  PC.$$('[data-contar]', caja).forEach(b => b.onclick = () => {
-    const i = PC.insumo(b.dataset.contar);
-    const hay = PC.stock(suc, i.id);
-    PC.ventana({
-      titulo: 'Contar ' + i.nombre.toLowerCase(), ancho: 440,
-      cuerpo: `<p class="texto-ventana">En el sistema hay <b>${PC.num(hay)} ${i.unidad}</b>.</p>
-        <label class="campo"><span>¿Cuánto hay de verdad? (${i.unidad})</span><input class="entrada" id="ct" type="number" inputmode="decimal" min="0" step="0.1" value="${PC.num(Math.max(0, hay), 2).replace(/,/g, '')}"></label>
-        <label class="campo"><span>Motivo</span><select class="entrada" id="ct-m"><option>Conteo del día</option><option>Se echó a perder</option><option>Se usó para el personal</option><option>Error al anotar</option></select></label>`,
-      botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Guardar conteo', icono: 'check', clase: 'btn-pri', accion: w => {
-        const n = parseFloat(PC.$('#ct', w).value);
-        if (!(n >= 0)) { PC.aviso('Escriba la cantidad', 'error'); return false; }
-        PC.db.ajustes.conteos = PC.db.ajustes.conteos || [];
-        PC.db.ajustes.conteos.push({ suc, fecha: PC.hoy(), hora: PC.ahora(), insumo: i.id, antes: hay, despues: n, motivo: PC.$('#ct-m', w).value, usuario: PC.usuario().id });
-        PC.mover(suc, i.id, n - hay);
-        PC.refrescar(); PC.aviso(i.nombre + ': ' + PC.num(n) + ' ' + i.unidad);
-      } }]
-    });
-  });
+  PC.$$('[data-contar]', caja).forEach(b => b.onclick = () => PC.contarInsumo(suc, b.dataset.contar));
+  PC.$$('[data-compre]', caja).forEach(b => b.onclick = () => PC.compraRapida({ suc, titulo: 'Anotar la compra', items: [{ ins: b.dataset.compre, cant: '' }] }));
+  const ec = PC.$('#ex-comprar', caja);
+  if (ec) ec.onclick = () => PC.compraRapida({ suc, titulo: 'Comprar lo que falta', items: bajos.map(f => ({ ins: f.i.id, cant: Math.max(1, Math.ceil(f.i.minimo * 2 - Math.max(0, f.hay))) })) });
 };
 
 PC.colorMargen = m => m >= 0.5 ? 'verde' : m >= 0.35 ? 'amarillo' : 'rojo';

@@ -25,6 +25,46 @@ PC.pagoLargo = p => {
   if (x.banco) return 'Pagado por ' + PC.bancoTxt(x.banco) + (x.ref ? ' · No. ' + x.ref : '');
   return 'Pagado por el administrador';
 };
+PC.compraRapida = ({ suc, items, titulo, alGuardar }) => {
+  const filas = items.map(x => ({ i: PC.insumo(x.ins), cant: x.cant || '', precio: PC.insumo(x.ins).costo }));
+  const { v } = PC.ventana({
+    titulo: titulo || 'Anotar la compra', ancho: 560, clase: 'ventana-compra-rap',
+    cuerpo: `<p class="texto-ventana">Queda en Compras y suma a lo que hay en ${PC.esc(PC.suc(suc).corto)}.</p>
+      <div class="cr-filas">${filas.map((f, k) => `<div class="cr-fila">
+        <span class="cr-nom"><b>${PC.esc(f.i.nombre)}</b><small>Hay ${PC.num(Math.max(0, PC.stock(suc, f.i.id)))}${PC.uni(f.i)}</small></span>
+        <label class="sf-campo"><span>Compré</span><span class="sf-caja con-uni"><input type="number" inputmode="decimal" min="0" step="0.5" data-crc="${k}" value="${f.cant}" placeholder="0"><i>${PC.esc(f.i.unidad === 'unidad' ? 'u.' : f.i.unidad)}</i></span></label>
+        <label class="sf-campo"><span>Precio por ${PC.esc(f.i.unidad)}</span><span class="sf-caja con-q"><i>Q</i><input type="number" inputmode="decimal" min="0" step="0.05" data-crp="${k}" value="${Number(f.precio).toFixed(2)}"></span></label>
+        <span class="cr-tot" data-crt="${k}"></span>
+      </div>`).join('')}</div>
+      <div class="resumen-cobro"><div class="l total"><span>Total</span><span id="cr-total"></span></div></div>
+      ${PC.campoPago('cr-pago', 'caja')}`,
+    botones: [
+      { texto: 'Cancelar', clase: 'btn-sec' },
+      { texto: 'Guardar compra', icono: 'check', clase: 'btn-pri', accion: w => {
+        const hechas = filas.filter(f => Number(f.cant) > 0);
+        if (!hechas.length) { PC.aviso('Escriba cuánto compró', 'error'); return false; }
+        const pago = PC.valorPago(w, 'cr-pago');
+        hechas.forEach(f => {
+          const c = { id: PC.id('c'), suc, fecha: PC.hoy(), hora: PC.ahora(), quien: PC.usuario().id, insumo: f.i.id, cant: Number(f.cant), costoU: Number(f.precio), total: Math.round(f.cant * f.precio * 100) / 100, pagoDe: pago };
+          PC.db.compras.push(c); PC.aplicarCompra(c);
+        });
+        PC.guardar();
+        PC.aviso('Compra guardada · ' + PC.q(hechas.reduce((a, f) => a + f.cant * f.precio, 0)));
+        if (alGuardar) alGuardar();
+        else PC.refrescar();
+      } }
+    ]
+  });
+  const tot = () => {
+    filas.forEach((f, k) => { PC.$(`[data-crt="${k}"]`, v).textContent = PC.q((Number(f.cant) || 0) * (Number(f.precio) || 0)); });
+    PC.$('#cr-total', v).textContent = PC.q(filas.reduce((a, f) => a + (Number(f.cant) || 0) * (Number(f.precio) || 0), 0));
+  };
+  PC.$$('[data-crc]', v).forEach(x => x.oninput = () => { filas[x.dataset.crc].cant = x.value; tot(); });
+  PC.$$('[data-crp]', v).forEach(x => x.oninput = () => { filas[x.dataset.crp].precio = x.value; tot(); });
+  tot();
+  setTimeout(() => { const c = PC.$('[data-crc="0"]', v); if (c) c.focus(); }, 60);
+};
+
 PC.campoPago = (id, valor, deCaja, etiqueta) => {
   const d = PC.esDueno();
   const bs = d ? PC.bancos() : [];

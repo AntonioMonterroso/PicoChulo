@@ -8,19 +8,63 @@ PC.valorTraslado = items => items.reduce((a, it) => a + it.cant * ((PC.insumo(it
 PC.textoItems = items => items.map(it => { const i = PC.insumo(it.ins); return PC.num(it.cant) + ' ' + (i.unidad === 'unidad' ? '' : i.unidad + ' ') + i.nombre.toLowerCase(); }).join(' · ');
 PC.puedeTraslados = () => PC.puede('cazo') || PC.puede('carne');
 
+PC.LLEVA_ENVIO = [['moto', 'moto', 'Moto de la casa'], ['mototaxi', 'moto', 'Mototaxi'], ['taxi', 'camion', 'Taxi o pickup'], ['personal', 'usuario', 'Alguien del personal']];
+
+PC.pagoEnvioTxt = t => {
+  const e = t.envio;
+  if (!e || !e.costo) return '';
+  if (e.pagado) return 'Envío ' + PC.q(e.costo) + ' pagado' + (e.pagado.de === 'caja' ? ' de la caja de ' + PC.suc(e.pagado.suc).corto : ' por el administrador');
+  return 'Envío ' + PC.q(e.costo) + ' por pagar';
+};
+
+PC.pagarEnvio = (t, de, suc) => {
+  const e = t.envio;
+  if (!e || !e.costo || e.pagado) return;
+  const g = { id: PC.id('g'), suc, fecha: PC.hoy(), hora: PC.ahora(), cat: 'Envíos', desc: 'Envío ' + PC.suc(t.de).corto + ' → ' + PC.suc(t.a).corto, monto: e.costo, pagoDe: de === 'caja' ? 'caja' : 'dueno', traslado: t.id, usuario: PC.usuario().id };
+  PC.db.gastos.push(g);
+  e.pagado = { de, suc, fecha: g.fecha, hora: g.hora, gasto: g.id, usuario: PC.usuario().nombre };
+};
+
+PC.segPago = (nombre, actual, ops) => `<div class="seg seg-ancho" role="group" data-seg="${nombre}">${ops.map(([id, n, ic]) => `<button type="button" class="${actual === id ? 'activo' : ''}" data-segv="${id}" title="${n}">${ic ? PC.icono(ic) : ''}<span>${n}</span></button>`).join('')}</div>`;
+
+PC.pagarEnvioVentana = t => {
+  const st = { de: 'caja' };
+  const { v } = PC.ventana({
+    titulo: 'Pagar el envío', ancho: 440,
+    cuerpo: `<div class="resumen-cobro cb-hero"><div class="l total"><span>${PC.esc(PC.suc(t.de).corto)} → ${PC.esc(PC.suc(t.a).corto)}</span><span>${PC.q(t.envio.costo)}</span></div></div>
+      <span class="cb-paso-t">¿De dónde sale?</span>
+      ${PC.segPago('de', st.de, [['caja', 'De la caja de ' + PC.suc(PC.sucActual()).corto, 'caja'], ['dueno', 'Lo pagó el administrador', 'usuario']])}
+      <p class="nota-suave" style="margin-top:10px">Queda como gasto de «Envíos». Si sale de la caja, baja el efectivo del cierre.</p>`,
+    botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Pagar', icono: 'check', clase: 'btn-pri', accion: () => { PC.pagarEnvio(t, st.de, PC.sucActual()); PC.guardar(); PC.refrescar(); PC.aviso('Envío pagado'); } }]
+  });
+  PC.$$('[data-segv]', v).forEach(b => b.onclick = () => { st.de = b.dataset.segv; PC.$$('[data-segv]', v).forEach(x => x.classList.toggle('activo', x === b)); });
+};
+
 PC.formTraslado = () => {
   const de = PC.sucActual();
   const otras = PC.SUCURSALES.filter(s => s.id !== de);
   let a = otras[0].id;
   const filas = [{ ins: 'carnitas', cant: '' }];
+  const ev = { lleva: 'moto', costo: 0, cuando: 'ahora', de: 'caja' };
   const opciones = sel => PC.GRUPOS_INSUMO.map(g => `<optgroup label="${PC.esc(g.nombre)}">${PC.db.insumos.filter(i => i.grupo === g.id).map(i => `<option value="${i.id}" ${i.id === sel ? 'selected' : ''}>${PC.esc(i.nombre)}</option>`).join('')}</optgroup>`).join('');
   const { v } = PC.ventana({
-    titulo: 'Enviar a otra sucursal', ancho: 600,
-    cuerpo: `<div class="campo"><span>A</span><div class="chips" id="tr-a">${otras.map(s => `<button class="chip ${s.id === a ? 'activo' : ''}" data-a="${s.id}" title="Enviar a ${PC.esc(s.nombre)}">${PC.icono('sucursal')}<span>${PC.esc(s.corto)}</span></button>`).join('')}</div></div>
-      <div class="campo"><span>Qué va</span><div class="tr-filas" id="tr-filas"></div></div>
-      <button class="btn btn-sec btn-chico" id="tr-mas" title="Agregar otra cosa">${PC.icono('mas')}<span>Otra cosa</span></button>
-      <label class="campo"><span>Quién lo lleva</span><input class="entrada" id="tr-nota" maxlength="60" placeholder="Opcional"></label>
-      <div class="resumen-cobro dinero"><div class="l total"><span>Valor</span><span id="tr-val">${PC.q(0)}</span></div></div>`,
+    titulo: 'Enviar desde ' + PC.suc(de).corto, ancho: 620, clase: 'ventana-llevar ventana-envio',
+    cuerpo: `<section class="ll-sec"><h3 class="ll-t"><span class="vp-n">1</span>¿A qué sucursal?</h3>
+        <div class="formas modos" id="tr-a">${otras.map(s => `<button class="forma ${s.id === a ? 'activo' : ''}" data-a="${s.id}" title="Enviar a ${PC.esc(s.nombre)}">${PC.icono('sucursal')}<span>${PC.esc(s.corto)}</span></button>`).join('')}</div></section>
+      <section class="ll-sec"><h3 class="ll-t"><span class="vp-n">2</span>¿Qué va?</h3>
+        <div class="tr-filas" id="tr-filas"></div>
+        <div class="tr-mas-fila"><button class="btn btn-sec btn-chico" id="tr-mas" title="Agregar otra cosa">${PC.icono('mas')}<span>Otra cosa</span></button><span class="tr-val">Vale <b id="tr-val">${PC.q(0)}</b></span></div></section>
+      <section class="ll-sec"><h3 class="ll-t"><span class="vp-n">3</span>¿Quién lo lleva?</h3>
+        <div class="chips">${PC.LLEVA_ENVIO.map(([id, ic, n]) => `<button class="chip ${ev.lleva === id ? 'activo' : ''}" data-lleva="${id}" title="${n}">${PC.icono(ic)}<span>${n}</span></button>`).join('')}</div>
+        <label class="campo" style="margin-top:10px"><span>Nombre o nota (opcional)</span><input class="entrada" id="tr-nota" maxlength="60" placeholder="Ej.: Don Beto"></label></section>
+      <section class="ll-sec"><h3 class="ll-t"><span class="vp-n">4</span>¿Cuánto cuesta el envío?</h3>
+        <div class="chips">${[0, 10, 15, 20, 25].map(n => `<button class="chip ${ev.costo === n ? 'activo' : ''}" data-costo="${n}" title="${n ? PC.q(n) : 'Sin costo'}">${n ? PC.q(n) : 'Sin costo'}</button>`).join('')}<input class="entrada tr-costo" id="tr-costo" type="number" inputmode="decimal" min="0" step="1" placeholder="Otro" aria-label="Costo del envío en Q"></div>
+        <div id="tr-pago" class="tr-pago oculto">
+          <span class="cb-paso-t">¿Cuándo se paga?</span>
+          ${PC.segPago('cuando', ev.cuando, [['ahora', 'Ya se pagó', 'check'], ['llegar', 'Se paga al llegar', 'reloj']])}
+          <div id="tr-de"><span class="cb-paso-t" style="margin-top:12px">¿De dónde salió?</span>
+          ${PC.segPago('de', ev.de, [['caja', 'De la caja', 'caja'], ['dueno', 'Lo pagó el administrador', 'usuario']])}</div>
+        </div></section>`,
     botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Enviar', icono: 'camion', clase: 'btn-pri', accion: w => {
       const items = filas.map(f => ({ ins: f.ins, cant: parseFloat(f.cant) || 0 })).filter(f => f.cant > 0);
       if (!items.length) { PC.aviso('Escriba cuánto va', 'error'); return false; }
@@ -28,7 +72,9 @@ PC.formTraslado = () => {
       if (falta) { const i = PC.insumo(falta.ins); PC.aviso('Solo hay ' + PC.num(Math.max(0, PC.stock(de, falta.ins))) + ' ' + (i.unidad === 'unidad' ? i.nombre.toLowerCase() : i.unidad + ' de ' + i.nombre.toLowerCase()), 'error'); return false; }
       items.forEach(it => { it.costo = PC.insumo(it.ins).costo; PC.mover(de, it.ins, -it.cant); });
       PC.db.traslados = PC.db.traslados || [];
-      PC.db.traslados.push({ id: PC.id('t'), de, a, fecha: PC.hoy(), hora: PC.ahora(), usuario: PC.usuario().nombre, nota: PC.$('#tr-nota', w).value.trim(), items, estado: 'camino' });
+      const t = { id: PC.id('t'), de, a, fecha: PC.hoy(), hora: PC.ahora(), usuario: PC.usuario().nombre, nota: PC.$('#tr-nota', w).value.trim(), lleva: ev.lleva, envio: ev.costo ? { costo: ev.costo } : null, items, estado: 'camino' };
+      PC.db.traslados.push(t);
+      if (ev.costo && ev.cuando === 'ahora') PC.pagarEnvio(t, ev.de, de);
       PC.refrescar(); PC.aviso('En camino a ' + PC.suc(a).corto);
     } }]
   });
@@ -37,7 +83,7 @@ PC.formTraslado = () => {
       const i = PC.insumo(f.ins);
       const hay = PC.stock(de, f.ins);
       const pasa = (parseFloat(f.cant) || 0) > hay + 1e-9;
-      return `<div class="tr-fila">
+      return `<div class="tr-ffila">
         <select class="entrada" data-ins="${k}" aria-label="Qué va">${opciones(f.ins)}</select>
         <input class="entrada" data-cant="${k}" type="number" inputmode="decimal" min="0" step="0.5" value="${f.cant}" placeholder="0" aria-label="Cantidad">
         <small class="${pasa ? 'falto' : ''}">${i.unidad === 'unidad' ? '' : i.unidad + ' · '}hay ${PC.num(Math.max(0, hay))}</small>
@@ -57,23 +103,35 @@ PC.formTraslado = () => {
   };
   pintar();
   PC.$$('[data-a]', v).forEach(b => b.onclick = () => { a = b.dataset.a; PC.$$('[data-a]', v).forEach(x => x.classList.toggle('activo', x === b)); });
+  PC.$$('[data-lleva]', v).forEach(b => b.onclick = () => { ev.lleva = b.dataset.lleva; PC.$$('[data-lleva]', v).forEach(x => x.classList.toggle('activo', x === b)); });
+  const pagoVer = () => { PC.$('#tr-pago', v).classList.toggle('oculto', !ev.costo); PC.$('#tr-de', v).classList.toggle('oculto', ev.cuando !== 'ahora'); };
+  PC.$$('[data-costo]', v).forEach(b => b.onclick = () => { ev.costo = Number(b.dataset.costo); PC.$('#tr-costo', v).value = ''; PC.$$('[data-costo]', v).forEach(x => x.classList.toggle('activo', x === b)); pagoVer(); });
+  PC.$('#tr-costo', v).oninput = e => { ev.costo = Math.max(0, parseFloat(e.target.value) || 0); PC.$$('[data-costo]', v).forEach(x => x.classList.toggle('activo', !e.target.value && Number(x.dataset.costo) === ev.costo)); pagoVer(); };
+  PC.$$('[data-seg]', v).forEach(g => PC.$$('[data-segv]', g).forEach(b => b.onclick = () => { ev[g.dataset.seg] = b.dataset.segv; PC.$$('[data-segv]', g).forEach(x => x.classList.toggle('activo', x === b)); pagoVer(); }));
   PC.$('#tr-mas', v).onclick = () => { filas.push({ ins: 'tortillas', cant: '' }); pintar(); };
   setTimeout(() => { const c = PC.$('[data-cant="0"]', v); if (c) c.focus(); }, 60);
 };
 
 PC.recibirTraslado = t => {
+  const debe = t.envio && t.envio.costo && !t.envio.pagado;
+  const rp = { de: 'caja' };
+  const lleva = (PC.LLEVA_ENVIO.find(x => x[0] === t.lleva) || [])[2];
   const { v } = PC.ventana({
-    titulo: 'Recibir de ' + PC.suc(t.de).corto, ancho: 520,
-    cuerpo: `<p class="texto-ventana">Salió a las ${t.hora}${t.nota ? ' · ' + PC.esc(t.nota) : ''}. Ponga lo que llegó.</p>
+    titulo: 'Recibir de ' + PC.suc(t.de).corto, ancho: 540, clase: 'ventana-llevar ventana-envio',
+    cuerpo: `<div class="tr-ruta-cab"><span class="vp-n">${PC.icono('camion')}</span><div><b>${PC.esc(PC.suc(t.de).corto)} → ${PC.esc(PC.suc(t.a).corto)}</b><small>Salió a las ${t.hora}${lleva ? ' · ' + lleva : ''}${t.nota ? ' · ' + PC.esc(t.nota) : ''}</small></div></div>
+      <section class="ll-sec"><h3 class="ll-t"><span class="vp-n">1</span>¿Qué llegó?</h3>
       <div class="tr-recibe">${t.items.map((it, k) => { const i = PC.insumo(it.ins); return `<div class="tr-rec-fila">
         <span><b>${PC.esc(i.nombre)}</b><small>Salió ${PC.num(it.cant)}${PC.uni(i)}</small></span>
         <input class="entrada" data-lleg="${k}" type="number" inputmode="decimal" min="0" step="0.5" value="${it.cant}" aria-label="Llegó">
         <small class="tr-dif" id="dif-${k}"></small>
-      </div>`; }).join('')}</div>`,
+      </div>`; }).join('')}</div></section>
+      ${debe ? `<section class="ll-sec"><h3 class="ll-t"><span class="vp-n">2</span>Pagar el envío · ${PC.q(t.envio.costo)}</h3>
+        ${PC.segPago('rde', rp.de, [['caja', 'De la caja', 'caja'], ['dueno', 'Lo pagó el administrador', 'usuario'], ['despues', 'Después', 'reloj']])}</section>` : t.envio && t.envio.pagado ? `<p class="ll-nota">${PC.icono('check')}<span>${PC.esc(PC.pagoEnvioTxt(t))}</span></p>` : ''}`,
     botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Recibir', icono: 'check', clase: 'btn-pri', accion: w => {
       const lleg = PC.$$('[data-lleg]', w).map(x => Math.max(0, parseFloat(x.value) || 0));
       lleg.forEach((c, k) => PC.mover(t.a, t.items[k].ins, c));
       t.estado = 'recibido';
+      if (debe && rp.de !== 'despues') PC.pagarEnvio(t, rp.de, t.a);
       t.recibido = { fecha: PC.hoy(), hora: PC.ahora(), usuario: PC.usuario().nombre, items: t.items.map((it, k) => ({ ins: it.ins, cant: lleg[k] })) };
       const faltan = t.items.some((it, k) => lleg[k] < it.cant - 1e-9);
       PC.refrescar(); PC.pintarBarra();
@@ -88,6 +146,7 @@ PC.recibirTraslado = t => {
     el.className = 'tr-dif ' + (Math.abs(d) < 1e-9 ? 'ok' : 'mal');
   });
   PC.$$('[data-lleg]', v).forEach(x => x.oninput = dif);
+  PC.$$('[data-seg="rde"] [data-segv]', v).forEach(b => b.onclick = () => { rp.de = b.dataset.segv; PC.$$('[data-seg="rde"] [data-segv]', v).forEach(x => x.classList.toggle('activo', x === b)); });
   dif();
 };
 
@@ -122,11 +181,11 @@ PC.listaTraslados = (caja, suc) => {
         const f = PC.faltaTraslado(t);
         const puede = t.estado === 'camino' && (t.a === PC.sucActual() || PC.esDueno());
         return `<li class="tr-fila k-${k}" data-buscar="${PC.esc((PC.suc(t.de).corto + ' ' + PC.suc(t.a).corto + ' ' + PC.textoItems(t.items)).toLowerCase())}">
-          <span class="tr-ruta"><b>${PC.esc(PC.suc(t.de).corto)} → ${PC.esc(PC.suc(t.a).corto)}</b><small>${PC.esc(PC.textoItems(t.items))}</small></span>
+          <span class="tr-ruta"><b>${PC.esc(PC.suc(t.de).corto)} → ${PC.esc(PC.suc(t.a).corto)}</b><small>${PC.esc(PC.textoItems(t.items))}</small>${t.envio && t.envio.costo ? `<small class="tr-pago-et ${t.envio.pagado ? 'ok' : 'debe'}">${PC.icono(t.envio.pagado ? 'check' : 'dinero')}${PC.esc(PC.pagoEnvioTxt(t))}</small>` : ''}</span>
           <span class="tr-cuando">${PC.icono('calendario')}${PC.diaRelativo(t.fecha) || PC.diaCorto(t.fecha)} · ${t.hora}</span>
           <span class="tr-est">${k === 'camino' ? '<span class="etiqueta et-naranja">En camino</span>' : k === 'falto' ? `<span class="etiqueta et-rojo">Faltó ${PC.q(f)}</span>` : '<span class="etiqueta et-verde">Completo</span>'}</span>
           <span class="tr-valor"><b>${PC.q(PC.valorTraslado(t.items))}</b></span>
-          <span class="tr-acc">${puede ? `<button class="btn btn-sec btn-chico" data-recibir="${t.id}" title="Contar lo que llegó">${PC.icono('check')}<span>Recibir</span></button>` : ''}</span>
+          <span class="tr-acc">${puede ? `<button class="btn btn-sec btn-chico" data-recibir="${t.id}" title="Contar lo que llegó">${PC.icono('check')}<span>Recibir</span></button>` : ''}${t.estado !== 'camino' && t.envio && t.envio.costo && !t.envio.pagado ? `<button class="btn btn-sec btn-chico" data-pagar-tr="${t.id}" title="Pagar el envío">${PC.icono('dinero')}<span>Pagar envío</span></button>` : ''}</span>
           <button class="btn-icono tr-ojo" data-ver-tr="${t.id}" title="Ver el detalle" aria-label="Ver el detalle">${PC.icono('ojo')}</button>
         </li>`;
       }).join('')}</ul></section>` : '';
@@ -136,11 +195,13 @@ PC.listaTraslados = (caja, suc) => {
   const bus = PC.$('#buscar-tr', caja);
   if (bus) bus.oninput = e => { const q = e.target.value.trim().toLowerCase(); PC.$$('li[data-buscar]', caja).forEach(li => li.classList.toggle('oculto', !!q && !li.dataset.buscar.includes(q))); PC.$$('.ex-grupo', caja).forEach(g => g.classList.toggle('oculto', !PC.$$('li[data-buscar]:not(.oculto)', g).length)); };
   PC.conectarRecibir(caja);
+  PC.$$('[data-pagar-tr]', caja).forEach(b => b.onclick = () => PC.pagarEnvioVentana(PC.db.traslados.find(x => x.id === b.dataset.pagarTr)));
   PC.$$('[data-ver-tr]', caja).forEach(b => b.onclick = () => {
     const t = PC.db.traslados.find(x => x.id === b.dataset.verTr);
     PC.ventana({
       titulo: PC.suc(t.de).corto + ' → ' + PC.suc(t.a).corto, ancho: 480,
       cuerpo: `<div class="lineas-costo">${t.items.map((it, k) => { const i = PC.insumo(it.ins); const ll = t.recibido ? t.recibido.items[k].cant : null; return `<div class="l"><span>${PC.esc(i.nombre)}<span class="sub">Salió ${PC.num(it.cant)}${PC.uni(i)}${ll != null ? ' · llegó ' + PC.num(ll) : ''}</span></span><b class="${ll != null && ll < it.cant ? 'falto' : ''}">${ll != null && ll < it.cant ? 'Faltan ' + PC.num(it.cant - ll) : ll != null ? 'Completo' : 'En camino'}</b></div>`; }).join('')}</div>
+        ${t.envio && t.envio.costo ? `<p class="ll-nota">${PC.icono(t.envio.pagado ? 'check' : 'dinero')}<span>${PC.esc(PC.pagoEnvioTxt(t))}${t.envio.pagado ? ' · ' + PC.fechaCorta(t.envio.pagado.fecha) + ' ' + t.envio.pagado.hora : ''}</span></p>` : ''}
         <p class="nota-suave">Salió ${PC.fechaCorta(t.fecha)} ${t.hora} · ${PC.esc(t.usuario)}${t.nota ? ' · ' + PC.esc(t.nota) : ''}${t.recibido ? '<br>Recibió ' + PC.esc(t.recibido.usuario) + ' · ' + PC.fechaCorta(t.recibido.fecha) + ' ' + t.recibido.hora : ''}</p>`,
       botones: [{ texto: 'Cerrar', clase: 'btn-sec' }]
     });
@@ -152,7 +213,8 @@ PC.semillaTraslados = db => {
   const t = (d, de, a, hora, items, llego, nota) => {
     const f = PC.diasAtras(d);
     const it = items.map(([ins, cant]) => ({ ins, cant, costo: PC.insumo(ins).costo }));
-    const x = { id: PC.id('t'), de, a, fecha: f, hora, usuario: 'Doña Marta', nota: nota || '', items: it, estado: llego ? 'recibido' : 'camino' };
+    const x = { id: PC.id('t'), de, a, fecha: f, hora, usuario: 'Doña Marta', nota: nota || '', lleva: /moto/i.test(nota || '') ? 'moto' : /taxi/i.test(nota || '') ? 'taxi' : 'personal', envio: /taxi/i.test(nota || '') ? { costo: 20 } : /moto/i.test(nota || '') ? { costo: 10 } : null, items: it, estado: llego ? 'recibido' : 'camino' };
+    if (x.envio && llego && d > 1) x.envio.pagado = { de: 'caja', suc: de, fecha: f, hora, gasto: null, usuario: 'Doña Marta' };
     if (llego) x.recibido = { fecha: f, hora: PC.horaDe(new Date(new Date(f + 'T' + hora).getTime() + 40 * 60000)), usuario: a === 'terminal' ? 'Kevin' : 'Ana', items: it.map((y, k) => ({ ins: y.ins, cant: llego[k] })) };
     db.traslados.push(x);
     return x;
