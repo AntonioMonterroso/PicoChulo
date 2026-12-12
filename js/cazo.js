@@ -178,8 +178,25 @@ PC.subExistencias = caja => {
   const filas = PC.db.insumos.map(i => {
     const hay = PC.stock(suc, i.id);
     const estado = hay <= 0 ? ['et-rojo', 'Se acabó'] : hay < i.minimo ? ['et-amarillo', 'Se está acabando'] : ['et-verde', 'Hay'];
-    return { i, hay, estado };
+    return { i, hay, estado, k: hay <= 0 ? 'acabo' : hay < i.minimo ? 'poco' : 'hay' };
   });
+  const EST = [['acabo', 'Se acabó', 'alerta'], ['poco', 'Se está acabando', 'reloj'], ['hay', 'Hay', 'check']];
+  const gOrden = id => PC.GRUPOS_INSUMO.findIndex(g => g.id === id);
+  const orden = [...filas].sort((x, y) => gOrden(x.i.grupo) - gOrden(y.i.grupo) || x.i.nombre.localeCompare(y.i.nombre));
+  const limpio = t => (PC.sinTildes ? PC.sinTildes(t) : t).toLowerCase();
+  const fila = f => {
+    const hay = Math.max(0, f.hay);
+    const tope = f.i.minimo > 0 ? f.i.minimo * 2 : 0;
+    const pct = tope ? Math.min(100, hay / tope * 100) : hay > 0 ? 100 : 0;
+    const grupo = (PC.GRUPOS_INSUMO.find(g => g.id === f.i.grupo) || {}).nombre || '';
+    return `<li class="ex-fila k-${f.k}" data-buscar="${PC.esc(limpio(f.i.nombre))}">
+      <span class="ex-quien"><b>${PC.esc(f.i.nombre)}</b><small>${PC.esc(f.i.nota || grupo)}</small></span>
+      <span class="ex-hay"><b>${PC.num(hay)} <i>${PC.esc(f.i.unidad)}</i></b><small>${f.hay < 0 ? '<em>Hay que contarlo</em>' : f.i.minimo > 0 ? 'mínimo ' + PC.num(f.i.minimo) : 'sin mínimo'}</small></span>
+      <span class="ex-nivel" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Nivel de ${PC.esc(f.i.nombre)}"><span class="ex-barra" style="width:${pct}%"></span>${tope ? '<span class="ex-min" title="Mínimo"></span>' : ''}</span>
+      <span class="ex-valor"><b>${PC.q(hay * f.i.costo)}</b><small>${PC.q(f.i.costo)} por ${PC.esc(f.i.unidad)}</small></span>
+      <button class="btn-icono ex-lapiz" data-contar="${f.i.id}" title="Contar y corregir lo que hay" aria-label="Contar ${PC.esc(f.i.nombre)}">${PC.icono('lapiz')}</button>
+    </li>`;
+  };
   const bajos = filas.filter(f => f.estado[0] !== 'et-verde' && f.i.minimo > 0);
   const valor = filas.reduce((a, f) => a + Math.max(0, f.hay) * f.i.costo, 0);
   caja.innerHTML = `
@@ -187,28 +204,20 @@ PC.subExistencias = caja => {
       <div class="tarjeta cifra"><small>${PC.icono('lista')}Valor de lo que hay</small><strong>${PC.q(valor)}</strong><span>${filas.length} insumos</span></div>
       <div class="tarjeta cifra"><small>${PC.icono('alerta')}Por comprar</small><strong>${bajos.length}</strong><span>${bajos.length ? bajos.slice(0, 3).map(f => PC.esc(f.i.nombre)).join(', ') + (bajos.length > 3 ? '…' : '') : 'Todo en orden'}</span></div>
     </div>
-    <div class="tarjeta">
-      <div class="tarjeta-cab"><h3>Existencias en ${PC.esc(PC.suc(suc).corto)}</h3><div class="acciones"><label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-ins" placeholder="Buscar insumo" aria-label="Buscar insumo"></label></div></div>
-      <div class="tarjeta-cuerpo"><table class="tabla responsiva">
-        <thead><tr><th>Insumo</th><th class="der">Hay</th><th class="der">Mínimo</th><th>Estado</th><th class="der">Costo</th><th class="der">Valor</th><th class="acc"></th></tr></thead>
-        <tbody>${PC.GRUPOS_INSUMO.map(g => {
-          const fs = filas.filter(f => f.i.grupo === g.id);
-          return `<tr class="grupo"><td colspan="7" class="grupo-tit">${g.nombre}</td></tr>` + fs.map(f => `<tr data-buscar="${PC.esc(f.i.nombre.toLowerCase())}">
-            <td><b>${PC.esc(f.i.nombre)}</b>${f.i.nota ? '<br><small style="color:var(--texto-2)">' + PC.esc(f.i.nota) + '</small>' : ''}</td>
-            <td class="der" data-l="Hay"><b>${PC.num(f.hay)}</b> ${f.i.unidad}</td>
-            <td class="der" data-l="Mínimo">${PC.num(f.i.minimo)}</td>
-            <td><span class="etiqueta ${f.estado[0]}">${f.estado[1]}</span></td>
-            <td class="der" data-l="Costo">${PC.q(f.i.costo)}</td>
-            <td class="der" data-l="Valor">${PC.q(Math.max(0, f.hay) * f.i.costo)}</td>
-            <td class="acc"><button class="btn-icono" data-contar="${f.i.id}" title="Contar y corregir lo que hay" aria-label="Contar">${PC.icono('lapiz')}</button></td>
-          </tr>`).join('');
-        }).join('')}</tbody>
-      </table></div>
-    </div>`;
+    <div class="ex-cab">
+      <h2>Lo que hay en ${PC.esc(PC.suc(suc).corto)}</h2>
+      <label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-ins" placeholder="Buscar insumo" aria-label="Buscar insumo"></label>
+    </div>
+    <div class="ex-grupos">${EST.map(([k, n, ic]) => {
+      const fs = orden.filter(f => f.k === k);
+      return fs.length ? `<section class="ex-grupo k-${k}"><h3>${PC.icono(ic)}<span>${n}</span><span class="cp-n">${fs.length}</span></h3><ul class="ex-lista">${fs.map(fila).join('')}</ul></section>` : '';
+    }).join('')}<p class="cp-vacio oculto" id="ex-nada">No hay insumos con ese nombre</p></div>`;
   PC.$('#buscar-ins').oninput = e => {
-    const t = e.target.value.trim().toLowerCase();
-    PC.$$('tr[data-buscar]', caja).forEach(tr => tr.classList.toggle('oculto', !!t && !tr.dataset.buscar.includes(t)));
-    PC.$$('tr.grupo', caja).forEach(tr => tr.classList.toggle('oculto', !!t));
+    const t = PC.sinTildes ? PC.sinTildes(e.target.value.trim().toLowerCase()) : e.target.value.trim().toLowerCase();
+    PC.$$('li[data-buscar]', caja).forEach(li => li.classList.toggle('oculto', !!t && !li.dataset.buscar.includes(t)));
+    let alguno = false;
+    PC.$$('.ex-grupo', caja).forEach(g => { const v = PC.$$('li[data-buscar]:not(.oculto)', g).length; g.classList.toggle('oculto', !v); if (v) alguno = true; });
+    PC.$('#ex-nada', caja).classList.toggle('oculto', alguno);
   };
   PC.$$('[data-contar]', caja).forEach(b => b.onclick = () => {
     const i = PC.insumo(b.dataset.contar);
