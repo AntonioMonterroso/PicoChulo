@@ -2546,3 +2546,9 @@ button.vp-b:active { transform: scale(0.97); }
   .ventana-reporte .ventana-pie { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .ventana-reporte .ventana-pie .btn { justify-content: center; padding: 0 8px; }
 }
+.areas-pop .ap-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.areas-pop .ap-areas a { position: relative; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; min-height: 0; padding: 14px; }
+.areas-pop .ap-areas a .ap-ir { position: absolute; top: 14px; right: 12px; }
+.areas-pop .ap-areas a .ap-txt { width: 100%; }
+.areas-pop .ap-areas a .ap-txt b { font-size: 15px; line-height: 1.2; }
+.areas-pop .ap-areas a .ap-txt small { line-height: 1.3; }
