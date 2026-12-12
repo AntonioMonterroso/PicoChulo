@@ -84,7 +84,7 @@ PC.vistas.eventos = cont => {
     </div>
     <div class="subtabs">${tabs.map(([id, ic, n, t]) => `<button class="chip ${sub === id ? 'activo' : ''}" data-sub="${id}" title="${t}">${PC.icono(ic)}<span>${n}</span></button>`).join('')}</div>
     <div id="sub"></div>`;
-  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => { PC.estado.sub.eventos = b.dataset.sub; PC.pintarVista(); });
+  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => PC.irSub('eventos', b.dataset.sub));
   PC.$('#ev-nuevo', cont).onclick = () => PC.formEvento();
   const caja = PC.$('#sub', cont);
   ({ proximos: PC.subEvProximos, todos: PC.subEvTodos, paquetes: PC.subEvPaquetes })[sub](caja, suc);

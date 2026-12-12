@@ -249,7 +249,7 @@ PC.pintarCuenta = animar => {
 
   const movil = PC.$('#cuenta-movil');
   if (movil) {
-    movil.classList.toggle('oculto', !c.items.length || PC.enFoco());
+    movil.classList.toggle('oculto', !c.items.length || !PC.modoMesero());
     movil.innerHTML = `<div><small>${titulo} · ${PC.num(n)} ${n === 1 ? 'producto' : 'productos'}</small><strong>${PC.q(total)}</strong></div><span class="btn btn-pri btn-chico">${PC.enFoco() ? 'Ver arriba' : 'Ver cuenta'}</span>`;
   }
 
@@ -284,6 +284,7 @@ PC.pintarCuenta = animar => {
   PC.$('#cobrar').onclick = () => PC.cobrar(c);
   if (PC.db.cuentas.includes(c) && c.tipo === 'llevar') PC.conectarTablero(caja);
   PC.pintarAbiertas();
+  if (PC.ruta() === 'caja') PC.sincRuta();
   if (animar) { const items = PC.$('#items'); items.scrollTop = items.scrollHeight; }
 };
 
@@ -534,7 +535,7 @@ PC.estadoCuenta = (c, llamadas, comandas) => {
   return { t: 'En cocina' + (c.horaEntrega ? ' · sale ' + c.horaEntrega : ''), k: 'naranja', ico: 'cocina' };
 };
 
-PC.enFoco = () => !PC.modoMesero() && !!PC.estado.cuentaId && PC.db.cuentas.some(c => c.id === PC.estado.cuentaId && c.suc === PC.sucActual());
+PC.enFoco = () => !PC.modoMesero() && (!!PC.estado.rapida || (!!PC.estado.cuentaId && PC.db.cuentas.some(c => c.id === PC.estado.cuentaId && c.suc === PC.sucActual())));
 
 PC.pintarAbiertas = () => {
   const zona = PC.$('#abiertas');
@@ -575,20 +576,21 @@ PC.pintarAbiertas = () => {
   const grid = zona.closest('.caja-grid');
   if (grid) grid.classList.toggle('foco', foco);
   if (foco) {
-    const st = PC.estadoCuenta(activa, llamadas, comandas);
-    const nom = activa.tipo === 'mesa' ? 'Mesa ' + activa.mesa : PC.etiquetaAbierta(activa);
-    const otras = cuentas.length - 1;
+    const nueva = !cuentas.includes(activa);
+    const st = nueva ? { t: activa.items.length ? 'Sin cobrar' : 'Nueva', k: activa.items.length ? 'naranja' : 'gris', ico: activa.tipo === 'llevar' ? 'bolsa' : 'caja' } : PC.estadoCuenta(activa, llamadas, comandas);
+    const nom = activa.tipo === 'mesa' ? 'Mesa ' + activa.mesa : activa.tipo === 'mostrador' ? 'Venta rápida' : activa.nombre || 'Para llevar';
+    const otras = cuentas.filter(c => c !== activa).length;
     zona.innerHTML = `
       <div class="cp-foco k-${st.k}">
         <button class="cp-volver" id="cp-volver" title="Ver todas las cuentas abiertas">${PC.icono('atras')}<span><b>Todas las cuentas</b><small>${otras ? otras + (otras === 1 ? ' más abierta' : ' más abiertas') : 'No hay otras'}</small></span></button>
         <div class="cp-foco-cuenta">
-          <span class="cp-sello">${activa.tipo === 'mesa' ? `<b>${activa.mesa}</b>` : PC.icono(activa.entrega === 'domicilio' ? 'moto' : 'bolsa')}</span>
+          <span class="cp-sello">${activa.tipo === 'mesa' ? `<b>${activa.mesa}</b>` : PC.icono(activa.tipo === 'mostrador' ? 'caja' : activa.entrega === 'domicilio' ? 'moto' : 'bolsa')}</span>
           <span class="cp-txt"><b>${PC.esc(nom)}</b><small class="cp-estado">${PC.icono(st.ico)}${st.t}</small></span>
         </div>
         ${st.acc ? `<div class="cp-acc">${st.acc}</div>` : ''}
       </div>`;
     PC.conectarLlamadas(zona);
-    PC.$('#cp-volver', zona).onclick = () => { PC.estado.cuentaId = null; PC.abrirHoja(false); PC.pintarProductos(); PC.pintarCuenta(); window.scrollTo({ top: 0 }); };
+    PC.$('#cp-volver', zona).onclick = () => { const p = PC.pasos(); if (p[p.length - 2] === PC.hashDe('caja', '')) history.back(); else PC.irSub('caja', ''); };
     return;
   }
   zona.innerHTML = `
@@ -609,15 +611,15 @@ PC.pintarAbiertas = () => {
   PC.$$('[data-ab]', zona).forEach(b => b.onclick = () => {
     PC.estado.cuentaId = b.dataset.ab || null;
     PC.abrirHoja(false);
+    if (!PC.modoMesero()) { PC.irSub('caja', PC.estado.cuentaId || 'rapida'); window.scrollTo({ top: 0 }); return; }
     PC.pintarProductos(); PC.pintarCuenta();
-    if (PC.estado.cuentaId) window.scrollTo({ top: 0 });
   });
   PC.$('#ab-mesa', zona).onclick = () => PC.nuevaMesa();
   PC.$('#ab-llevar', zona).onclick = () => {
     const b = PC.estado.borrador;
     if (b && b.items.length && b.tipo === 'mostrador' && !PC.estado.cuentaId) return PC.datosLlevar(b, true);
     const c = PC.nuevaCuenta('llevar', { estado: 'cocina' });
-    PC.estado.borrador = c; PC.estado.cuentaId = null;
+    PC.estado.borrador = c; PC.estado.cuentaId = null; PC.estado.rapida = true;
     PC.datosLlevar(c, true);
   };
   PC.$('#ab-mapa', zona).onclick = PC.mapaMesas;
@@ -637,7 +639,7 @@ PC.nuevaMesa = () => {
       const m = Number(b.dataset.m);
       let c = PC.db.cuentas.find(x => x.suc === suc && x.tipo === 'mesa' && x.mesa === m);
       if (!c) { c = PC.nuevaCuenta('mesa', { mesa: m }); PC.db.cuentas.push(c); PC.guardar(); }
-      cerrar(); PC.estado.cuentaId = c.id; PC.pintarProductos(); PC.pintarCuenta();
+      cerrar(); PC.estado.cuentaId = c.id; PC.estado.rapida = false; PC.pintarProductos(); PC.pintarCuenta(); window.scrollTo({ top: 0 });
     })
   });
 };

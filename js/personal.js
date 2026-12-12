@@ -153,7 +153,7 @@ PC.vistas.personal = cont => {
     </div>
     <div class="subtabs">${tabs.map(([id, ic, n, t]) => `<button class="chip ${sub === id ? 'activo' : ''}" data-sub="${id}" title="${t}">${PC.icono(ic)}<span>${n}</span>${cerrado.includes(id) && !abierto ? PC.icono('candado', 'ico-mini') : ''}</button>`).join('')}</div>
     <div id="sub"></div>`;
-  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => { PC.estado.sub.personal = b.dataset.sub; PC.pintarVista(); });
+  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => PC.irSub('personal', b.dataset.sub));
   PC.$('#marcar', cont).onclick = PC.marcarConPin;
   const caja = PC.$('#sub', cont);
   if (cerrado.includes(sub) && !abierto) return PC.subCerrado(caja);

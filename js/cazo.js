@@ -21,7 +21,7 @@ PC.vistas.cazo = cont => {
       <button class="chip ${sub === 'envios' ? 'activo' : ''}" data-sub="envios" title="Lo que se manda y se recibe de otras sucursales">${PC.icono('camion')}<span>Envíos</span></button>
     </div>
     <div id="sub"></div>`;
-  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => { PC.estado.sub.cazo = b.dataset.sub; PC.pintarVista(); });
+  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => PC.irSub('cazo', b.dataset.sub));
   PC.$('#montar').onclick = PC.formCazo;
   PC.$('#enviar').onclick = PC.formTraslado;
   const caja = PC.$('#sub');

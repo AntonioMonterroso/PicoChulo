@@ -86,15 +86,23 @@ PC.ventana = ({ titulo, cuerpo, botones, ancho, alAbrir, clase }) => {
     </div>`;
   document.body.appendChild(fondo);
   const v = fondo.querySelector('.ventana');
-  const cerrar = () => {
+  const vid = PC.ventanaN = (PC.ventanaN || 0) + 1;
+  fondo.dataset.vid = vid;
+  history.pushState({ ventana: vid }, '', location.href);
+  let cerrada = false;
+  const cerrar = porAtras => {
+    if (cerrada) return;
+    cerrada = true;
     fondo.classList.add('sale');
     document.removeEventListener('keydown', tecla);
     setTimeout(() => fondo.remove(), 200);
+    if (porAtras !== true && history.state && history.state.ventana === vid) { PC.ignorarPop = true; history.back(); }
   };
+  fondo._cerrar = cerrar;
   const tecla = e => { if (e.key === 'Escape' && fondo === PC.$$('.ventana-fondo').pop()) cerrar(); };
   document.addEventListener('keydown', tecla);
   fondo.addEventListener('mousedown', e => { if (e.target === fondo) cerrar(); });
-  fondo.querySelector('[data-cerrar]').onclick = cerrar;
+  fondo.querySelector('[data-cerrar]').onclick = () => cerrar();
   if (botones) {
     const pie = v.querySelector('.ventana-pie');
     botones.forEach(b => {
@@ -177,3 +185,11 @@ PC.whatsapp = (texto, tel) => {
   const num = n ? (n.length === 8 ? '502' + n : n) : '';
   window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(texto), '_blank', 'noopener');
 };
+
+window.addEventListener('popstate', e => {
+  if (PC.ignorarPop) { PC.ignorarPop = false; const cola = PC.colaPop || []; PC.colaPop = []; cola.forEach(fn => fn()); return; }
+  const tope = e.state && e.state.ventana ? e.state.ventana : 0;
+  const abiertas = PC.$$('.ventana-fondo').filter(f => !f.classList.contains('sale') && Number(f.dataset.vid) > tope);
+  abiertas.forEach(f => f._cerrar && f._cerrar(true));
+  if (!abiertas.length && tope && !PC.$$('.ventana-fondo').some(f => Number(f.dataset.vid) === tope)) { PC.ignorarPop = false; history.back(); }
+});

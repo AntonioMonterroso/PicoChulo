@@ -71,7 +71,7 @@ PC.tema = () => {
   if (PC.temaFijo) return PC.temaFijo;
   return (PC.db && PC.db.ajustes && PC.db.ajustes.tema) || 'claro';
 };
-PC.COLORES = [['naranja', 'Naranja Pico Chulo', '#F28C28'], ['rojo', 'Rojo chile', '#E5553F'], ['verde', 'Verde cilantro', '#4FAE6C'], ['azul', 'Azul talavera', '#4A8FD9'], ['morado', 'Morado jamaica', '#C25B9E']];
+PC.COLORES = [['naranja', 'Naranja', '#F28C28'], ['rojo', 'Rojo', '#E5553F'], ['verde', 'Verde', '#4FAE6C'], ['azul', 'Azul', '#4A8FD9'], ['morado', 'Morado', '#C25B9E']];
 PC.color = () => (PC.db && PC.db.ajustes && PC.db.ajustes.color) || 'naranja';
 PC.aplicarTema = () => { document.documentElement.setAttribute('data-tema', PC.tema()); document.documentElement.setAttribute('data-color', PC.color()); };
 PC.ponerColor = nuevo => {
@@ -99,7 +99,62 @@ PC.cambiarPersona = async () => {
   PC.aviso('Hola, ' + otro.nombre);
 };
 
-PC.ruta = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || PC.inicio());
+PC.SUBS = { compras: 'compras', cazo: 'cazo', eventos: 'proximos', personal: 'hoy', ajustes: 'precios' };
+PC.partes = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
+PC.ruta = () => PC.partes()[0] || PC.inicio();
+PC.subRuta = () => { try { return decodeURIComponent(PC.partes().slice(1).join('/')); } catch (e) { return ''; } };
+PC.conSub = v => v === 'caja' || v === 'sucursales' || v in PC.SUBS;
+PC.subDe = v => {
+  if (v === 'caja') return PC.estado.cuentaId && PC.db.cuentas.some(c => c.id === PC.estado.cuentaId) ? PC.estado.cuentaId : PC.estado.rapida ? 'rapida' : '';
+  if (v === 'sucursales') { const g = PC.estado.gan; return g ? g.tipo + (g.ref && g.ref !== PC.hoy() ? '-' + g.ref : '') : ''; }
+  return PC.SUBS[v] ? (PC.estado.sub[v] || PC.SUBS[v]) : '';
+};
+PC.hashDe = (v, s) => '#/' + v + (s ? '/' + encodeURIComponent(s) : '');
+PC.ponerSub = (v, s) => {
+  if (v === 'caja') { const hay = s && PC.db.cuentas.some(c => c.id === s); PC.estado.cuentaId = hay ? s : null; PC.estado.rapida = !hay && s === 'rapida'; return; }
+  if (v === 'sucursales') {
+    if (!s) return;
+    const [tipo, ...resto] = s.split('-');
+    if (!['dia', 'semana', 'mes'].includes(tipo)) return;
+    const ref = resto.join('-');
+    PC.estado.gan = { tipo, ref: /^\d{4}-\d{2}-\d{2}$/.test(ref) && ref <= PC.hoy() ? ref : PC.hoy() };
+    return;
+  }
+  if (s && PC.SUBS[v]) PC.estado.sub[v] = s;
+};
+PC.leerSub = () => { const v = PC.ruta(); if (PC.conSub(v)) PC.ponerSub(v, PC.subRuta()); };
+PC.CLAVE_PASOS = 'picochulo.pasos';
+PC.pasos = () => { try { return JSON.parse(sessionStorage.getItem(PC.CLAVE_PASOS) || '[]'); } catch (e) { return []; } };
+PC.anotarPaso = (h, reemplazar) => {
+  let p = PC.pasos();
+  if (reemplazar && p.length) p[p.length - 1] = h;
+  else if (PC.atras) { const k = p.lastIndexOf(h); p = k >= 0 ? p.slice(0, k + 1) : p.concat(h); }
+  else if (p[p.length - 1] !== h) p.push(h);
+  sessionStorage.setItem(PC.CLAVE_PASOS, JSON.stringify(p.slice(-60)));
+};
+PC.colaPop = [];
+PC.trasVolver = fn => { if (PC.ignorarPop) PC.colaPop.push(fn); else fn(); };
+PC.sincRuta = () => PC.trasVolver(() => {
+  const v = PC.ruta();
+  if (!PC.conSub(v) || !PC.usuario()) return;
+  const h = PC.hashDe(v, PC.subDe(v));
+  if (location.hash === h) return;
+  const lista = PC.hashDe('caja', '');
+  const p = PC.pasos();
+  if (v === 'caja' && h === lista && p[p.length - 2] === lista) { history.back(); return; }
+  if (v === 'caja' && location.hash === lista) { history.pushState(null, '', h); PC.anotarPaso(h); return; }
+  history.replaceState(history.state, '', h); PC.anotarPaso(h, true);
+});
+PC.irSub = (v, s) => {
+  PC.ponerSub(v, s);
+  PC.trasVolver(() => {
+    const h = PC.hashDe(v, PC.subDe(v));
+    if (location.hash !== h) { history.pushState(null, '', h); PC.anotarPaso(h); }
+  });
+  PC.pintarVista();
+};
+PC.volver = () => { if (PC.pasos().length > 1) history.back(); else location.hash = '#/' + PC.inicio(); };
+window.addEventListener('popstate', () => { PC.atras = true; clearTimeout(PC.tAtras); PC.tAtras = setTimeout(() => { PC.atras = false; }, 80); });
 
 PC.iniciar = () => {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -122,6 +177,8 @@ PC.pintar = () => {
   const s = PC.sesion();
   if (!s) return PC.pintarEntrada();
   if (!PC.$('.app')) PC.pintarApp();
+  PC.leerSub();
+  PC.anotarPaso(location.hash);
   PC.pintarBarra();
   PC.pintarVista();
 };
@@ -298,8 +355,29 @@ PC.pintarVista = () => {
     const cab = PC.$('.cabeza', cont);
     if (b && cab) { cab.insertAdjacentHTML('afterend', b); PC.conectarRecibir(cont); }
   }
-  document.title = ([...PC.MENU, ...PC.VISTAS_PUESTO].find(m => m.id === r) || { nombre: 'Pedido' }).nombre + ' · El Pico Chulo';
+  const nomV = ([...PC.MENU, ...PC.VISTAS_PUESTO].find(m => m.id === r) || { nombre: 'Pedido' }).nombre;
+  PC.sincRuta();
+  PC.pintarMigas(cont, r, nomV);
+  document.title = nomV + ' · El Pico Chulo';
   if (mismo) window.scrollTo(0, y); else window.scrollTo(0, 0);
+};
+
+PC.pintarMigas = (cont, r, nomV) => {
+  const viejo = PC.$(':scope > .migas', cont);
+  if (viejo) viejo.remove();
+  const texto = el => { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('.m-corto, .ico, svg, .globo-chip').forEach(x => x.remove()); return c.textContent.trim(); };
+  let sub = '';
+  if (r === 'caja') sub = texto(PC.$('.cp-foco-cuenta .cp-txt b', cont));
+  else if (r === 'sucursales') sub = texto(PC.$('.gan-barra .seg [data-gtipo].activo', cont)) + (PC.estado.gan && PC.estado.gan.ref !== PC.hoy() ? ' · ' + texto(PC.$('#gan-fecha', cont)) : '');
+  else sub = texto(PC.$('.pestanas [data-sub].activo, .subtabs [data-sub].activo', cont));
+  const puede = PC.pasos().length > 1 || r !== PC.inicio();
+  if (!sub && !puede) return;
+  cont.insertAdjacentHTML('afterbegin', `<nav class="migas" aria-label="Dónde está">
+      ${puede ? `<button class="migas-atras" id="migas-atras" title="Regresar a la pantalla anterior">${PC.icono('atras')}<span>Atrás</span></button>` : ''}
+      <ol><li>${PC.esc(nomV)}</li>${sub ? `<li aria-current="page"><b>${PC.esc(sub)}</b></li>` : ''}</ol>
+    </nav>`);
+  const b = PC.$('#migas-atras', cont);
+  if (b) b.onclick = PC.volver;
 };
 
 PC.refrescar = () => { PC.guardar(); PC.pintarVista(); if (PC.mapaAbierto) PC.mapaAbierto(); };

@@ -219,7 +219,7 @@ PC.vistas.ajustes = cont => {
     <div class="cabeza"><div><h1>Ajustes</h1><p>Se cambian poco y valen para las ${PC.SUCURSALES.length} sucursales</p></div></div>
     <div class="subtabs">${tabs.map(([id, ic, n, t]) => `<button class="chip ${sub === id ? 'activo' : ''}" data-sub="${id}" title="${t}">${PC.icono(ic)}<span>${n}</span></button>`).join('')}</div>
     <div id="sub"></div>`;
-  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => { PC.estado.sub.ajustes = b.dataset.sub; PC.pintarVista(); });
+  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => PC.irSub('ajustes', b.dataset.sub));
   const caja = PC.$('#sub', cont);
   ({ precios: PC.subPrecios, permisos: PC.subPermisos, sucs: PC.subSucs, fijos: PC.subFijos, pantalla: PC.subPantalla })[sub](caja);
 };
@@ -483,8 +483,8 @@ PC.subResumenSuc = (caja, per) => {
         </div>` : ''}
         <button class="btn ${d.s.id === PC.sucActual() ? 'btn-sec' : 'btn-pri'}" data-entrar="${d.s.id}" title="Trabajar en ${PC.esc(d.s.nombre)}">${PC.icono('entrar')}<span>${d.s.id === PC.sucActual() ? 'Ya está aquí' : 'Entrar'}</span></button>
       </article>`).join('')}</div>`;
-  const ir = ref => { g.ref = ref > hoy ? hoy : ref; PC.pintarVista(); };
-  PC.$$('[data-gtipo]', caja).forEach(b => b.onclick = () => { g.tipo = b.dataset.gtipo; PC.pintarVista(); });
+  const ir = ref => { const f = ref > hoy ? hoy : ref; PC.irSub('sucursales', g.tipo + (f !== hoy ? '-' + f : '')); };
+  PC.$$('[data-gtipo]', caja).forEach(b => b.onclick = () => PC.irSub('sucursales', b.dataset.gtipo + (g.ref !== hoy ? '-' + g.ref : '')));
   PC.$('#gan-ant', caja).onclick = () => ir(PC.sumarDias(per.desde, -1));
   PC.$('#gan-sig', caja).onclick = () => { if (puedeSig) ir(per.sig); };
   const hoyB = PC.$('#gan-hoy', caja);

@@ -39,7 +39,7 @@ PC.vistas.compras = cont => {
     </div>
     <div id="sub"></div>`;
   PC.$$('[data-c]', cont).forEach(el => PC.contar(el, Number(el.dataset.c)));
-  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => { PC.estado.sub.compras = b.dataset.sub; PC.pintarVista(); });
+  PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => PC.irSub('compras', b.dataset.sub));
   PC.$('#lo-de-siempre').onclick = PC.loDeSiempre;
   PC.$('#nueva-compra').onclick = () => PC.formCompra();
   PC.$('#nuevo-gasto').onclick = () => PC.formGasto();
