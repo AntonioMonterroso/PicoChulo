@@ -147,6 +147,7 @@ PC.sincRuta = () => PC.trasVolver(() => {
 });
 PC.irSub = (v, s) => {
   PC.ponerSub(v, s);
+  PC.limpiarVacias();
   PC.trasVolver(() => {
     const h = PC.hashDe(v, PC.subDe(v));
     if (location.hash !== h) { history.pushState(null, '', h); PC.anotarPaso(h); }
@@ -172,12 +173,25 @@ PC.iniciar = () => {
   setInterval(() => { if (!PC.sesion() || PC.$('.ventana-fondo')) return; if (PC.ruta() === 'caja' && !PC.modoMesero()) PC.pintarAbiertas(); else if (['personal', 'mesero', 'cocina'].includes(PC.ruta())) PC.pintarVista(); }, 20000);
 };
 
+PC.limpiarVacias = () => {
+  if (!PC.usuario()) return;
+  const yo = PC.usuario().id;
+  const sigue = PC.ruta() === 'caja' ? PC.estado.cuentaId : null;
+  const vacias = PC.db.cuentas.filter(c => c.abrio === yo && !c.items.length && c.id !== sigue);
+  if (!vacias.length) return;
+  PC.db.cuentas = PC.db.cuentas.filter(c => !vacias.includes(c));
+  if (vacias.some(c => c.id === PC.estado.cuentaId)) PC.estado.cuentaId = null;
+  PC.guardar();
+};
 PC.pintar = () => {
   if (PC.cerrarAreas) PC.cerrarAreas();
+  const hoja = document.querySelector('.hoja-fondo');
+  if (hoja && PC.ruta() !== 'caja') hoja.remove();
   const s = PC.sesion();
   if (!s) return PC.pintarEntrada();
   if (!PC.$('.app')) PC.pintarApp();
   PC.leerSub();
+  PC.limpiarVacias();
   PC.anotarPaso(location.hash);
   PC.pintarBarra();
   PC.pintarVista();

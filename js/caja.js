@@ -275,7 +275,7 @@ PC.pintarCuenta = animar => {
   PC.$$('[data-nota]', caja).forEach(b => b.onclick = () => PC.notaItem(c, Number(b.dataset.nota)));
   PC.$('#cocina').onclick = () => PC.mandarCocina(c);
   const pc = PC.$('#pedir-cuenta');
-  if (pc) pc.onclick = () => { c.pidioCuenta = true; PC.guardar(); PC.aviso('La caja ya sabe que la mesa ' + c.mesa + ' pide la cuenta'); location.hash = '#/mesero'; };
+  if (pc) pc.onclick = () => { PC.abrirHoja(false); c.pidioCuenta = true; PC.guardar(); PC.aviso('La caja ya sabe que la mesa ' + c.mesa + ' pide la cuenta'); location.hash = '#/mesero'; };
   if (mesero) { PC.$('#cobrar') && PC.$('#cobrar').remove(); return; }
   PC.$('#precuenta').onclick = () => {
     if (c.tipo === 'mesa') { c.pidioCuenta = true; PC.guardar(); }
@@ -360,7 +360,7 @@ PC.mandarCocina = c => {
   PC.fijarCuenta(c);
   PC.crearComanda(c, nuevos);
   PC.guardar();
-  if (PC.modoMesero()) { PC.aviso('Mandado a cocina'); PC.estado.cuentaId = null; location.hash = '#/mesero'; return; }
+  if (PC.modoMesero()) { PC.abrirHoja(false); PC.aviso('Mandado a cocina'); PC.estado.cuentaId = null; location.hash = '#/mesero'; return; }
   PC.pintarCuenta();
   PC.mostrarTicket('Comanda para la cocina', html);
 };
@@ -638,7 +638,7 @@ PC.nuevaMesa = () => {
     alAbrir: (v, cerrar) => PC.$$('[data-m]', v).forEach(b => b.onclick = () => {
       const m = Number(b.dataset.m);
       let c = PC.db.cuentas.find(x => x.suc === suc && x.tipo === 'mesa' && x.mesa === m);
-      if (!c) { c = PC.nuevaCuenta('mesa', { mesa: m }); PC.db.cuentas.push(c); PC.guardar(); }
+      if (!c) { c = PC.nuevaCuenta('mesa', { mesa: m, abrio: PC.usuario().id }); PC.db.cuentas.push(c); PC.guardar(); }
       cerrar(); PC.estado.cuentaId = c.id; PC.estado.rapida = false; PC.pintarProductos(); PC.pintarCuenta(); window.scrollTo({ top: 0 });
     })
   });

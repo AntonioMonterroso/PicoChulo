@@ -40,7 +40,7 @@ PC.pintarMapa = cont => {
     </section>`;
 
   PC.$$('[data-libre]', cont).forEach(b => b.onclick = () => {
-    const c = PC.nuevaCuenta('mesa', { mesa: Number(b.dataset.libre) });
+    const c = PC.nuevaCuenta('mesa', { mesa: Number(b.dataset.libre), abrio: PC.usuario().id });
     PC.db.cuentas.push(c); PC.guardar();
     PC.abrirCuenta(c);
   });
