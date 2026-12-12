@@ -260,7 +260,7 @@ PC.subEvPaquetes = caja => {
 
 PC.conPinDueno = async titulo => {
   if (PC.esDueno()) return true;
-  return !!(await PC.pedirPin({ titulo, texto: 'Cambiar precios o paquetes necesita el PIN del dueño.', rol: 'dueno' }));
+  return !!(await PC.pedirPin({ titulo, texto: 'Cambiar precios o paquetes necesita el PIN del administrador.', rol: 'dueno' }));
 };
 
 PC.formPaquete = async p => {
@@ -348,7 +348,7 @@ PC.formEvento = (ev, previo) => {
         <div id="ef-otros"></div>
         <div class="chips">
           <button class="btn btn-sec btn-chico" id="ef-otro" title="Agregar algo que no está en la lista, con su precio">${PC.icono('mas')}<span>Agregar otra cosa</span></button>
-          <button class="btn btn-sec btn-chico" id="ef-desc" title="Dar un precio especial (pide PIN del dueño)">${PC.icono('candado')}<span>Descuento</span></button>
+          <button class="btn btn-sec btn-chico" id="ef-desc" title="Dar un precio especial (pide PIN del administrador)">${PC.icono('candado')}<span>Descuento</span></button>
         </div>
       </section>
       <label class="campo"><span>Nota (opcional)</span><input class="entrada" id="ef-nota" maxlength="140" value="${PC.esc(st.nota)}" placeholder="Ej.: salsa aparte, llegar 30 min antes"></label>
@@ -487,7 +487,7 @@ PC.formEvento = (ev, previo) => {
   PC.$$('[data-pers]', v).forEach(b => b.onclick = () => personas(Number(b.dataset.pers)));
   PC.$('#ef-otro', v).onclick = () => { st.otros.push({ nombre: '', monto: 0 }); pintarOtros(); const ins = PC.$$('[data-on-nom]', v); ins[ins.length - 1].focus(); };
   PC.$('#ef-desc', v).onclick = async () => {
-    const u = await PC.pedirPin({ titulo: 'Descuento del evento', texto: 'El descuento necesita el PIN del dueño.', rol: 'dueno' });
+    const u = await PC.pedirPin({ titulo: 'Descuento del evento', texto: 'El descuento necesita el PIN del administrador.', rol: 'dueno' });
     if (!u) return;
     const t = total() + (st.descuento || 0);
     PC.ventana({
@@ -529,7 +529,7 @@ PC.verEvento = id => {
         ${e.tel ? `<button class="btn btn-sec btn-chico" id="ve-wa" title="Mandarle la cotización por WhatsApp al ${PC.esc(e.tel)}">${PC.icono('whatsapp')}<span>Mandar por WhatsApp</span></button>` : ''}
         <button class="btn btn-sec btn-chico" id="ve-imp" title="Ver e imprimir la cotización">${PC.icono('impresora')}<span>Cotización</span></button>
         ${abierto ? `<button class="btn btn-sec btn-chico" id="ve-edit" title="Cambiar personas, paquete, fecha o lugar">${PC.icono('lapiz')}<span>Cambiar</span></button>
-        <button class="btn btn-sec btn-chico" id="ve-cancel" title="Cancelar el evento (pide PIN del dueño)">${PC.icono('x')}<span>Cancelar evento</span></button>` : ''}
+        <button class="btn btn-sec btn-chico" id="ve-cancel" title="Cancelar el evento (pide PIN del administrador)">${PC.icono('x')}<span>Cancelar evento</span></button>` : ''}
       </div>
       <div class="datos-persona">
         <div><small>Fecha</small>${PC.fechaLarga(e.fecha)}, ${e.hora}</div>
@@ -665,7 +665,7 @@ PC.entregarEvento = async e => {
 };
 
 PC.cancelarEvento = async e => {
-  const u = await PC.pedirPin({ titulo: 'Cancelar el evento', texto: 'Cancelar un evento necesita el PIN del dueño.', rol: 'dueno' });
+  const u = await PC.pedirPin({ titulo: 'Cancelar el evento', texto: 'Cancelar un evento necesita el PIN del administrador.', rol: 'dueno' });
   if (!u) return;
   const pagado = PC.pagadoEvento(e);
   PC.ventana({

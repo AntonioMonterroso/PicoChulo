@@ -17,7 +17,7 @@ PC.vistas.cierre = cont => {
       <div><h1>Cierre del día</h1><p>${PC.fechaLarga(hoy)} · ${PC.esc(s.nombre)} ${cierre ? '· <span class="etiqueta et-verde">' + PC.icono('check') + 'Cerrado a las ' + cierre.hora + '</span>' : ''}</p></div>
       <div class="acciones">
         <button class="btn btn-sec" id="ci-imp" title="Imprimir el resumen del día en la térmica">${PC.icono('impresora')}<span>Imprimir</span></button>
-        <button class="btn btn-sec" id="ci-wa" title="Mandar el resumen del día al dueño por WhatsApp">${PC.icono('whatsapp')}<span>Mandar al dueño</span></button>
+        <button class="btn btn-sec" id="ci-wa" title="Mandar el resumen del día al administrador por WhatsApp">${PC.icono('whatsapp')}<span>Mandar al administrador</span></button>
       </div>
     </div>
     ${abiertas.length ? `<div class="diferencia neutro" style="margin-bottom:18px">${PC.icono('alerta')}<span>Hay ${abiertas.length} ${abiertas.length === 1 ? 'cuenta abierta' : 'cuentas abiertas'} por ${PC.q(abiertasQ)} que todavía no entran al cierre. <a href="#/caja" style="color:inherit">Ver mesas</a></span></div>` : ''}
@@ -93,7 +93,7 @@ PC.vistas.cierre = cont => {
             <td data-l="Productos" style="max-width:320px">${v.items.map(i => i.cant + ' ' + PC.esc(i.nombre)).join(', ')}</td>
             <td data-l="Pago">${PC.formaNombre(v.forma)}</td>
             <td class="der"><b>${PC.q(v.total)}</b></td>
-            <td class="acc"><button class="btn-icono" data-ver="${v.id}" title="Ver y volver a imprimir el ticket" aria-label="Ver ticket">${PC.icono('ojo')}</button>${v.anulada ? '' : `<button class="btn-icono" data-anular="${v.id}" title="Anular esta venta (pide PIN del dueño)" aria-label="Anular">${PC.icono('x')}</button>`}</td>
+            <td class="acc"><button class="btn-icono" data-ver="${v.id}" title="Ver y volver a imprimir el ticket" aria-label="Ver ticket">${PC.icono('ojo')}</button>${v.anulada ? '' : `<button class="btn-icono" data-anular="${v.id}" title="Anular esta venta (pide PIN del administrador)" aria-label="Anular">${PC.icono('x')}</button>`}</td>
           </tr>`).join('')}</tbody>
         </table></div>
       </div>
@@ -127,7 +127,7 @@ PC.vistas.cierre = cont => {
   });
   PC.$$('[data-anular]', cont).forEach(b => b.onclick = async () => {
     const v = PC.db.ventas.find(x => x.id === b.dataset.anular);
-    const u = await PC.pedirPin({ titulo: 'Anular ticket ' + String(v.folio).padStart(5, '0'), texto: 'Anular una venta necesita el PIN del dueño.', rol: 'dueno' });
+    const u = await PC.pedirPin({ titulo: 'Anular ticket ' + String(v.folio).padStart(5, '0'), texto: 'Anular una venta necesita el PIN del administrador.', rol: 'dueno' });
     if (!u) return;
     PC.ventana({
       titulo: 'Motivo de la anulación', ancho: 440,

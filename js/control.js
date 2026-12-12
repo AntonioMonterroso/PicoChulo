@@ -33,7 +33,7 @@
       </section>
       <section class="ct-bloque">
         <h2>Qué se ve en la tele</h2>
-        <div class="ct-vistas">${[['todo', 'Todo'], ['caja', 'Caja'], ['mesero', 'Mesero'], ['cocina', 'Cocina'], ['dueno', 'Dueño']].map(([v, n]) => `<button class="${est.vista === v ? 'activo' : ''}" data-vista="${v}">${ico(v)}<span>${n}</span></button>`).join('')}</div>
+        <div class="ct-vistas">${[['todo', 'Todo'], ['caja', 'Caja'], ['mesero', 'Mesero'], ['cocina', 'Cocina'], ['dueno', 'Administrador']].map(([v, n]) => `<button class="${est.vista === v ? 'activo' : ''}" data-vista="${v}">${ico(v)}<span>${n}</span></button>`).join('')}</div>
       </section>
       <section class="ct-bloque">
         <h2>Que pase ahora</h2>
@@ -45,7 +45,7 @@
         </div>
       </section>
       <section class="ct-bloque">
-        <h2>Teléfono del dueño</h2>
+        <h2>Teléfono del administrador</h2>
         <div class="ct-acc">
           <button data-dueno="hoy">${ico('dueno')}<span>Ganancia de hoy</span></button>
           <button data-dueno="mes">${ico('dueno')}<span>Ganancia del mes</span></button>

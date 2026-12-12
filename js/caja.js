@@ -229,7 +229,7 @@ PC.pintarCuenta = animar => {
             <div class="total">${PC.q(it.precio * it.cant)}</div>
             <div class="item-acc">
               <button class="btn-icono" data-nota="${i}" title="Escribir una nota para la cocina" aria-label="Nota">${PC.icono('lapiz')}</button>
-              <button class="btn-icono" data-quitar="${i}" title="${it.enviado ? 'Quitar (ya está en cocina: pide PIN del dueño)' : 'Quitar de la cuenta'}" aria-label="Quitar">${PC.icono('basura')}</button>
+              <button class="btn-icono" data-quitar="${i}" title="${it.enviado ? 'Quitar (ya está en cocina: pide PIN del administrador)' : 'Quitar de la cuenta'}" aria-label="Quitar">${PC.icono('basura')}</button>
             </div>
           </div>
         </div>`;
@@ -292,7 +292,7 @@ PC.pintarCuenta = animar => {
 PC.quitarItem = async (c, i, soloUno) => {
   const it = c.items[i];
   if (it.enviado) {
-    const u = await PC.pedirPin({ titulo: 'Quitar algo que ya está en cocina', texto: `«${PC.esc(it.nombre)}» ya se mandó a cocina. Para quitarlo se necesita el PIN del dueño.`, rol: 'dueno' });
+    const u = await PC.pedirPin({ titulo: 'Quitar algo que ya está en cocina', texto: `«${PC.esc(it.nombre)}» ya se mandó a cocina. Para quitarlo se necesita el PIN del administrador.`, rol: 'dueno' });
     if (!u) return;
     PC.db.quitados = PC.db.quitados || [];
     PC.db.quitados.push({ fecha: PC.hoy(), hora: PC.ahora(), suc: c.suc, nombre: it.nombre, cant: soloUno ? 1 : it.cant, precio: it.precio, autorizo: u.id, destino: PC.destinoTexto(c) });
@@ -408,7 +408,7 @@ PC.cobrar = c => {
           <button class="chip" data-pp="10" title="Propina del 10 %">10 %</button>
           <button class="chip" data-pp="otra" title="Escribir la propina">Otra</button>
         </div>
-        <button class="btn btn-sec btn-chico" id="cb-desc" title="Aplicar un descuento (pide PIN del dueño)">${PC.icono('candado')}<span>Descuento</span></button>
+        <button class="btn btn-sec btn-chico" id="cb-desc" title="Aplicar un descuento (pide PIN del administrador)">${PC.icono('candado')}<span>Descuento</span></button>
       </div>
       <input class="entrada oculto" id="cb-prop" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Propina en Q" aria-label="Propina en Q">
       <div id="cb-zona"></div>
@@ -638,7 +638,7 @@ PC.cobrar = c => {
   });
   PC.$('#cb-imp', v).onchange = e => st.imprimir = e.target.checked;
   PC.$('#cb-desc', v).onclick = async () => {
-    const u = await PC.pedirPin({ titulo: 'Descuento', texto: 'El descuento necesita el PIN del dueño.', rol: 'dueno' });
+    const u = await PC.pedirPin({ titulo: 'Descuento', texto: 'El descuento necesita el PIN del administrador.', rol: 'dueno' });
     if (!u) return;
     const s = sub();
     PC.ventana({

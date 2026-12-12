@@ -217,7 +217,7 @@ PC.pintarEntrada = () => {
           }).join('')}
         </div>
         <div class="entrada-pie">
-          <span>Demo · dueño 0000 · caja 2103 · mesero 2102 · cocina 2101</span>
+          <span>Demo · administrador 0000 · caja 2103 · mesero 2102 · cocina 2101</span>
           <button class="btn btn-sec btn-chico" id="reiniciar" title="Borra lo que se hizo en la demo y vuelve a los datos de ejemplo">${PC.icono('repetir')}<span>Reiniciar la demo</span></button>
         </div>
       </div>
@@ -225,7 +225,7 @@ PC.pintarEntrada = () => {
   PC.$$('.sucursal-tarjeta').forEach(b => b.onclick = async () => {
     const s = PC.suc(b.dataset.suc);
     const de = t => (PC.personalDe(s.id).find(p => p.tipo === t) || {}).pin;
-    const u = await PC.pedirPin({ titulo: s.nombre, texto: 'Su PIN', validar: pin => PC.entrarPorPin(pin, s.id), ayuda: `Demo: dueño 0000 · caja ${de('caja')} · mesero ${de('mesero') || '—'} · cocina ${de('cocina')}` });
+    const u = await PC.pedirPin({ titulo: s.nombre, texto: 'Su PIN', validar: pin => PC.entrarPorPin(pin, s.id), ayuda: `Demo: administrador 0000 · caja ${de('caja')} · mesero ${de('mesero') || '—'} · cocina ${de('cocina')}` });
     if (!u) return;
     PC.ponerSesion({ usuario: u.id, suc: s.id });
     PC.estado.cuentaId = null; PC.estado.borrador = null;
@@ -262,7 +262,7 @@ PC.pintarBarra = () => {
     <img class="barra-logo" src="img/logo-320.png" alt="">
     <div class="barra-marca"><strong>El Pico Chulo</strong><small class="bm-fecha">${PC.fechaLarga(PC.hoy())}</small><small class="bm-lugar">Retalhuleu</small></div>
     ${PC.esDueno() ? `<div class="barra-sucs" role="group" aria-label="Sucursal">${PC.SUCURSALES.map(x => { const n = (PC.pendientes ? PC.pendientes(x.id).length : 0) + (PC.webPendDe ? PC.webPendDe(x.id) : 0); const on = x.id === s.id; return `<button class="bs-suc ${on ? 'activo' : ''}" data-bs="${x.id}" aria-pressed="${on}" title="${on ? 'Está viendo ' : 'Cambiar a '}${PC.esc(x.nombre)}">${PC.icono('sucursal')}<span>${PC.esc(x.corto)}</span>${n ? `<b class="globo" title="${n} por atender">${n}</b>` : ''}</button>`; }).join('')}</div>` : ''}
-    ${PC.esDueno() ? '' : `<span class="barra-suc" title="Sucursal de hoy">${PC.icono('sucursal')}<span>${PC.esc(s.corto)}</span></span>`}
+    ${PC.esDueno() ? `<button class="barra-suc barra-suc-adm" id="cambiar-suc" title="Cambiar de sucursal">${PC.icono('sucursal')}<span>${PC.esc(s.corto)}</span>${PC.icono('abajo')}</button>` : `<span class="barra-suc" title="Sucursal de hoy">${PC.icono('sucursal')}<span>${PC.esc(s.corto)}</span></span>`}
     <span class="barra-espacio"></span>
     ${(() => { const [a, mm, d] = PC.hoy().split('-').map(Number); const dt = new Date(a, mm - 1, d); return `<div class="barra-cal" role="img" aria-label="Hoy es ${PC.fechaLarga(PC.hoy())}" title="Hoy es ${PC.fechaLarga(PC.hoy())}"><span class="bc-mes">${PC.MESES[mm - 1].slice(0, 3)}</span><b>${d}</b><small>${PC.DIAS[dt.getDay()]}</small></div>`; })()}
     <div class="barra-acc">

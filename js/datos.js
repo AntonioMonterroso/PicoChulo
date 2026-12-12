@@ -7,7 +7,7 @@ PC.SUCURSALES = [
 ];
 
 PC.USUARIOS = [
-  { id: 'dueno', nombre: 'Dueño', rol: 'dueno', pin: '0000' },
+  { id: 'dueno', nombre: 'Administrador', rol: 'dueno', pin: '0000' },
   { id: 'caja', nombre: 'Caja', rol: 'caja', pin: '1111' }
 ];
 
@@ -162,6 +162,8 @@ PC.guardar = () => { try { localStorage.setItem(PC.CLAVE, JSON.stringify(PC.db))
 PC.cargar = () => {
   try { PC.db = JSON.parse(localStorage.getItem(PC.CLAVE) || 'null'); } catch (e) { PC.db = null; }
   if (!PC.db || PC.db.version !== 8 || PC.db.creado !== PC.hoy()) { PC.db = PC.semilla(); PC.guardar(); PC.semillaLlamadas(); }
+  const adm = (PC.db.personal || []).find(p => p.id === 'dueno');
+  if (adm && adm.nombre === 'Due\u00f1o') { adm.nombre = 'Administrador'; PC.guardar(); }
   PC.aplicarSucs(PC.db);
 };
 

@@ -62,7 +62,7 @@
     defs.forEach(([k, , fmt]) => { const el = $(`[data-k="${k}"] b`, caja); const antes = est.kpi[k]; if (antes == null) el.textContent = fmt(val[k]); else if (antes !== val[k]) contar(el, antes, val[k], fmt); est.kpi[k] = val[k]; });
   };
 
-  const NOMBRES = { caja: 'Caja', mesero: 'Mesero', cocina: 'Cocina', dueno: 'Dueño' };
+  const NOMBRES = { caja: 'Caja', mesero: 'Mesero', cocina: 'Cocina', dueno: 'Administrador' };
   const evento = (donde, texto, tono) => {
     const ap = $(`.aparato[data-ap="${donde}"]`);
     if (ap && ap.offsetParent !== null) {

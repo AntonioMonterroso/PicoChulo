@@ -17,13 +17,13 @@ PC.pagoTxt = p => {
   const x = PC.leerPagoDe(p);
   if (x.tipo === 'caja') return PC.esDueno() ? 'Caja' : 'De la caja';
   if (x.banco) return x.banco.banco + ' •' + x.banco.num;
-  return x.tipo === 'banco' || PC.esDueno() ? 'Bancos' : 'El dueño';
+  return x.tipo === 'banco' || PC.esDueno() ? 'Bancos' : 'El administrador';
 };
 PC.pagoLargo = p => {
   const x = PC.leerPagoDe(p);
   if (x.tipo === 'caja') return 'Pagado de la caja';
   if (x.banco) return 'Pagado por ' + PC.bancoTxt(x.banco) + (x.ref ? ' · No. ' + x.ref : '');
-  return 'Pagado por el dueño';
+  return 'Pagado por el administrador';
 };
 PC.campoPago = (id, valor, deCaja, etiqueta) => {
   const d = PC.esDueno();
@@ -31,8 +31,8 @@ PC.campoPago = (id, valor, deCaja, etiqueta) => {
   const x = PC.leerPagoDe(valor || (deCaja === false ? (d && bs.length ? 'banco:' + bs[0].id : 'dueno') : 'caja'));
   const sel = x.tipo === 'caja' ? 'caja' : x.banco ? 'banco:' + x.banco.id : d && bs.length ? 'banco:' + bs[0].id : 'dueno';
   const ops = d
-    ? [['caja', 'Caja (baja el efectivo de hoy)'], ...bs.map(b => ['banco:' + b.id, PC.bancoTxt(b)]), ...(bs.length ? [] : [['dueno', 'El dueño']])]
-    : [['caja', 'De la caja (baja el efectivo de hoy)'], ['dueno', 'El dueño']];
+    ? [['caja', 'Caja (baja el efectivo de hoy)'], ...bs.map(b => ['banco:' + b.id, PC.bancoTxt(b)]), ...(bs.length ? [] : [['dueno', 'El administrador']])]
+    : [['caja', 'De la caja (baja el efectivo de hoy)'], ['dueno', 'El administrador']];
   return `<label class="campo"><span>${etiqueta || (d ? '¿Con qué pagó?' : '¿Quién pagó?')}</span><select class="entrada" id="${id}" data-pago>${ops.map(([v, t]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${PC.esc(t)}</option>`).join('')}</select></label>
     <label class="campo ${sel.startsWith('banco:') ? '' : 'oculto'}" id="${id}-refc"><span>No. de transferencia o cheque (opcional)</span><input class="entrada" id="${id}-ref" maxlength="20" inputmode="numeric" value="${PC.esc(x.ref)}" placeholder="Ej.: 88231"></label>`;
 };

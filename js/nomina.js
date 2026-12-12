@@ -72,7 +72,7 @@ PC.lineasPago = (c, p) => {
     ${c.desc.map(d => l('menos', d.tipo === 'prestamo' ? 'Cuota del préstamo' : 'Adelanto', `del ${PC.fechaCorta(d.fecha)}${d.queda > 0 ? ' · queda debiendo ' + PC.q(d.queda) : ' · queda pagado'}`, '− ' + PC.q(d.monto))).join('')}
     ${c.otro ? l('menos', 'Otro descuento', PC.esc(c.otroMotivo), '− ' + PC.q(c.otro)) : ''}
     ${l('total', 'Recibe', '', PC.q(c.neto))}
-  </div>${c.patronal ? `<p class="nota-suave">Aparte, el dueño paga al IGSS la cuota patronal de ${PC.q(c.patronal)} (12.67 %).</p>` : ''}`;
+  </div>${c.patronal ? `<p class="nota-suave">Aparte, el administrador paga al IGSS la cuota patronal de ${PC.q(c.patronal)} (12.67 %).</p>` : ''}`;
 };
 
 PC.ventanaPago = (p, per) => {
@@ -150,8 +150,8 @@ PC.verPago = id => {
     PC.whatsapp([`*El Pico Chulo · ${PC.suc(pago.suc).corto}*`, `${pago.tipo === 'aguinaldo' ? 'Pago de aguinaldo' : 'Recibo de pago'} de ${p.nombre}`, pago.periodo, '', pago.tipo === 'aguinaldo' ? '' : `Ganado: ${PC.q(c.devengado)}`, pago.tipo === 'aguinaldo' ? '' : `Descuentos: ${PC.q(c.descuentos)}`, `*Recibe: ${PC.q(pago.neto)}*`, `Pagado el ${PC.fechaCorta(pago.fecha)} a las ${pago.hora}`].filter(x => x !== '').join('\n'), p.tel);
     return false;
   } });
-  extra.push({ texto: 'Anular pago', icono: 'x', clase: 'btn-sec', titulo: 'Deshacer este pago (pide PIN del dueño)', accion: async (v, cerrar) => {
-    const u = await PC.pedirPin({ titulo: 'Anular el pago de ' + p.nombre, texto: 'Anular un pago necesita el PIN del dueño.', rol: 'dueno' });
+  extra.push({ texto: 'Anular pago', icono: 'x', clase: 'btn-sec', titulo: 'Deshacer este pago (pide PIN del administrador)', accion: async (v, cerrar) => {
+    const u = await PC.pedirPin({ titulo: 'Anular el pago de ' + p.nombre, texto: 'Anular un pago necesita el PIN del administrador.', rol: 'dueno' });
     if (!u) return false;
     PC.anularPago(pago);
     cerrar(); PC.refrescar(); PC.aviso('Pago de ' + p.nombre + ' anulado');
@@ -225,7 +225,7 @@ PC.subNomina = (caja, suc) => {
     <div class="cifras">
       <div class="tarjeta cifra destacada"><small>${PC.icono('dinero')}Toca pagar hoy</small><strong data-c="${tocaHoy}">${PC.q(0)}</strong><span>${filas.filter(f => !f.pago && f.per.hasta <= hoy).length} pagos pendientes</span></div>
       <div class="tarjeta cifra"><small>${PC.icono('calendario')}Pagado este mes</small><strong data-c="${pagadoMes}">${PC.q(0)}</strong><span>${pagosMes.length} pagos</span></div>
-      <div class="tarjeta cifra"><small>${PC.icono('banco')}IGSS del mes</small><strong>${PC.q(igssPat + igssLab)}</strong><span>${PC.q(igssPat)} del dueño · ${PC.q(igssLab)} se descuenta</span></div>
+      <div class="tarjeta cifra"><small>${PC.icono('banco')}IGSS del mes</small><strong>${PC.q(igssPat + igssLab)}</strong><span>${PC.q(igssPat)} del administrador · ${PC.q(igssLab)} se descuenta</span></div>
       <div class="tarjeta cifra"><small>${PC.icono('regalo')}Guardar al mes</small><strong>${PC.q(reserva)}</strong><span>Para aguinaldo y bono 14</span></div>
     </div>
     <div class="tarjeta">
@@ -375,8 +375,8 @@ PC.verAdelanto = id => {
   const a = PC.db.adelantos.find(x => x.id === id);
   if (!a) return;
   const extra = [];
-  if (Math.abs(a.saldo - a.monto) < 0.005) extra.push({ texto: 'Anular', icono: 'x', clase: 'btn-sec', titulo: 'Borrar este vale (pide PIN del dueño)', accion: async (v, cerrar) => {
-    const u = await PC.pedirPin({ titulo: 'Anular el vale', texto: 'Anular necesita el PIN del dueño.', rol: 'dueno' });
+  if (Math.abs(a.saldo - a.monto) < 0.005) extra.push({ texto: 'Anular', icono: 'x', clase: 'btn-sec', titulo: 'Borrar este vale (pide PIN del administrador)', accion: async (v, cerrar) => {
+    const u = await PC.pedirPin({ titulo: 'Anular el vale', texto: 'Anular necesita el PIN del administrador.', rol: 'dueno' });
     if (!u) return false;
     PC.db.adelantos = PC.db.adelantos.filter(x => x !== a);
     PC.db.gastos = PC.db.gastos.filter(g => g.id !== a.gasto);

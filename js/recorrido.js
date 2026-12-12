@@ -76,7 +76,7 @@ PC.RECORRIDOS = {
     ['.cifras', 'Lo vendido, gastado y lo que debe haber.'],
     ['#ci-contado', 'Escriba el efectivo que contó.'],
     ['#ci-pesado', 'Pese la carne que quedó.'],
-    ['#ci-cerrar', 'Guarde el cierre. Si algo no cuadra, lo ve el dueño.']
+    ['#ci-cerrar', 'Guarde el cierre. Si algo no cuadra, lo ve el administrador.']
   ]
 };
 

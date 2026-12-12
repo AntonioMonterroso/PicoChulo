@@ -47,7 +47,7 @@ pintarTema();
 })();
 
 const AREAS = DIA.map(([, t, k, h]) => [t, h, k]);
-const TILES = [['La compra', 85, 'compra'], ['La carne', 55, 'carne'], ['Las mesas', 27, 'mesas'], ['Para llevar', 150, 'llevar'], ['El cierre', 300, 'cierre'], ['El dueño', 250, 'dueno']];
+const TILES = [['La compra', 85, 'compra'], ['La carne', 55, 'carne'], ['Las mesas', 27, 'mesas'], ['Para llevar', 150, 'llevar'], ['El cierre', 300, 'cierre'], ['El administrador', 250, 'dueno']];
 $('#mosaico').innerHTML = TILES.map(([t, h, k], i) => `<div class="mz" data-r style="--m:${h};--i:${i + 4}">${objeto(k, h)}${t}</div>`).join('');
 $$('.etapa').forEach((et, k) => {
   $('.txt p', et).textContent = DIA[k][4];
@@ -164,7 +164,7 @@ addEventListener('resize', () => { if ($('#if-dueno').getAttribute('src')) carga
 const TEL = {
   caja: ['sistema.html?como=caja&suc=centro#/caja', 'Vender, en el teléfono de la caja'],
   cocina: ['sistema.html?como=p1&suc=centro#/cocina', 'Pedidos de cocina, en el teléfono'],
-  dueno: ['sistema.html?como=dueno&suc=centro#/sucursales', 'Las sucursales, en el teléfono del dueño'],
+  dueno: ['sistema.html?como=dueno&suc=centro#/sucursales', 'Las sucursales, en el teléfono del administrador'],
 };
 $('#ver-tel').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-tel]'); if (!b) return;
@@ -210,7 +210,7 @@ acordeon($('#mods'), INCLUYE.map(([t, f, xs], k) => `<div class="mod" ${k ? '' :
 acordeon($('#faq'), FAQ.map(([q, a], k) => `<div class="mod" ${k ? '' : 'data-abierto'}><button aria-expanded="${!k}" title="Muestra la respuesta">${q}<i></i></button><div class="cuerpo"><div><p>${a}</p></div></div></div>`).join(''));
 
 const ROLES = [
-  ['Dueño', 'Las tres sucursales, el Control y los permisos de cada quien.', 'dueno', 'como=dueno&suc=centro#/sucursales'],
+  ['Administrador', 'Las tres sucursales, el Control y los permisos de cada quien.', 'dueno', 'como=dueno&suc=centro#/sucursales'],
   ['Caja', 'Vende, cobra, compras del día y el cierre.', 'caja', 'como=caja&suc=centro#/caja'],
   ['Mesero', 'Sus mesas, los pedidos y cobra en la mesa.', 'mesero', 'como=p2&suc=centro#/mesero'],
   ['Cocina', 'Los pedidos con «Listo» y la carne, sin precios.', 'cocina', 'como=p1&suc=centro#/cocina'],

@@ -215,7 +215,7 @@ PC.vistas.revisar = cont => {
 
 PC.vistas.ajustes = cont => {
   const sub = PC.estado.sub.ajustes || 'precios';
-  const tabs = [['precios', 'menu', 'Menú y precios', 'Un precio para las tres sucursales'], ['permisos', 'candado', 'Lo que ve cada quien', 'Qué puede abrir cada persona con su PIN'], ['sucs', 'sucursal', 'Sucursales', 'Dirección, mesas y fondo de caja'], ['fijos', 'cuaderno', 'Gastos fijos', 'Alquiler, luz, agua e internet de cada mes'], ['bancos', 'banco', 'Bancos', 'Las cuentas con las que paga el dueño'], ['pantalla', 'luna', 'Pantalla', 'Claro u oscuro para todos los aparatos']];
+  const tabs = [['precios', 'menu', 'Menú y precios', 'Un precio para las tres sucursales'], ['permisos', 'candado', 'Lo que ve cada quien', 'Qué puede abrir cada persona con su PIN'], ['sucs', 'sucursal', 'Sucursales', 'Dirección, mesas y fondo de caja'], ['fijos', 'cuaderno', 'Gastos fijos', 'Alquiler, luz, agua e internet de cada mes'], ['bancos', 'banco', 'Bancos', 'Las cuentas con las que paga el administrador'], ['pantalla', 'luna', 'Pantalla', 'Claro u oscuro para todos los aparatos']];
   cont.innerHTML = `
     <div class="cabeza"><div><h1>Ajustes</h1><p>Se cambian poco y valen para las ${PC.SUCURSALES.length} sucursales</p></div></div>
     <div class="subtabs">${tabs.map(([id, ic, n, t]) => `<button class="chip ${sub === id ? 'activo' : ''}" data-sub="${id}" title="${t}">${PC.icono(ic)}<span>${n}</span></button>`).join('')}</div>
@@ -653,7 +653,7 @@ PC.subBancos = caja => {
       <span class="bn-ico">${PC.icono('banco')}</span>
       <span class="bn-txt"><b>${PC.esc(b.banco)}</b><small>${PC.esc(b.tipo)} · termina en ${PC.esc(b.num)}${b.nombre ? ' · ' + PC.esc(b.nombre) : ''}</small></span>
       <button class="btn-icono" data-bn="${b.id}" title="Cambiar la cuenta" aria-label="Cambiar ${PC.esc(b.banco)}">${PC.icono('lapiz')}</button>
-    </li>`).join('')}</ul>` : `<div class="vacio">${PC.icono('banco')}<div>Sin cuentas. Se paga como «El dueño».</div></div>`}`;
+    </li>`).join('')}</ul>` : `<div class="vacio">${PC.icono('banco')}<div>Sin cuentas. Se paga como «El administrador».</div></div>`}`;
   PC.$('#bn-nuevo', caja).onclick = () => PC.formBanco(null);
   PC.$$('[data-bn]', caja).forEach(b => b.onclick = () => PC.formBanco(PC.bancos().find(x => x.id === b.dataset.bn)));
 };

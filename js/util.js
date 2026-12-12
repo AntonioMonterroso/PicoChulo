@@ -140,11 +140,11 @@ PC.pedirPin = ({ titulo, texto, rol, validar, ayuda }) => new Promise(res => {
   let pin = '';
   let listo = false;
   const { v, cerrar } = PC.ventana({
-    titulo: titulo || 'PIN del dueño', ancho: 360, clase: 'ventana-pin',
-    cuerpo: `<p class="texto-ventana">${texto || 'Esta acción necesita el PIN del dueño.'}</p>
+    titulo: titulo || 'PIN del administrador', ancho: 360, clase: 'ventana-pin',
+    cuerpo: `<p class="texto-ventana">${texto || 'Esta acción necesita el PIN del administrador.'}</p>
       <div class="pin-puntos" aria-live="polite"><i></i><i></i><i></i><i></i></div>
       <div class="pin-teclado">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(n => n === '' ? '<span></span>' : `<button class="tecla" data-n="${n}" title="${n === '⌫' ? 'Borrar el último número' : 'Escribir ' + n}">${n}</button>`).join('')}</div>
-      <p class="pin-ayuda">${PC.esc(ayuda || 'Demo: dueño 0000')}</p>`
+      <p class="pin-ayuda">${PC.esc(ayuda || 'Demo: administrador 0000')}</p>`
   });
   const puntos = PC.$$('.pin-puntos i', v);
   const pintar = () => puntos.forEach((p, i) => p.classList.toggle('lleno', i < pin.length));

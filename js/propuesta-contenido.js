@@ -22,14 +22,14 @@ export const DIA = [
   ['12:00', 'Las mesas se llenan', 'mesas', 27, 'Mesa, mostrador o para llevar en la misma pantalla. El pedido llega solo a la cocina.'],
   ['15:30', 'Pedido por WhatsApp', 'llevar', 150, 'El cliente arma su pedido en la página y lo manda. Cuando está listo, le llega el aviso.'],
   ['21:00', 'El cierre', 'cierre', 300, 'Lo vendido menos lo gastado. Se cuenta el efectivo y se ve si cuadra la carne, no solo el dinero.'],
-  ['21:10', 'El dueño lo ve', 'dueno', 250, 'Sin estar en ninguna sucursal: las tres juntas o una por una, y lo que pide su atención.'],
+  ['21:10', 'El administrador lo ve', 'dueno', 250, 'Sin estar en ninguna sucursal: las tres juntas o una por una, y lo que pide su atención.'],
 ];
 
 export const INCLUYE = [
   ['Vender', 'La caja de cada sucursal.', ['Mesas, mostrador y para llevar en una pantalla', 'Venta por libra, por orden o «deme Q 50»', 'Ticket y comanda en impresora térmica', 'Menú QR en las mesas: piden desde la mesa, llaman al mesero y piden la cuenta', 'Llevar y domicilio con aviso por WhatsApp', 'Anular o descontar solo con PIN y motivo']],
   ['La carne y la cocina', 'Lo que más cuesta, a la vista.', ['Compras del día con «Costos diarios»', 'Carne cruda y cocida, rendimiento y costo por libra', 'Pedidos de cocina con «Listo»', 'Inventario con aviso de lo que se acaba', 'Costo y ganancia por plato']],
   ['El personal', 'Cada quien con su PIN.', ['Cada puesto ve solo lo suyo', 'Asistencia de entrada y salida', 'Nómina diaria, semanal, quincenal o mensual', 'Adelantos, préstamos, IGSS, bono 14 y aguinaldo', 'Propinas repartidas al cierre']],
-  ['El dueño', 'Las tres sucursales en su celular.', ['Resumen de hoy, 7 y 14 días', 'Control: faltantes, anulados, descuentos y quién no cerró', 'Envíos entre sucursales que confirma la que recibe', 'Menú y precios iguales en todas', 'Eventos con anticipo y calendario', 'Página pública con menú, sucursales y pedidos']],
+  ['El administrador', 'Las tres sucursales en su celular.', ['Resumen de hoy, 7 y 14 días', 'Control: faltantes, anulados, descuentos y quién no cerró', 'Envíos entre sucursales que confirma la que recibe', 'Menú y precios iguales en todas', 'Eventos con anticipo y calendario', 'Página pública con menú, sucursales y pedidos']],
 ];
 
 export const PRECIO = { ini: 2500, mes: 450, iniMas: 750, mesMas: 200 };
@@ -47,7 +47,7 @@ export const PASOS = [
   ['Conocer las sucursales', 'Una visita a cada una: cómo se vende, cómo se compra la carne y cómo se cierra hoy.'],
   ['Su menú y sus precios', 'Productos, recetas, personal y la lista de «Costos diarios» de cada sucursal.'],
   ['Armado y pruebas', 'Con sus datos, en modo práctica, sin tocar todavía el cuaderno.'],
-  ['Instalación y capacitación', 'En cada sucursal y por puesto: caja, mesero, cocina y dueño.'],
+  ['Instalación y capacitación', 'En cada sucursal y por puesto: caja, mesero, cocina y administrador.'],
   ['Un mes de ajustes sin costo', 'Después, soporte en la mensualidad.'],
 ];
 
@@ -55,7 +55,7 @@ export const FAQ = [
   ['¿Podemos empezar con una sola sucursal?', 'Sí. Se arranca con una y las demás se suman cuando quieran, con el precio de sucursal adicional.'],
   ['¿Tenemos que comprar aparatos?', 'No. Funciona en el celular, la tablet o la computadora que ya tienen. La impresora y el cajón son opcionales.'],
   ['¿Y la factura electrónica?', 'Se puede sumar más adelante. Mientras tanto, el sistema imprime el ticket.'],
-  ['¿Los empleados ven las ganancias?', 'No. Cada quien entra con su PIN y ve solo lo de su puesto. Lo demás lo da el dueño, persona por persona.'],
+  ['¿Los empleados ven las ganancias?', 'No. Cada quien entra con su PIN y ve solo lo de su puesto. Lo demás lo da el administrador, persona por persona.'],
   ['¿Los datos son de nosotros?', 'Sí. Ventas, compras, personal y clientes son suyos. Si un día se van, se los entregamos completos.'],
   ['¿Hay contrato de años?', 'No. Es mes a mes.'],
 ];

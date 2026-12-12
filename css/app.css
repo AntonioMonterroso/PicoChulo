@@ -2037,3 +2037,12 @@ span.barra-suc { cursor: default; }
 [data-tema="oscuro"][data-color="rosa"] { --naranja: #E35490; --naranja-fuerte: #EC8DB5; --naranja-suave: #391926; --fondo: #120A0D; --fondo-2: #1B1115; --superficie: #27191F; --linea: #3A272F; --linea-fuerte: #533743; --barra: #391D29; }
 [data-tema="oscuro"][data-color="lila"] { --naranja: #A377CF; --naranja-fuerte: #BD9DDD; --naranja-suave: #291E34; --fondo: #0E0C10; --fondo-2: #161219; --superficie: #201B24; --linea: #302A37; --linea-fuerte: #453C4E; --barra: #2B2235; }
 [data-tema="oscuro"][data-color="menta"] { --naranja: #68CA9C; --naranja-fuerte: #9DDDBF; --naranja-suave: #1E342A; --fondo: #0C100E; --fondo-2: #121916; --superficie: #1B2420; --linea: #2A3731; --linea-fuerte: #3C4E45; --barra: #22352C; }
+.barra-suc-adm { cursor: pointer; transition: background-color .16s var(--ease-out), transform .14s var(--ease-out); }
+.barra-suc-adm > .ico:last-child { width: 16px; height: 16px; opacity: .7; transition: transform .2s var(--ease-out); }
+.barra-suc-adm[aria-expanded="true"] > .ico:last-child { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) { .barra-suc-adm:hover { background: color-mix(in srgb, var(--naranja) 30%, var(--naranja-suave)); } }
+@media (min-width: 861px) { .app:has(.barra-sucs) .barra-suc-adm { display: none; } }
+@media (max-width: 560px) { .barra-fila { gap: 8px; } .barra-acc { padding-left: 6px; gap: 2px; } }
+@media (max-width: 380px) { .barra-suc-adm > .ico:last-child { display: none; } .barra-fila { gap: 6px; } .barra-acc .btn-icono, .barra-acc .barra-usuario { min-width: 40px; width: 40px; padding: 0; justify-content: center; } }
+@media (max-width: 380px) { .barra-acc { padding-left: 4px; gap: 0; } .barra-acc .btn-icono, .barra-acc .barra-usuario { min-width: 36px; width: 36px; } .barra-logo { width: 40px; height: auto; } }
+@media (max-width: 380px) { .barra-fila { padding-left: 6px; padding-right: 6px; } }

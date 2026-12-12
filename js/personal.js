@@ -49,7 +49,7 @@ PC.cubrenEn = (suc, f) => PC.db.asistencia.filter(a => a.fecha === f && a.suc ==
 PC.sueldosAbiertos = () => PC.esDueno() || PC.estado.sueldos === JSON.stringify(PC.sesion());
 PC.pedirDueno = async titulo => {
   if (PC.sueldosAbiertos()) return true;
-  const u = await PC.pedirPin({ titulo, texto: 'Esto necesita el PIN del dueño.', rol: 'dueno' });
+  const u = await PC.pedirPin({ titulo, texto: 'Esto necesita el PIN del administrador.', rol: 'dueno' });
   return !!u;
 };
 
@@ -95,7 +95,7 @@ PC.marcarPersona = async p => {
   const ok = await PC.pedirPin({
     titulo: (a ? 'Salida' : 'Entrada') + ' · ' + p.nombre,
     texto: p.nombre + ', escriba su PIN.',
-    ayuda: 'Demo: PIN de ' + p.nombre + ' ' + p.pin + ' · el dueño también puede (0000)',
+    ayuda: 'Demo: PIN de ' + p.nombre + ' ' + p.pin + ' · el administrador también puede (0000)',
     validar: pin => pin === p.pin || PC.USUARIOS.some(u => u.rol === 'dueno' && u.pin === pin) ? p : null
   });
   if (ok) PC.marcar(p, PC.sucActual());
@@ -162,9 +162,9 @@ PC.vistas.personal = cont => {
 };
 
 PC.subCerrado = caja => {
-  caja.innerHTML = `<div class="tarjeta"><div class="vacio cerrado">${PC.icono('candado')}<h3>Los sueldos solo los ve el dueño</h3><p>Nómina, adelantos y datos del equipo piden el PIN del dueño. La caja sí puede marcar entradas, pagar el día y repartir propinas.</p><button class="btn btn-pri" id="abrir-sueldos" title="Escribir el PIN del dueño para ver los sueldos">${PC.icono('candado')}<span>Abrir con el PIN del dueño</span></button></div></div>`;
+  caja.innerHTML = `<div class="tarjeta"><div class="vacio cerrado">${PC.icono('candado')}<h3>Los sueldos solo los ve el administrador</h3><p>Nómina, adelantos y datos del equipo piden el PIN del administrador. La caja sí puede marcar entradas, pagar el día y repartir propinas.</p><button class="btn btn-pri" id="abrir-sueldos" title="Escribir el PIN del administrador para ver los sueldos">${PC.icono('candado')}<span>Abrir con el PIN del administrador</span></button></div></div>`;
   PC.$('#abrir-sueldos', caja).onclick = async () => {
-    const u = await PC.pedirPin({ titulo: 'Ver los sueldos', texto: 'Escriba el PIN del dueño.', rol: 'dueno' });
+    const u = await PC.pedirPin({ titulo: 'Ver los sueldos', texto: 'Escriba el PIN del administrador.', rol: 'dueno' });
     if (!u) return;
     PC.estado.sueldos = JSON.stringify(PC.sesion());
     PC.pintarVista();
@@ -200,7 +200,7 @@ PC.subHoy = (caja, suc) => {
       <span class="ps-horas">${horas}</span>
       <span class="ps-aviso">${aviso}</span>
       <span class="ps-acc">${boton}${pago}</span>
-      <button class="btn-icono ps-lapiz" data-corregir="${p.id}" title="Corregir la hora de ${PC.esc(p.nombre)} (dueño)" aria-label="Corregir la hora de ${PC.esc(p.nombre)}">${PC.icono('lapiz')}</button>
+      <button class="btn-icono ps-lapiz" data-corregir="${p.id}" title="Corregir la hora de ${PC.esc(p.nombre)} (administrador)" aria-label="Corregir la hora de ${PC.esc(p.nombre)}">${PC.icono('lapiz')}</button>
     </li>`;
   };
   const GRUPOS = [['trabaja', 'Trabajando', 'reloj'], ['falta', 'No ha llegado', 'alerta'], ['espera', 'Por entrar', 'entrar'], ['salio', 'Ya salió', 'salir'], ['descansa', 'Descansa hoy', 'usuario']];
@@ -306,7 +306,7 @@ PC.subPropinas = (caja, suc) => {
           </div>
           <p class="nota-suave" style="margin-top:10px">${propPor.length ? 'Las juntaron: ' + propPor.map(([id, q]) => PC.esc((PC.persona(id) || { nombre: 'Sin asignar' }).nombre) + ' ' + PC.q(q)).join(' · ') + '. ' : ''}Las de tarjeta y transferencia también se entregan en efectivo, por eso salen de la caja.</p>
         </div></div>
-        <div class="tarjeta"><div class="tarjeta-cab"><h3>Cómo se reparten</h3>${abierto ? '' : `<span class="etiqueta et-gris">${PC.icono('candado')}Lo cambia el dueño</span>`}</div><div class="tarjeta-cuerpo" style="display:grid;gap:14px">
+        <div class="tarjeta"><div class="tarjeta-cab"><h3>Cómo se reparten</h3>${abierto ? '' : `<span class="etiqueta et-gris">${PC.icono('candado')}Lo cambia el administrador</span>`}</div><div class="tarjeta-cuerpo" style="display:grid;gap:14px">
           <div class="destinos modos" role="group" aria-label="Forma de repartir">
             <button class="${aj.modo === 'iguales' ? 'activo' : ''}" data-modo="iguales" title="Todos los que entran reciben lo mismo">${PC.icono('dividir')}<span>Partes iguales</span></button>
             <button class="${aj.modo === 'puesto' ? 'activo' : ''}" data-modo="puesto" title="Cada puesto tiene su porcentaje">${PC.icono('grafica')}<span>Por puesto</span></button>
@@ -409,7 +409,7 @@ PC.subEquipo = (caja, suc) => {
     </div>
     <div class="gente-grid">${activos.map(tarjeta).join('')}</div>
     ${bajas.length ? `<section class="seccion"><h3 class="grupo-tit">Dados de baja</h3><div class="gente-grid">${bajas.map(tarjeta).join('')}</div></section>` : ''}
-    <p class="nota-suave" style="margin-top:16px">En la demo los PIN se ven para poder probar. En el sistema real solo el dueño los ve.</p>`;
+    <p class="nota-suave" style="margin-top:16px">En la demo los PIN se ven para poder probar. En el sistema real solo el administrador los ve.</p>`;
   PC.$$('[data-todas]', caja).forEach(b => b.onclick = () => { PC.estado.equipoTodas = b.dataset.todas === '1'; PC.pintarVista(); });
   PC.$$('[data-ed]', caja).forEach(b => b.onclick = () => PC.formPersona(PC.persona(b.dataset.ed)));
   PC.$('#nueva-persona', caja).onclick = () => PC.formPersona();
