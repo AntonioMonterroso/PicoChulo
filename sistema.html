@@ -18,6 +18,7 @@
         var d = JSON.parse(localStorage.getItem('picochulo.demo.v1') || 'null');
         var t = new URLSearchParams(location.search).get('tema') || (d && d.ajustes && d.ajustes.tema) || 'claro';
         document.documentElement.setAttribute('data-tema', t);
+        document.documentElement.setAttribute('data-color', (d && d.ajustes && d.ajustes.color) || 'naranja');
       } catch (e) {}
     })();
   </script>

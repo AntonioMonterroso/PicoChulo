@@ -229,31 +229,34 @@ PC.NOMBRES_PERMISO = () => Object.fromEntries([['mesero', 'Mesas'], ...PC.PERMIS
 PC.subPermisos = caja => {
   const nom = PC.NOMBRES_PERMISO();
   const gente = PC.db.personal.filter(p => p.activo !== false);
-  const ve = p => {
-    const base = (PC.ROLES[p.tipo] || []).filter(id => nom[id]);
-    const extra = (p.permisos || []).filter(id => nom[id] && !base.includes(id));
-    return base.map(id => `<span class="etiqueta et-gris">${nom[id]}</span>`).join('') + extra.map(id => `<span class="etiqueta et-naranja" title="Se lo dio el dueño">${nom[id]}</span>`).join('');
+  const AREAS = [['caja', 'Vender', 'caja'], ['mesero', 'Mesas', 'mesa'], ['cocina', 'Cocina', 'cocina'], ['carne', 'Carne', 'olla'], ['compras', 'Compras', 'compras'], ['cazo', 'Inventario', 'bascula'], ['personal', 'Personal', 'usuario'], ['eventos', 'Eventos', 'regalo'], ['cierre', 'Cierre', 'cuaderno']];
+  const tarjeta = (p, sc) => {
+    const base = PC.ROLES[p.tipo] || [];
+    const extra = p.permisos || [];
+    const n = AREAS.filter(([id]) => base.includes(id) || extra.includes(id)).length;
+    return `<article class="pm-tarjeta" data-buscar="${PC.esc((p.nombre + ' ' + p.puesto + ' ' + sc.corto).toLowerCase())}">
+      <header class="pm-cab">
+        <span class="pm-avatar">${PC.esc(p.nombre.slice(0, 1))}</span>
+        <span class="pm-quien"><b>${PC.esc(p.nombre)}</b><small>${PC.esc(p.puesto)} · abre ${n} de ${AREAS.length}</small></span>
+        <button class="btn-icono" data-perm="${p.id}" title="Cambiar lo que puede abrir ${PC.esc(p.nombre)}" aria-label="Cambiar lo que puede abrir ${PC.esc(p.nombre)}">${PC.icono('lapiz')}</button>
+      </header>
+      <ul class="pm-areas">${AREAS.map(([id, nom, ico]) => {
+        const k = base.includes(id) ? 'si' : extra.includes(id) ? 'extra' : 'no';
+        return `<li class="pm-area ${k}" title="${nom}: ${k === 'si' ? 'viene con su puesto' : k === 'extra' ? 'se lo dio usted' : 'no lo abre'}">${PC.icono(k === 'no' ? ico : 'check')}<span>${nom}</span></li>`;
+      }).join('')}</ul>
+    </article>`;
   };
   caja.innerHTML = `
-    <div class="tarjeta">
-      <div class="tarjeta-cab"><h3>${gente.length} personas</h3><div class="acciones"><label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-pm" placeholder="Buscar" aria-label="Buscar persona"></label></div></div>
-      <div class="tarjeta-cuerpo"><table class="tabla responsiva filas-movil tabla-ajustes">
-        <thead><tr><th>Persona</th><th>Puede abrir</th><th class="acc"></th></tr></thead>
-        <tbody>${PC.SUCURSALES.map(sc => {
-          const ps = gente.filter(p => p.suc === sc.id);
-          return ps.length ? `<tr class="grupo"><td colspan="3" class="grupo-tit">${PC.esc(sc.corto)}</td></tr>` + ps.map(p => `<tr data-buscar="${PC.esc((p.nombre + ' ' + p.puesto + ' ' + sc.corto).toLowerCase())}">
-            <td><b>${PC.esc(p.nombre)}</b> <small class="tenue">${PC.esc(p.puesto)}</small></td>
-            <td data-l="Puede abrir"><div class="permisos-ver">${ve(p)}</div></td>
-            <td class="acc"><button class="btn-icono" data-perm="${p.id}" title="Cambiar lo que puede abrir ${PC.esc(p.nombre)}" aria-label="Cambiar lo que puede abrir ${PC.esc(p.nombre)}">${PC.icono('lapiz')}</button></td>
-          </tr>`).join('') : '';
-        }).join('')}</tbody>
-      </table></div>
-    </div>
-    <p class="nota-suave" style="margin-top:12px">En gris, lo que trae su puesto. En naranja, lo que usted le dio aparte.</p>`;
+    <div class="pm-barra"><h3>${gente.length} personas</h3><label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-pm" placeholder="Buscar" aria-label="Buscar persona"></label></div>
+    <div class="pm-leyenda"><span class="pm-area si">${PC.icono('check')}<span>Con su puesto</span></span><span class="pm-area extra">${PC.icono('check')}<span>Se lo dio usted</span></span><span class="pm-area no">${PC.icono('x')}<span>No lo abre</span></span></div>
+    ${PC.SUCURSALES.map(sc => {
+      const ps = gente.filter(p => p.suc === sc.id);
+      return ps.length ? `<section class="pm-suc"><h4 class="pm-suc-tit">${PC.icono('sucursal')}${PC.esc(sc.corto)}</h4><div class="pm-grid">${ps.map(p => tarjeta(p, sc)).join('')}</div></section>` : '';
+    }).join('')}`;
   PC.$('#buscar-pm', caja).oninput = e => {
     const q = e.target.value.trim().toLowerCase();
-    PC.$$('tr[data-buscar]', caja).forEach(tr => tr.classList.toggle('oculto', !!q && !tr.dataset.buscar.includes(q)));
-    PC.$$('tr.grupo', caja).forEach(tr => tr.classList.toggle('oculto', !!q));
+    PC.$$('.pm-tarjeta', caja).forEach(t => t.classList.toggle('oculto', !!q && !t.dataset.buscar.includes(q)));
+    PC.$$('.pm-suc', caja).forEach(g => g.classList.toggle('oculto', !PC.$('.pm-tarjeta:not(.oculto)', g)));
   };
   PC.$$('[data-perm]', caja).forEach(b => b.onclick = () => {
     const p = PC.persona(b.dataset.perm);
@@ -270,18 +273,23 @@ PC.subPermisos = caja => {
 
 PC.subPantalla = caja => {
   const t = PC.tema();
-  const op = (id, ico, n, d) => `<button class="tema-op ${t === id ? 'activo' : ''}" data-tema-op="${id}" aria-pressed="${t === id}" title="${n}">
-      <span class="tema-muestra muestra-${id}" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="tema-txt">${PC.icono(ico)}<b>${n}</b>${t === id ? `<span class="etiqueta et-naranja">${PC.icono('check')}Puesto</span>` : ''}</span>
-      <small>${d}</small>
-    </button>`;
+  const col = PC.color();
   caja.innerHTML = `
-    <div class="tema-ops">
-      ${op('claro', 'sol', 'Claro', 'Para el día y lugares con mucha luz.')}
-      ${op('oscuro', 'luna', 'Oscuro', 'Para la noche; cansa menos la vista.')}
+    <div class="tarjeta pantalla-tarjeta">
+      <h3 class="pt-tit">Color del sistema</h3>
+      <div class="color-ops" role="radiogroup" aria-label="Color del sistema">${PC.COLORES.map(([id, n, hex]) => `<button class="color-op ${col === id ? 'activo' : ''}" role="radio" aria-checked="${col === id}" data-color-op="${id}" title="${n}">
+        <span class="color-muestra" style="--m:${hex}" aria-hidden="true">${col === id ? PC.icono('check') : ''}</span>
+        <b>${n}</b>
+      </button>`).join('')}</div>
+      <h3 class="pt-tit">Día o noche</h3>
+      <div class="dia-noche" role="radiogroup" aria-label="Día o noche">
+        <button class="${t === 'claro' ? 'activo' : ''}" role="radio" aria-checked="${t === 'claro'}" data-tema-op="claro" title="Fondo claro, para el día y lugares con mucha luz">${PC.icono('sol')}<span>Día</span></button>
+        <button class="${t === 'oscuro' ? 'activo' : ''}" role="radio" aria-checked="${t === 'oscuro'}" data-tema-op="oscuro" title="Fondo oscuro, para la noche">${PC.icono('luna')}<span>Noche</span></button>
+      </div>
     </div>
-    <p class="nota-suave" style="margin-top:12px">Vale para caja, meseros y cocina de las ${PC.SUCURSALES.length} sucursales.</p>`;
-  PC.$$('[data-tema-op]', caja).forEach(b => b.onclick = () => { PC.ponerTema(b.dataset.temaOp); PC.aviso(b.dataset.temaOp === 'oscuro' ? 'Pantalla oscura para todos' : 'Pantalla clara para todos'); });
+    <p class="nota-suave" style="margin-top:12px">Vale para caja, meseros y cocina de las ${PC.SUCURSALES.length} sucursales. El logo no cambia.</p>`;
+  PC.$$('[data-color-op]', caja).forEach(b => b.onclick = () => { PC.ponerColor(b.dataset.colorOp); PC.aviso('Color ' + PC.COLORES.find(c => c[0] === b.dataset.colorOp)[1] + ' para todos'); });
+  PC.$$('[data-tema-op]', caja).forEach(b => b.onclick = () => { PC.ponerTema(b.dataset.temaOp); PC.aviso(b.dataset.temaOp === 'oscuro' ? 'Pantalla de noche para todos' : 'Pantalla de día para todos'); });
 };
 
 PC.subFijos = caja => {
@@ -292,10 +300,13 @@ PC.subFijos = caja => {
     <div class="fijos-resumen tarjeta"><div><small>Al mes, las ${PC.SUCURSALES.length}</small><strong>${PC.q(total)}</strong></div><div><small>Por día</small><strong>${PC.q(total / 30)}</strong></div><p class="nota-suave">La ganancia real los reparte entre los días del mes.</p></div>
     <div class="fijos-grid">${porSuc.map(({ sc, lista }) => `
       <div class="tarjeta">
-        <div class="tarjeta-cab"><h3>${PC.esc(sc.corto)}</h3><span class="tenue">${PC.q(lista.reduce((a, f) => a + f.monto, 0))} al mes</span></div>
-        <div class="tarjeta-cuerpo"><table class="tabla">
-          <tbody>${lista.length ? lista.map(f => `<tr><td><b>${PC.esc(f.nombre)}</b><br><small class="tenue">Se paga el ${f.dia}</small></td><td class="der num">${PC.q(f.monto)}</td><td class="acc"><button class="btn-icono" data-fijo="${f.id}" title="Cambiar ${PC.esc(f.nombre)}" aria-label="Cambiar ${PC.esc(f.nombre)}">${PC.icono('lapiz')}</button></td></tr>`).join('') : `<tr><td class="tenue">Sin gastos fijos</td></tr>`}</tbody>
-        </table></div>
+        <div class="tarjeta-cab fj-cab"><h3>${PC.esc(sc.corto)}</h3><span class="fj-total"><b>${PC.q(lista.reduce((a, f) => a + f.monto, 0))}</b><small>al mes</small></span></div>
+        <div class="tarjeta-cuerpo">${lista.length ? `<ul class="fj-lista">${lista.slice().sort((x, y) => x.dia - y.dia || y.monto - x.monto).map(f => `<li class="fj-fila">
+            <span class="fj-dia"><small>Día</small><b>${f.dia}</b></span>
+            <span class="fj-txt"><b>${PC.esc(f.nombre)}</b><small>${f.cat && f.cat !== f.nombre ? PC.esc(f.cat) + ' · ' : ''}${PC.q(f.monto / 30)} al día</small></span>
+            <b class="fj-monto">${PC.q(f.monto)}</b>
+            <button class="btn-icono" data-fijo="${f.id}" title="Cambiar ${PC.esc(f.nombre)}" aria-label="Cambiar ${PC.esc(f.nombre)}">${PC.icono('lapiz')}</button>
+          </li>`).join('')}</ul>` : `<p class="tenue">Sin gastos fijos</p>`}</div>
         <div class="tarjeta-pie"><button class="btn btn-sec btn-chico" data-fijo-nuevo="${sc.id}" title="Agregar un gasto fijo a ${PC.esc(sc.corto)}">${PC.icono('mas')}<span>Agregar</span></button></div>
       </div>`).join('')}</div>`;
   const editarFijo = (f, suc) => {
@@ -332,18 +343,14 @@ PC.subFijos = caja => {
 
 PC.subSucs = caja => {
   caja.innerHTML = `
-    <div class="tarjeta">
-      <div class="tarjeta-cuerpo"><table class="tabla responsiva filas-movil tabla-ajustes">
-        <thead><tr><th>Sucursal</th><th>Dirección</th><th class="der">Mesas</th><th class="der">Fondo de caja</th><th class="acc"></th></tr></thead>
-        <tbody>${PC.SUCURSALES.map(sc => `<tr>
-          <td><b>${PC.esc(sc.corto)}</b></td>
-          <td data-l="Dirección">${PC.esc(sc.dir)}</td>
-          <td class="der" data-l="Mesas">${sc.mesas}</td>
-          <td class="der" data-l="Fondo de caja">${PC.q(sc.fondo)}</td>
-          <td class="acc"><button class="btn-icono" data-suc-ed="${sc.id}" title="Cambiar los datos de ${PC.esc(sc.corto)}" aria-label="Cambiar los datos de ${PC.esc(sc.corto)}">${PC.icono('lapiz')}</button></td>
-        </tr>`).join('')}</tbody>
-      </table></div>
-    </div>
+    <div class="sc-grid">${PC.SUCURSALES.map(sc => `<article class="sc-tarjeta">
+      <header class="sc-cab"><span class="sc-ico">${PC.icono('sucursal')}</span><h3>${PC.esc(sc.corto)}</h3><button class="btn-icono" data-suc-ed="${sc.id}" title="Cambiar los datos de ${PC.esc(sc.corto)}" aria-label="Cambiar los datos de ${PC.esc(sc.corto)}">${PC.icono('lapiz')}</button></header>
+      <div class="sc-cuerpo">
+        <p class="sc-dir">${PC.icono('mapa')}<span>${PC.esc(sc.dir)}</span></p>
+        <div class="sc-mesas"><small>${sc.mesas} ${sc.mesas === 1 ? 'mesa' : 'mesas'}</small><div class="sc-mesitas">${Array.from({ length: sc.mesas }, (_, k) => `<span>${k + 1}</span>`).join('')}</div></div>
+        <p class="sc-fondo">${PC.icono('dinero')}<span>Fondo de caja</span><b>${PC.q(sc.fondo)}</b></p>
+      </div>
+    </article>`).join('')}</div>
     <p class="nota-suave" style="margin-top:12px">El fondo de caja es el efectivo con que abre cada día. Se usa en el cierre.</p>`;
   PC.$$('[data-suc-ed]', caja).forEach(b => b.onclick = () => {
     const sc = PC.suc(b.dataset.sucEd);
@@ -495,29 +502,35 @@ PC.subResumenSuc = (caja, per) => {
 
 PC.subPrecios = caja => {
   const cats = PC.CATEGORIAS;
+  const pct = (g, pr) => pr ? Math.round(g / pr * 100) : 0;
   caja.innerHTML = `
     <div class="tarjeta">
       <div class="tarjeta-cab"><h3>Igual en las ${PC.SUCURSALES.length} sucursales</h3><div class="acciones"><label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-pr" placeholder="Buscar" aria-label="Buscar producto"></label></div></div>
-      <div class="tarjeta-cuerpo"><table class="tabla responsiva filas-movil tabla-ajustes">
-        <thead><tr><th>Producto</th><th class="der">Precio</th><th class="der">Le deja</th><th class="acc"></th></tr></thead>
-        <tbody>${cats.map(c => {
-          const ps = PC.db.productos.filter(p => p.cat === c.id);
-          return ps.length ? `<tr class="grupo"><td colspan="4" class="grupo-tit">${c.nombre}</td></tr>` + ps.map(p => {
-            const costo = p.receta ? PC.costoReceta(p.receta) : 0;
-            return `<tr data-buscar="${PC.esc(p.nombre.toLowerCase())}">
-              <td><b>${PC.esc(p.nombre)}</b>${p.libre ? ' <small class="tenue">la libra</small>' : ''}</td>
-              <td class="der" data-l="Precio"><b>${PC.q(p.precio)}</b></td>
-              <td class="der" data-l="Le deja">${p.receta && !p.libre ? PC.q(p.precio - costo) : '—'}</td>
-              <td class="acc"><button class="btn-icono" data-precio="${p.id}" title="Cambiar precio" aria-label="Cambiar precio">${PC.icono('lapiz')}</button></td>
-            </tr>`;
-          }).join('') : '';
-        }).join('')}</tbody>
-      </table></div>
-    </div>`;
+      <div class="tarjeta-cuerpo">${cats.map(c => {
+        const ps = PC.db.productos.filter(p => p.cat === c.id);
+        return ps.length ? `<section class="lp-grupo">
+          <div class="lp-cab"><h4>${c.nombre}</h4><span>Precio</span><span>Costo</span><span>Gana</span><i></i></div>
+          <ul class="lp-lista">${ps.map(p => {
+            const tiene = p.receta && !p.libre;
+            const costo = tiene ? PC.costoReceta(p.receta) : 0;
+            const g = p.precio - costo;
+            const m = pct(g, p.precio);
+            return `<li class="lp-fila" data-buscar="${PC.esc(p.nombre.toLowerCase())}">
+              <b class="lp-nom">${PC.esc(p.nombre)}${p.libre ? ' <small class="tenue">la libra</small>' : ''}</b>
+              <span class="lp-c lp-precio"><small>Precio</small>${PC.q(p.precio)}</span>
+              <span class="lp-c"><small>Costo</small>${tiene ? PC.q(costo) : '—'}</span>
+              <span class="lp-c lp-gana"><small>Gana</small>${tiene ? `${PC.q(g)} <em class="lp-pct ${m >= 40 ? 'bien' : m >= 25 ? 'medio' : 'poco'}">${m} %</em>` : '—'}</span>
+              <button class="btn-icono" data-precio="${p.id}" title="Cambiar precio de ${PC.esc(p.nombre)}" aria-label="Cambiar precio">${PC.icono('lapiz')}</button>
+            </li>`;
+          }).join('')}</ul>
+        </section>` : '';
+      }).join('')}</div>
+    </div>
+    <p class="nota-suave" style="margin-top:12px">Costo: lo que lleva el plato con el precio de hoy de los insumos. Gana: lo que queda de cada uno.</p>`;
   PC.$('#buscar-pr').oninput = e => {
     const q = e.target.value.trim().toLowerCase();
-    PC.$$('tr[data-buscar]', caja).forEach(tr => tr.classList.toggle('oculto', !!q && !tr.dataset.buscar.includes(q)));
-    PC.$$('tr.grupo', caja).forEach(tr => tr.classList.toggle('oculto', !!q));
+    PC.$$('[data-buscar]', caja).forEach(li => li.classList.toggle('oculto', !!q && !li.dataset.buscar.includes(q)));
+    PC.$$('.lp-grupo', caja).forEach(g => g.classList.toggle('oculto', !PC.$('[data-buscar]:not(.oculto)', g)));
   };
   PC.$$('[data-precio]', caja).forEach(b => b.onclick = () => {
     const p = PC.producto(b.dataset.precio);

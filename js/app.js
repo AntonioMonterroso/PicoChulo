@@ -71,7 +71,15 @@ PC.tema = () => {
   if (PC.temaFijo) return PC.temaFijo;
   return (PC.db && PC.db.ajustes && PC.db.ajustes.tema) || 'claro';
 };
-PC.aplicarTema = () => document.documentElement.setAttribute('data-tema', PC.tema());
+PC.COLORES = [['naranja', 'Naranja Pico Chulo', '#F28C28'], ['rojo', 'Rojo chile', '#E5553F'], ['verde', 'Verde cilantro', '#4FAE6C'], ['azul', 'Azul talavera', '#4A8FD9'], ['morado', 'Morado jamaica', '#C25B9E']];
+PC.color = () => (PC.db && PC.db.ajustes && PC.db.ajustes.color) || 'naranja';
+PC.aplicarTema = () => { document.documentElement.setAttribute('data-tema', PC.tema()); document.documentElement.setAttribute('data-color', PC.color()); };
+PC.ponerColor = nuevo => {
+  if (PC.color() === nuevo) return;
+  PC.db.ajustes.color = nuevo; PC.guardar();
+  const cambiar = () => { PC.aplicarTema(); PC.pintarVista(); };
+  if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(cambiar); else cambiar();
+};
 PC.ponerTema = nuevo => {
   if (PC.tema() === nuevo) return;
   PC.db.ajustes.tema = nuevo; PC.guardar();
