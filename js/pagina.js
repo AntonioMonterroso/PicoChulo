@@ -45,7 +45,7 @@
             <h1>Carnitas estilo Michoacán. <em>El mejor sabor.</em></h1>
             <p>Tacos, carnitas por libra y platos de la casa. Arme su pedido aquí, lo manda por WhatsApp y pasa a recoger. O se lo llevamos.</p>
             <div class="pg-hero-btn">
-              <a class="btn btn-pri btn-grande" href="#menu">${PC.icono('bolsa')}<span>Armar mi pedido</span></a>
+              <button class="btn btn-pri btn-grande" data-abrir-cat="${PC.CATEGORIAS[0].id}" title="Abrir el menú para armar su pedido">${PC.icono('bolsa')}<span>Armar mi pedido</span></button>
               <a class="btn btn-sec btn-grande" href="#sucursales">${PC.icono('mapa')}<span>Dónde estamos</span></a>
             </div>
           </div>
@@ -54,12 +54,13 @@
         <figure class="pg-foto"><img src="img/local.jpg" alt="Local de Carnitas El Pico Chulo, pintado de amarillo y naranja con rótulos rojos" width="1400" height="513" loading="lazy"></figure>
 
         <section class="pg-sec" id="menu" aria-labelledby="t-menu">
-          <div class="pg-sec-cab"><h2 id="t-menu">Menú</h2><p>Toque «Agregar» y al final mande su pedido.</p></div>
-          <nav class="pg-cats" aria-label="Partes del menú">${PC.CATEGORIAS.map(c => `<a class="chip" href="#c-${c.id}">${PC.icono(c.icono)}<span>${c.nombre}</span></a>`).join('')}</nav>
-          <div class="pg-menu">${PC.CATEGORIAS.map(c => `<div class="pg-cat tarjeta" id="c-${c.id}">
-            <h3>${PC.icono(c.icono)}<span>${c.nombre}</span></h3>
-            <ul>${productos.filter(p => p.cat === c.id).map(filaProducto).join('')}</ul>
-          </div>`).join('')}</div>
+          <div class="pg-sec-cab"><h2 id="t-menu">Menú</h2><p>Elija una parte del menú, agregue lo que quiera y al final mande su pedido.</p></div>
+          <div class="pg-mcats">${PC.CATEGORIAS.map((c, k) => { const ps = productos.filter(p => p.cat === c.id && !p.libre); const desde = Math.min(...ps.map(p => p.precio)); return `<button class="pg-mcat" data-abrir-cat="${c.id}" style="--i:${k}" title="Ver ${c.nombre.toLowerCase()}">
+            <span class="pg-mcat-ic">${PC.icono(c.icono)}</span>
+            <span class="pg-mcat-txt"><b>${c.nombre}</b><small>${ps.length} ${ps.length === 1 ? 'opción' : 'opciones'}</small><small>desde <em>${PC.q(desde)}</em></small></span>
+            <span class="pg-mcat-n" data-ncat="${c.id}"></span>
+            <span class="pg-mcat-ir">${PC.icono('flecha')}</span>
+          </button>`; }).join('')}</div>
         </section>
 
         <section class="pg-sec" id="sucursales" aria-labelledby="t-suc">
@@ -103,6 +104,100 @@
     if (!st.items[id]) delete st.items[id];
     guardar(); repintarFila(id); barra();
     if (pedidoAbierto) pedidoAbierto();
+    contarCats();
+  };
+
+  const contarCats = () => document.querySelectorAll('[data-ncat]').forEach(el => {
+    const n = productos.filter(p => p.cat === el.dataset.ncat).reduce((a, p) => a + (st.items[p.id] || 0), 0);
+    el.textContent = n || '';
+    el.classList.toggle('ver', n > 0);
+  });
+
+  let hoja = null;
+  const reducirMov = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const catHtml = (c, dir) => `<div class="pg-hoja-cat ${dir ? 'va-' + dir : ''}" role="tabpanel" aria-label="${c.nombre}">
+      <ul>${productos.filter(p => p.cat === c.id).map((p, k) => filaProducto(p).replace('<li class="pg-prod', `<li style="--i:${k}" class="pg-prod`)).join('')}</ul>
+    </div>`;
+  const abrirMenu = (catId, origen) => {
+    if (hoja) { irCat(catId); return; }
+    const fondo = document.createElement('div');
+    fondo.className = 'pg-hoja-fondo';
+    const h = document.createElement('section');
+    h.className = 'pg-hoja';
+    h.setAttribute('role', 'dialog');
+    h.setAttribute('aria-modal', 'true');
+    h.setAttribute('aria-labelledby', 'pg-hoja-t');
+    h.innerHTML = `<div class="pg-hoja-agarre"><div class="pg-hoja-asa" aria-hidden="true"><i></i></div>
+        <header class="pg-hoja-cab"><h2 id="pg-hoja-t">Menú</h2><button class="btn-icono" id="pg-hoja-x" title="Cerrar el menú" aria-label="Cerrar el menú">${PC.icono('x')}</button></header></div>
+      <nav class="pg-hoja-tabs" role="tablist" aria-label="Partes del menú">${PC.CATEGORIAS.map(c => `<button class="chip" role="tab" data-tab="${c.id}" title="Ver ${c.nombre.toLowerCase()}">${PC.icono(c.icono)}<span>${c.nombre}</span></button>`).join('')}</nav>
+      <div class="pg-hoja-cuerpo"></div>`;
+    document.body.append(fondo, h);
+    document.body.classList.add('pg-hoja-abierta');
+    hoja = { h, fondo, origen, cat: null };
+    requestAnimationFrame(() => requestAnimationFrame(() => { fondo.classList.add('ver'); h.classList.add('ver'); }));
+    fondo.onclick = cerrarMenu;
+    h.querySelector('#pg-hoja-x').onclick = cerrarMenu;
+    h.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => irCat(b.dataset.tab));
+    h.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); cerrarMenu(); }
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.matches('[data-tab]')) {
+        const ids = PC.CATEGORIAS.map(c => c.id);
+        const k = (ids.indexOf(hoja.cat) + (e.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length;
+        irCat(ids[k]); h.querySelector(`[data-tab="${ids[k]}"]`).focus();
+      }
+    });
+    arrastrar(h);
+    irCat(catId);
+    setTimeout(() => { const t = h.querySelector('[data-tab].activo'); if (t) t.focus({ preventScroll: true }); }, 60);
+  };
+  const irCat = catId => {
+    if (!hoja) return;
+    const ids = PC.CATEGORIAS.map(c => c.id);
+    const antes = hoja.cat ? ids.indexOf(hoja.cat) : -1;
+    const ahora = ids.indexOf(catId);
+    if (antes === ahora) return;
+    hoja.cat = catId;
+    const dir = antes < 0 ? '' : ahora > antes ? 'der' : 'izq';
+    hoja.h.querySelectorAll('[data-tab]').forEach(b => { const on = b.dataset.tab === catId; b.classList.toggle('activo', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reducirMov() ? 'auto' : 'smooth' }); });
+    const cuerpo = hoja.h.querySelector('.pg-hoja-cuerpo');
+    cuerpo.innerHTML = catHtml(PC.CATEGORIAS[ahora], dir);
+    cuerpo.scrollTop = 0;
+    conectarCtl(cuerpo);
+  };
+  const cerrarMenu = () => {
+    if (!hoja) return;
+    const { h, fondo, origen } = hoja;
+    hoja = null;
+    h.classList.remove('ver'); h.classList.add('sale'); h.style.transform = '';
+    fondo.classList.remove('ver');
+    document.body.classList.remove('pg-hoja-abierta');
+    setTimeout(() => { h.remove(); fondo.remove(); }, reducirMov() ? 160 : 300);
+    if (origen && document.body.contains(origen)) origen.focus({ preventScroll: true });
+  };
+  const arrastrar = h => {
+    const zona = h.querySelector('.pg-hoja-agarre');
+    let y0 = 0, t0 = 0, dy = 0, activo = false;
+    zona.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      activo = true; y0 = e.clientY; t0 = performance.now(); dy = 0;
+      zona.setPointerCapture(e.pointerId);
+      h.classList.add('arrastrando');
+    });
+    zona.addEventListener('pointermove', e => {
+      if (!activo) return;
+      dy = Math.max(0, e.clientY - y0);
+      h.style.transform = `translateY(${dy}px)`;
+    });
+    const soltar = () => {
+      if (!activo) return;
+      activo = false;
+      h.classList.remove('arrastrando');
+      const vel = dy / Math.max(1, performance.now() - t0);
+      if (dy > 120 || vel > 0.6) cerrarMenu();
+      else h.style.transform = '';
+    };
+    zona.addEventListener('pointerup', soltar);
+    zona.addEventListener('pointercancel', soltar);
   };
 
   const conectarCtl = cont => {
@@ -133,7 +228,7 @@
     b.innerHTML = n ? `<button class="pg-barra-btn" id="pg-ver" title="Ver y mandar mi pedido">
       <span class="pg-barra-n">${n}</span><span class="pg-barra-t">Ver mi pedido</span><b>${PC.q(total())}</b>${PC.icono('flecha')}
     </button>` : '';
-    if (n) document.getElementById('pg-ver').onclick = abrirPedido;
+    if (n) document.getElementById('pg-ver').onclick = () => { cerrarMenu(); abrirPedido(); };
   };
 
   let pedidoAbierto = null;
@@ -210,11 +305,12 @@
       b.innerHTML = PC.icono(n === 'oscuro' ? 'sol' : 'luna');
       b.title = 'Cambiar a modo ' + (n === 'oscuro' ? 'claro' : 'oscuro');
     };
-    conectarCtl(document.getElementById('menu'));
+    document.querySelectorAll('[data-abrir-cat]').forEach(b => b.onclick = () => abrirMenu(b.dataset.abrirCat, b));
+    contarCats();
     document.querySelectorAll('[data-pedir]').forEach(b => b.onclick = () => {
       st.suc = b.dataset.pedir; guardar();
       if (cuantos()) abrirPedido();
-      else { document.getElementById('menu').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); PC.aviso('Elija lo que quiere de ' + PC.suc(st.suc).corto); }
+      else { abrirMenu(PC.CATEGORIAS[0].id, b); PC.aviso('Elija lo que quiere de ' + PC.suc(st.suc).corto); }
     });
     pintarEv(false);
   };
@@ -233,7 +329,38 @@
   const porDe = pid => { const por = { ...paquetes.find(x => x.id === pid).por }; if (ev.lugar === 'llevamos') por.viaje = 1; return por; };
   const lineasEv = pid => { const por = porDe(pid); return evItems.filter(it => por[it.id] > 0).map(it => ({ id: it.id, nombre: it.nombre, unidad: it.unidad, cant: cantEv(it, por[it.id]), precio: it.precio })); };
   const totalEv = pid => r2(lineasEv(pid).reduce((a, l) => a + l.cant * l.precio, 0));
-  const fechaTxt = () => ev.fecha ? PC.fechaLarga(ev.fecha) + (ev.hora ? ', ' + ev.hora : '') : '';
+  const hora12 = h => { const [H, M] = h.split(':').map(Number); return (H % 12 || 12) + ':' + String(M).padStart(2, '0'); };
+  const horaTxt = h => hora12(h) + (Number(h.split(':')[0]) < 12 ? ' a. m.' : ' p. m.');
+  const fechaTxt = () => ev.fecha ? PC.fechaLarga(ev.fecha) + (ev.hora ? ', ' + horaTxt(ev.hora) : '') : '';
+  const fechaD = f => new Date(f + 'T12:00:00');
+  const sumar = (f, n) => { const d = fechaD(f); d.setDate(d.getDate() + n); return PC.fechaDe(d); };
+  const proximo = dia => { let f = manana(); while (fechaD(f).getDay() !== dia) f = sumar(f, 1); return f; };
+  const cal = { mes: '' };
+  const tope = () => sumar(PC.hoy(), 365).slice(0, 7);
+  const HORAS = [['Mañana', 8, 11.5], ['Mediodía', 12, 14.5], ['Tarde y noche', 15, 21]];
+  const calHtml = dir => {
+    const [y, m] = cal.mes.split('-').map(Number);
+    const primero = new Date(y, m - 1, 1, 12);
+    const vacios = (primero.getDay() + 6) % 7;
+    const dias = new Date(y, m, 0).getDate();
+    const min = manana();
+    const celdas = [];
+    for (let k = 0; k < vacios; k++) celdas.push('<span></span>');
+    for (let d = 1; d <= dias; d++) {
+      const f = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      const no = f < min || f.slice(0, 7) > tope();
+      celdas.push(`<button class="pg-dia ${f === ev.fecha ? 'activo' : ''} ${f === PC.hoy() ? 'hoy' : ''}" data-dia="${f}" ${no ? 'disabled' : ''} aria-pressed="${f === ev.fecha}" aria-label="${PC.fechaLarga(f)}" tabindex="${f === (ev.fecha && ev.fecha.slice(0, 7) === cal.mes ? ev.fecha : '') ? 0 : -1}">${d}</button>`);
+    }
+    return `<div class="pg-cal-cab">
+        <button class="pg-cal-fl" data-mes="-1" ${cal.mes <= PC.hoy().slice(0, 7) ? 'disabled' : ''} title="Mes anterior" aria-label="Mes anterior">${PC.icono('atras')}</button>
+        <b aria-live="polite">${PC.MESES[m - 1].replace(/^./, x => x.toUpperCase())} ${y}</b>
+        <button class="pg-cal-fl" data-mes="1" ${cal.mes >= tope() ? 'disabled' : ''} title="Mes siguiente" aria-label="Mes siguiente">${PC.icono('flecha')}</button>
+      </div>
+      <div class="pg-cal-sem" aria-hidden="true">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}</div>
+      <div class="pg-cal-dias ${dir ? 'va-' + dir : ''}" role="group" aria-label="Días de ${PC.MESES[m - 1]}">${celdas.join('')}</div>`;
+  };
+  const rapidas = () => [['Este sábado', proximo(6)], ['Este domingo', proximo(0)], ['En 15 días', sumar(PC.hoy(), 15)], ['En un mes', sumar(PC.hoy(), 30)]];
+  const elegidaTxt = () => ev.fecha ? `<span class="pg-elegida-v" key="${ev.fecha}">${PC.icono('calendario')}<span>${PC.fechaLarga(ev.fecha).replace(/^./, x => x.toUpperCase())}${ev.hora ? ' · ' + horaTxt(ev.hora) : ''}</span></span>` : '<span class="pg-elegida-v vacia">Toque un día en el calendario</span>';
   const manana = () => { const d = new Date(PC.hoy() + 'T12:00:00'); d.setDate(d.getDate() + 1); return PC.fechaDe(d); };
   const reducir = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -272,10 +399,16 @@
           <div class="chips">${[20, 30, 50, 100].map(n => `<button class="chip ${ev.personas === n ? 'activo' : ''}" data-pn="${n}" title="${n} personas">${n}</button>`).join('')}</div>
         </div>
       </div>
-      <div class="pg-ev-fila">
-        <label class="campo"><span>Fecha</span><input class="entrada" id="ev-fecha" type="date" min="${manana()}" value="${ev.fecha}"></label>
-        <label class="campo"><span>Hora</span><input class="entrada" id="ev-hora" type="time" step="900" value="${ev.hora}"></label>
+      <div class="pg-cuando">
+        <div class="campo"><span>Fecha</span>
+          <div class="chips pg-rapidas">${rapidas().map(([t, f]) => `<button class="chip ${ev.fecha === f ? 'activo' : ''}" data-rapida="${f}" title="${PC.fechaLarga(f)}">${t}</button>`).join('')}</div>
+          <div class="pg-cal" id="ev-cal">${calHtml('')}</div>
+        </div>
+        <div class="campo"><span>Hora</span>
+          <div class="pg-horas">${HORAS.map(([t, a, b]) => { const hs = []; for (let x = a; x <= b; x += 0.5) hs.push(String(Math.floor(x)).padStart(2, '0') + ':' + (x % 1 ? '30' : '00')); return `<div class="pg-hgrupo"><small>${t}</small><div class="pg-hchips">${hs.map(h => `<button class="pg-hora ${ev.hora === h ? 'activo' : ''}" data-hora="${h}" aria-pressed="${ev.hora === h}" title="${horaTxt(h)}">${hora12(h)}</button>`).join('')}</div></div>`; }).join('')}</div>
+        </div>
       </div>
+      <p class="pg-elegida" id="ev-elegida" aria-live="polite">${elegidaTxt()}</p>
       ${pie(true, 'Siguiente')}`;
     else if (ev.paso === 3) h = `<h3>Elija el paquete</h3>
       <div class="pg-paqs" role="radiogroup" aria-label="Paquete">${paquetes.map(p => { const t = totalEv(p.id); return `<button class="pg-paq ${ev.paquete === p.id ? 'activo' : ''}" role="radio" aria-checked="${ev.paquete === p.id}" data-paq="${p.id}" title="Elegir el paquete ${PC.esc(p.nombre)}">
@@ -310,13 +443,14 @@
     }
   };
 
-  const irEv = (n, atras) => { ev.paso = n; pintarEv(true, atras); };
+  const irEv = (n, atras) => { ev.paso = n; if (n === 2 && !cal.mes) cal.mes = (ev.fecha || manana()).slice(0, 7); pintarEv(true, atras); };
 
   const validar = () => {
     if (ev.paso === 2) {
+      const calF = () => { const d = document.querySelector('#ev-cal .pg-dia:not([disabled])'); if (d) d.focus(); };
       if (!(ev.personas >= 10)) { PC.aviso('Para eventos, desde 10 personas', 'error'); document.getElementById('ev-pers').focus(); return false; }
-      if (!ev.fecha) { PC.aviso('Elija la fecha', 'error'); document.getElementById('ev-fecha').focus(); return false; }
-      if (ev.fecha <= PC.hoy()) { PC.aviso('Elija una fecha desde mañana', 'error'); document.getElementById('ev-fecha').focus(); return false; }
+      if (!ev.fecha) { PC.aviso('Elija la fecha en el calendario', 'error'); calF(); return false; }
+      if (ev.fecha <= PC.hoy()) { PC.aviso('Elija una fecha desde mañana', 'error'); calF(); return false; }
     }
     if (ev.paso === 4) {
       if (ev.lugar === 'llevamos' && !ev.dir.trim()) { PC.aviso('Escriba la dirección', 'error'); document.getElementById('ev-dir').focus(); return false; }
@@ -373,8 +507,48 @@
     c.querySelectorAll('[data-pn]').forEach(b => b.onclick = () => fijarPers(Number(b.dataset.pn)));
     const pe = $('#ev-pers');
     if (pe) { pe.onfocus = () => pe.select(); pe.oninput = () => fijarPers(parseInt(pe.value, 10) || 0); pe.onchange = () => { pe.value = ev.personas; }; }
-    const fe = $('#ev-fecha'); if (fe) fe.oninput = () => { ev.fecha = fe.value; pintarRes(); };
-    const ho = $('#ev-hora'); if (ho) ho.oninput = () => { ev.hora = ho.value; pintarRes(); };
+    const calEl = $('#ev-cal');
+    if (calEl) {
+      const elegida = () => { const e = $('#ev-elegida'); if (e) e.innerHTML = elegidaTxt(); };
+      const pintarCal = dir => { calEl.innerHTML = calHtml(dir); conectarCal(); };
+      const marcar = f => {
+        ev.fecha = f;
+        if (f.slice(0, 7) !== cal.mes) { const dir = f.slice(0, 7) > cal.mes ? 'der' : 'izq'; cal.mes = f.slice(0, 7); pintarCal(dir); }
+        calEl.querySelectorAll('.pg-dia').forEach(b => { const on = b.dataset.dia === f; b.classList.toggle('activo', on); b.classList.toggle('pop', on); b.setAttribute('aria-pressed', on); b.tabIndex = on ? 0 : -1; });
+        c.querySelectorAll('[data-rapida]').forEach(b => b.classList.toggle('activo', b.dataset.rapida === f));
+        elegida(); pintarRes();
+      };
+      const conectarCal = () => {
+        calEl.querySelectorAll('[data-mes]').forEach(b => b.onclick = () => {
+          const [y, m] = cal.mes.split('-').map(Number);
+          const d = new Date(y, m - 1 + Number(b.dataset.mes), 1, 12);
+          cal.mes = PC.fechaDe(d).slice(0, 7);
+          pintarCal(Number(b.dataset.mes) > 0 ? 'der' : 'izq');
+        });
+        const dias = [...calEl.querySelectorAll('.pg-dia')];
+        if (!dias.some(b => b.tabIndex === 0)) { const p = dias.find(b => !b.disabled); if (p) p.tabIndex = 0; }
+        dias.forEach(b => {
+          b.onclick = () => marcar(b.dataset.dia);
+          b.onkeydown = e => {
+            const paso = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key];
+            if (!paso) return;
+            e.preventDefault();
+            const f = sumar(b.dataset.dia, paso);
+            if (f < manana() || f.slice(0, 7) > tope()) return;
+            if (f.slice(0, 7) !== cal.mes) { cal.mes = f.slice(0, 7); pintarCal(paso > 0 ? 'der' : 'izq'); }
+            const n = calEl.querySelector(`[data-dia="${f}"]`);
+            if (n) { calEl.querySelectorAll('.pg-dia').forEach(x => x.tabIndex = -1); n.tabIndex = 0; n.focus(); }
+          };
+        });
+      };
+      conectarCal();
+      c.querySelectorAll('[data-rapida]').forEach(b => b.onclick = () => marcar(b.dataset.rapida));
+      c.querySelectorAll('[data-hora]').forEach(b => b.onclick = () => {
+        ev.hora = b.dataset.hora;
+        c.querySelectorAll('[data-hora]').forEach(x => { const on = x === b; x.classList.toggle('activo', on); x.classList.toggle('pop', on); x.setAttribute('aria-pressed', on); });
+        elegida(); pintarRes();
+      });
+    }
     c.querySelectorAll('[data-paq]').forEach(b => b.onclick = () => { ev.paquete = b.dataset.paq; c.querySelectorAll('[data-paq]').forEach(x => { const on = x === b; x.classList.toggle('activo', on); x.setAttribute('aria-checked', on); }); pintarRes(); });
     c.querySelectorAll('[data-lugar]').forEach(b => b.onclick = () => { ev.lugar = b.dataset.lugar; pintarEv(false); });
     c.querySelectorAll('[data-esuc]').forEach(b => b.onclick = () => { ev.suc = b.dataset.esuc; c.querySelectorAll('[data-esuc]').forEach(x => x.classList.toggle('activo', x === b)); });
