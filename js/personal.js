@@ -182,20 +182,31 @@ PC.subHoy = (caja, suc) => {
   const porPagar = diarios.filter(x => !PC.pagoDe(x.p.id, hoy)).reduce((a, x) => a + PC.calcularPago(x.p, PC.periodo('diario', hoy)).neto, 0);
   const ahora = PC.minutos(PC.ahora());
 
-  const tarjeta = ({ p, e, a }) => {
+  const fila1 = ({ p, e, a }) => {
     const t = a ? PC.tardanza(p, a) : 0;
     const ex = a ? (a.sale ? PC.minExtra(a) : Math.max(0, ahora - PC.minutos(a.entra) - PC.LEY.almuerzo - PC.LEY.jornada * 60)) : 0;
     const pagado = p.pago === 'diario' ? PC.pagoDe(p.id, hoy) : null;
-    return `<div class="tarjeta persona ${e.clase}">
-      <div class="persona-cab">${PC.avatar(p)}<div><h3>${PC.esc(p.nombre)}</h3><p>${PC.esc(p.puesto)} · ${p.entra} a ${p.sale}</p></div><span class="barra-espacio"></span><button class="btn-icono" data-corregir="${p.id}" title="Corregir la hora de ${PC.esc(p.nombre)} (dueño)" aria-label="Corregir la hora de ${PC.esc(p.nombre)}">${PC.icono('lapiz')}</button></div>
-      <div class="persona-et">${e.et}${t > 5 ? `<span class="etiqueta et-amarillo">Tarde ${PC.duracion(t)}</span>` : ''}${ex >= 30 ? `<span class="etiqueta et-naranja">${PC.duracion(ex)} extra</span>` : ''}${p.suc !== suc ? `<span class="etiqueta et-gris">Cubre, es de ${PC.esc(PC.suc(p.suc).corto)}</span>` : ''}</div>
-      <div class="marcas"><div><small>Entró</small><b>${a ? a.entra : '—'}</b></div><div><small>Salió</small><b>${a && a.sale ? a.sale : '—'}</b></div><div><small>Trabajó</small><b>${a ? PC.duracion(a.sale ? PC.minTrabajados(a) : Math.max(0, ahora - PC.minutos(a.entra))) : '—'}</b></div></div>
-      <div class="persona-botones">
-        ${!a ? `<button class="btn btn-sec" data-marca="${p.id}" title="${PC.esc(p.nombre)} marca su entrada con su PIN">${PC.icono('entrar')}<span>Marcar entrada</span></button>` : !a.sale ? `<button class="btn btn-sec" data-marca="${p.id}" title="${PC.esc(p.nombre)} marca su salida con su PIN">${PC.icono('salir')}<span>Marcar salida</span></button>` : ''}
-        ${p.pago === 'diario' && a && p.suc === suc ? (pagado ? `<button class="btn btn-sec" data-verpago="${pagado.id}" title="Ver el recibo del día">${PC.icono('ojo')}<span>Día pagado</span></button>` : `<button class="btn btn-cafe" data-dia="${p.id}" title="Pagarle el día a ${PC.esc(p.nombre)}">${PC.icono('dinero')}<span>Pagar el día</span></button>`) : ''}
-      </div>
-    </div>`;
+    const aviso = ex >= 30 ? `<span class="etiqueta et-naranja">${PC.icono('reloj')}${PC.duracion(ex)} extra</span>` : t > 5 ? `<span class="etiqueta et-amarillo">${PC.icono('alerta')}Tarde ${PC.duracion(t)}</span>` : '';
+    const horas = a
+      ? `<b>${a.entra} → ${a.sale || 'ahora'}</b><small>${PC.duracion(a.sale ? PC.minTrabajados(a) : Math.max(0, ahora - PC.minutos(a.entra)))} trabajadas</small>`
+      : e.clase === 'descansa' ? '<b>Descansa</b><small>Hoy no le toca</small>' : `<b>Entra ${p.entra}</b><small>${e.clase === 'falta' ? 'Tarde ' + PC.duracion(ahora - PC.minutos(p.entra)) : 'Todavía no'}</small>`;
+    const boton = !a && e.clase !== 'descansa' ? `<button class="btn btn-sec btn-chico" data-marca="${p.id}" title="${PC.esc(p.nombre)} marca su entrada con su PIN">${PC.icono('entrar')}<span>Marcar entrada</span></button>`
+      : a && !a.sale ? `<button class="btn btn-sec btn-chico" data-marca="${p.id}" title="${PC.esc(p.nombre)} marca su salida con su PIN">${PC.icono('salir')}<span>Marcar salida</span></button>` : '';
+    const pago = p.pago === 'diario' && a && p.suc === suc ? (pagado ? `<button class="btn btn-sec btn-chico" data-verpago="${pagado.id}" title="Ver el recibo del día">${PC.icono('ojo')}<span>Día pagado</span></button>` : `<button class="btn btn-cafe btn-chico" data-dia="${p.id}" title="Pagarle el día a ${PC.esc(p.nombre)}">${PC.icono('dinero')}<span>Pagar el día</span></button>`) : '';
+    return `<li class="ps-fila k-${e.clase}">
+      <span class="ps-av">${PC.avatar(p)}</span>
+      <span class="ps-quien"><b>${PC.esc(p.nombre)}</b><small>${PC.esc(p.puesto)} · ${p.entra}–${p.sale}${p.suc !== suc ? ' · de ' + PC.esc(PC.suc(p.suc).corto) : ''}</small></span>
+      <span class="ps-horas">${horas}</span>
+      <span class="ps-aviso">${aviso}</span>
+      <span class="ps-acc">${boton}${pago}</span>
+      <button class="btn-icono ps-lapiz" data-corregir="${p.id}" title="Corregir la hora de ${PC.esc(p.nombre)} (dueño)" aria-label="Corregir la hora de ${PC.esc(p.nombre)}">${PC.icono('lapiz')}</button>
+    </li>`;
   };
+  const GRUPOS = [['trabaja', 'Trabajando', 'reloj'], ['falta', 'No ha llegado', 'alerta'], ['espera', 'Por entrar', 'entrar'], ['salio', 'Ya salió', 'salir'], ['descansa', 'Descansa hoy', 'usuario']];
+  const grupos = GRUPOS.map(([k, n, ic]) => {
+    const de = est.filter(x => x.e.clase === k);
+    return de.length ? `<section class="ps-grupo k-${k}"><h3>${PC.icono(ic)}<span>${n}</span><span class="cp-n">${de.length}</span></h3><ul class="ps-lista">${de.map(fila1).join('')}</ul></section>` : '';
+  }).join('');
 
   const lunes = PC.periodo('semanal', hoy).desde;
   const semana = Array.from({ length: 7 }, (_, k) => PC.sumarDias(lunes, k));
@@ -217,7 +228,7 @@ PC.subHoy = (caja, suc) => {
       <div class="tarjeta cifra"><small>${PC.icono('usuario')}No han llegado</small><strong>${faltan.length}</strong><span>${faltan.map(x => PC.esc(x.p.nombre)).join(', ') || 'Nadie falta'}</span></div>
       <div class="tarjeta cifra"><small>${PC.icono('dinero')}Por pagar hoy</small><strong>${PC.q(porPagar)}</strong><span>${diarios.length ? 'A quienes cobran por día' : 'Nadie cobra por día hoy'}</span></div>
     </div>
-    <div class="gente-grid">${est.map(tarjeta).join('')}</div>
+    <div class="ps-grupos">${grupos}</div>
     <section class="seccion">
       <div class="tarjeta">
         <div class="tarjeta-cab"><h3>Esta semana</h3><span class="nota-suave">${PC.diaCorto(semana[0])} al ${PC.diaCorto(semana[6])} · horas sin contar 1 h de almuerzo</span></div>
