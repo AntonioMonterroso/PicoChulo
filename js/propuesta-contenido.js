@@ -32,7 +32,7 @@ export const INCLUYE = [
   ['El dueño', 'Las tres sucursales en su celular.', ['Resumen de hoy, 7 y 14 días', 'Control: faltantes, anulados, descuentos y quién no cerró', 'Envíos entre sucursales que confirma la que recibe', 'Menú y precios iguales en todas', 'Eventos con anticipo y calendario', 'Página pública con menú, sucursales y pedidos']],
 ];
 
-export const PRECIO = { ini: 4500, mes: 750, iniMas: 1500, mesMas: 350 };
+export const PRECIO = { ini: 2500, mes: 450, iniMas: 750, mesMas: 200 };
 export const precioDe = (n) => ({ ini: PRECIO.ini + (n - 1) * PRECIO.iniMas, mes: PRECIO.mes + (n - 1) * PRECIO.mesMas });
 
 export const INCLUIDO = ['Todo lo que vio en la demo, con su menú y sus precios', 'Una sucursal más cuando quieran, sin empezar de nuevo', 'Su página con menú, sucursales y pedidos en línea', 'Nube, respaldos diarios y actualizaciones', 'Capacitación por puesto en cada sucursal', 'Soporte por WhatsApp con Antonio'];
