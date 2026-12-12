@@ -250,7 +250,16 @@ PC.pintarCuenta = animar => {
 
   const paso = PC.pasoVenta(c);
   const gridV = caja.closest('.caja-grid');
-  if (gridV) gridV.classList.toggle('paso-1', paso === 1);
+  if (gridV) {
+    PC._gridPaso = PC._gridPaso || new WeakMap();
+    const antes = PC._gridPaso.get(c) || 0;
+    PC._gridPaso.set(c, paso);
+    gridV.classList.toggle('paso-1', paso === 1);
+    if (antes && antes !== paso && (antes === 1 || paso === 1)) {
+      gridV.classList.remove('pasa'); void gridV.offsetWidth; gridV.classList.add('pasa');
+      clearTimeout(gridV._pasa); gridV._pasa = setTimeout(() => gridV.classList.remove('pasa'), 700);
+    }
+  }
   const pd = PC.$('#paso-donde');
   if (pd) PC.pintarPasoDonde(pd, c, paso);
   const movil = PC.$('#cuenta-movil');
@@ -306,22 +315,31 @@ PC.pintarPasoDonde = (pd, c, paso) => {
   pd.innerHTML = `<div class="pd-cab"><span class="vp-n">1</span><div><h2>¿Para dónde es?</h2></div></div>
     <div class="pd-ops">${ops.map(([id, ic, n, t], k) => `<button class="pd-op" data-pd="${id}" style="--d:${k}" title="${n}"><span class="pd-ico">${PC.icono(ic)}</span><span class="pd-txt"><b>${n}</b></span>${PC.icono('flecha', 'pd-ir')}</button>`).join('')}</div>`;
   PC.$$('[data-pd]', pd).forEach(b => b.onclick = () => {
+    if (pd.querySelector('.elegido')) return;
     const d = b.dataset.pd;
-    if (d !== 'mostrador') return PC.cambiarDestino(c, d);
-    c.dondeOk = true;
-    PC.pintarCuenta();
-    window.scrollTo({ top: 0 });
+    b.classList.add('elegido');
+    PC.$('.pd-ops', pd).classList.add('eligiendo');
+    setTimeout(() => {
+      if (d !== 'mostrador') { PC.$$('.elegido, .eligiendo', pd).forEach(x => x.classList.remove('elegido', 'eligiendo')); return PC.cambiarDestino(c, d); }
+      c.dondeOk = true;
+      PC.pintarCuenta();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 170);
   });
 };
 
 PC.pasosHtml = c => {
   const p = PC.pasoVenta(c);
   if (!p) return '';
+  PC._vpVisto = PC._vpVisto || new WeakMap();
+  const pv = PC._vpVisto.get(c);
+  PC._vpVisto.set(c, p);
+  const pasa = pv && pv !== p ? (p > pv ? ' pasa' : ' pasa atras') : '';
   const donde = c.tipo === 'mesa' ? 'Mesa ' + c.mesa : c.tipo === 'llevar' ? 'Para llevar' : 'Mostrador';
   const n = c.items.reduce((a, i) => a + i.cant, 0);
   const volver = p > 1 && !PC.db.cuentas.includes(c) && !c.items.length;
   const ps = [['Para dónde', p > 1 ? donde : 'Elija una'], ['Productos', n ? PC.num(n) + (n === 1 ? ' producto' : ' productos') : 'Toque en la lista'], ['Cobrar o cocina', p === 3 ? 'Abajo de la cuenta' : 'Al final']];
-  return `<ol class="v-pasos" aria-label="Pasos de la venta">${ps.map(([t, s], k) => {
+  return `<ol class="v-pasos${pasa}" aria-label="Pasos de la venta">${ps.map(([t, s], k) => {
     const i = k + 1;
     const est = i < p ? 'hecho' : i === p ? 'actual' : '';
     const boton = i === 1 && volver;

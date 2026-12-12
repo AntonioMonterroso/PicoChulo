@@ -2561,3 +2561,28 @@ button.cg-fecha { font: inherit; color: var(--texto); text-align: left; }
 @media (min-width: 561px) { .barra-suc-adm > .ico:first-child { display: block; } }
 .areas-pop.solo-cambiar:not(.hoja) { max-width: calc(100vw - 24px); }
 .ap-suc.activo { background: var(--fondo); border-color: var(--linea); }
+
+@keyframes pasoEntra { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pasoFunde { from { opacity: 0; } }
+@keyframes vpLuz { from { background-color: transparent; transform: scale(0.97); } }
+@keyframes vpCheck { from { opacity: 0; transform: scale(0.6) rotate(-20deg); } }
+@keyframes vpLinea { from { transform: scaleX(0); } }
+.caja-grid.pasa > *:not(.paso-donde):not(.cuentas-panel) { animation: pasoEntra .42s var(--ease-out) both; }
+.caja-grid.pasa > *:nth-child(2) { animation-delay: 40ms; }
+.caja-grid.pasa > *:nth-child(3) { animation-delay: 80ms; }
+.caja-grid.pasa > *:nth-child(4) { animation-delay: 120ms; }
+.caja-grid.pasa.paso-1 .paso-donde { animation: pasoEntra .38s var(--ease-out) both; }
+.pd-ops.eligiendo .pd-op { animation: none; }
+.pd-ops.eligiendo .pd-op:not(.elegido) { opacity: .4; transform: scale(0.98); transition: opacity .16s var(--ease-out), transform .16s var(--ease-out); }
+.pd-op.elegido { border-color: var(--naranja); background: var(--naranja-suave); transform: scale(0.99); }
+.pd-op.elegido .pd-ico { background: var(--naranja); color: #2B1709; transition: background-color .14s var(--ease-out), color .14s var(--ease-out); }
+.pd-op.elegido .pd-ir { transform: translateX(5px); color: var(--naranja-fuerte); }
+.v-pasos.pasa li.actual .vp-b { animation: vpLuz .36s var(--ease-out) both; animation-delay: 120ms; }
+.v-pasos.pasa li.actual .vp-n { animation: vpLuz .36s var(--ease-out) both; animation-delay: 120ms; }
+.v-pasos.pasa:not(.atras) li.hecho:has(+ li.actual) .vp-n .ico { animation: vpCheck .32s var(--ease-out) both; }
+.v-pasos.pasa:not(.atras) li.actual::before { transform-origin: left center; animation: vpLinea .3s var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .caja-grid.pasa > *:not(.paso-donde):not(.cuentas-panel), .caja-grid.pasa.paso-1 .paso-donde { animation-name: pasoFunde; }
+  .v-pasos.pasa li.actual .vp-b, .v-pasos.pasa li.actual .vp-n, .v-pasos.pasa:not(.atras) li.hecho:has(+ li.actual) .vp-n .ico, .v-pasos.pasa:not(.atras) li.actual::before { animation-name: pasoFunde; }
+  .pd-ops.eligiendo .pd-op:not(.elegido), .pd-op.elegido { transform: none; }
+}
