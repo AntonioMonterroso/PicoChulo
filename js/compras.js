@@ -22,8 +22,8 @@ PC.vistas.compras = cont => {
       <div><h1>Compras y gastos</h1><p>${PC.fechaLarga(hoy)} · ${PC.esc(PC.suc(suc).corto)}</p></div>
       <div class="acciones">
         <button class="btn btn-pri" id="lo-de-siempre" title="Cargar la lista de compra diaria con las cantidades y precios de costumbre">${PC.icono('repetir')}<span>Costos diarios</span></button>
-        <button class="btn btn-sec" id="nueva-compra" title="Anotar una compra de insumos">${PC.icono('compras')}<span>Compra</span></button>
-        <button class="btn btn-sec" id="nuevo-gasto" title="Anotar un gasto (sueldos, luz, alquiler…)">${PC.icono('dinero')}<span>Gasto</span></button>
+        <button class="btn btn-sec" id="nueva-compra" title="Agregar una compra de insumos">${PC.icono('mas')}<span>Compra</span></button>
+        <button class="btn btn-sec" id="nuevo-gasto" title="Agregar un gasto (flete, luz, sueldos…)">${PC.icono('mas')}<span>Gasto</span></button>
       </div>
     </div>
     <div class="cifras">
@@ -32,10 +32,10 @@ PC.vistas.compras = cont => {
       <div class="tarjeta cifra"><small>${PC.icono('compras')}Compras de insumos</small><strong data-c="${tc}">${PC.q(0)}</strong><span>${compras.length} ${compras.length === 1 ? 'compra' : 'compras'}</span></div>
       <div class="tarjeta cifra"><small>${PC.icono('dinero')}Gastos del día</small><strong data-c="${tg}">${PC.q(0)}</strong><span>${gastos.length} ${gastos.length === 1 ? 'gasto' : 'gastos'}</span></div>
     </div>
-    <div class="subtabs">
-      <button class="chip ${sub === 'compras' ? 'activo' : ''}" data-sub="compras" title="Ver las compras de hoy">${PC.icono('compras')}<span>Compras del día</span></button>
-      <button class="chip ${sub === 'gastos' ? 'activo' : ''}" data-sub="gastos" title="Ver los gastos de hoy">${PC.icono('dinero')}<span>Gastos del día</span></button>
-      <button class="chip ${sub === 'semana' ? 'activo' : ''}" data-sub="semana" title="Ver lo que se ha gastado en carne e insumos en los últimos 14 días">${PC.icono('grafica')}<span>Últimos 14 días</span></button>
+    <div class="pestanas" role="tablist">
+      <button class="${sub === 'compras' ? 'activo' : ''}" role="tab" aria-selected="${sub === 'compras'}" data-sub="compras" title="Lo que se compró hoy para cocinar y servir">${PC.icono('compras')}<span>Insumos</span></button>
+      <button class="${sub === 'gastos' ? 'activo' : ''}" role="tab" aria-selected="${sub === 'gastos'}" data-sub="gastos" title="Flete, luz, sueldos y lo demás del negocio">${PC.icono('dinero')}<span>Otros gastos</span></button>
+      <button class="${sub === 'semana' ? 'activo' : ''}" role="tab" aria-selected="${sub === 'semana'}" data-sub="semana" title="Lo que salió cada día en las últimas dos semanas">${PC.icono('grafica')}<span><span class="m-largo">Últimos 14 días</span><span class="m-corto">14 días</span></span></button>
     </div>
     <div id="sub"></div>`;
   PC.$$('[data-c]', cont).forEach(el => PC.contar(el, Number(el.dataset.c)));
@@ -59,7 +59,7 @@ PC.recibo = ({ ico, nombre, detalle, total, pago, boton }) => `<li class="recibo
   </li>`;
 
 PC.listaCompras = (caja, compras) => {
-  caja.innerHTML = `<div class="tarjeta"><div class="tarjeta-cuerpo">
+  caja.innerHTML = `<p class="lista-que">Lo que se usa para cocinar y servir</p><div class="tarjeta"><div class="tarjeta-cuerpo">
     ${compras.length ? `<table class="tabla responsiva">
       <thead><tr><th>Hora</th><th>Insumo</th><th class="der">Cantidad</th><th class="der">Precio</th><th class="der">Total</th><th>Pagó</th><th class="acc"></th></tr></thead>
       <tbody>${compras.map(c => {
@@ -83,7 +83,7 @@ PC.listaCompras = (caja, compras) => {
 };
 
 PC.listaGastos = (caja, gastos) => {
-  caja.innerHTML = `<div class="tarjeta"><div class="tarjeta-cuerpo">
+  caja.innerHTML = `<p class="lista-que">Flete, luz, sueldos y lo demás del negocio</p><div class="tarjeta"><div class="tarjeta-cuerpo">
     ${gastos.length ? `<table class="tabla responsiva">
       <thead><tr><th>Hora</th><th>Gasto</th><th>Tipo</th><th class="der">Monto</th><th>Pagó</th><th class="acc"></th></tr></thead>
       <tbody>${gastos.map(g => `<tr>
@@ -131,12 +131,23 @@ PC.semanaCompras = (caja, suc) => {
       <div class="tarjeta cifra"><small>Carne en 14 días</small><strong>${PC.q(sum('carneQ'))}</strong><span>${PC.num(sum('carneLb'))} lb · promedio ${PC.q(precioLb)} la libra</span></div>
       <div class="tarjeta cifra"><small>Manteca en 14 días</small><strong>${PC.q(sum('manteca'))}</strong></div>
       <div class="tarjeta cifra"><small>Otros insumos</small><strong>${PC.q(sum('otros'))}</strong></div>
-      <div class="tarjeta cifra"><small>Gastos</small><strong>${PC.q(sum('gastos'))}</strong></div>
+      <div class="tarjeta cifra"><small>Otros gastos</small><strong>${PC.q(sum('gastos'))}</strong></div>
     </div>
-    <div class="tarjeta"><div class="tarjeta-cuerpo"><table class="tabla responsiva">
-      <thead><tr><th>Día</th><th class="der">Carne</th><th class="der">Manteca</th><th class="der">Otros insumos</th><th class="der">Gastos</th><th class="der">Total</th></tr></thead>
-      <tbody>${datos.slice().reverse().map(d => `<tr><td><b>${PC.fechaLarga(d.f)}</b></td><td class="der" data-l="Carne">${PC.q(d.carneQ)} <small style="color:var(--texto-2)">(${PC.num(d.carneLb)} lb)</small></td><td class="der" data-l="Manteca">${PC.q(d.manteca)}</td><td class="der" data-l="Otros">${PC.q(d.otros)}</td><td class="der" data-l="Gastos">${PC.q(d.gastos)}</td><td class="der"><b>${PC.q(d.carneQ + d.manteca + d.otros + d.gastos)}</b></td></tr>`).join('')}</tbody>
-    </table></div></div>
+    <div class="dias-leyenda"><span class="k-carne">Carne</span><span class="k-manteca">Manteca</span><span class="k-otros">Otros insumos</span><span class="k-gastos">Otros gastos</span></div>
+    <ul class="dias-lista">${datos.slice().reverse().map(d => {
+      const t = d.carneQ + d.manteca + d.otros + d.gastos;
+      const pc = x => t ? (x / t * 100).toFixed(2) + '%' : '0';
+      return `<li class="dia-tarjeta">
+        <div class="dt-cab"><b>${PC.fechaLarga(d.f)}</b><strong>${PC.q(t)}</strong></div>
+        <div class="dt-barra" aria-hidden="true"><i class="k-carne" style="width:${pc(d.carneQ)}"></i><i class="k-manteca" style="width:${pc(d.manteca)}"></i><i class="k-otros" style="width:${pc(d.otros)}"></i><i class="k-gastos" style="width:${pc(d.gastos)}"></i></div>
+        <dl class="dt-partes">
+          <div class="k-carne"><dt>Carne</dt><dd>${PC.q(d.carneQ)}</dd><dd class="sub">${PC.num(d.carneLb)} lb</dd></div>
+          <div class="k-manteca"><dt>Manteca</dt><dd>${PC.q(d.manteca)}</dd></div>
+          <div class="k-otros"><dt>Otros insumos</dt><dd>${PC.q(d.otros)}</dd></div>
+          <div class="k-gastos"><dt>Otros gastos</dt><dd>${PC.q(d.gastos)}</dd></div>
+        </dl>
+      </li>`;
+    }).join('')}</ul>
   </div>`;
 };
 

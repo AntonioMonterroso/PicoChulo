@@ -406,7 +406,7 @@ PC.subResumenSuc = (caja, per) => {
   const mejor = datos.slice().sort((p, q) => q.x.real - p.x.real)[0];
   const esHoy = per.hasta === hoy;
   const puedeSig = per.sig <= hoy;
-  const picker = g.tipo === 'mes' ? `<input type="month" id="gan-elegir" max="${hoy.slice(0, 7)}" value="${per.desde.slice(0, 7)}" tabindex="-1" aria-hidden="true">` : `<input type="date" id="gan-elegir" max="${hoy}" value="${g.ref}" tabindex="-1" aria-hidden="true">`;
+  const picker = '';
   caja.innerHTML = `
     <div class="gan-barra">
       <div class="seg" role="group" aria-label="Periodo">${[['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes']].map(([id, n]) => `<button class="${g.tipo === id ? 'activo' : ''}" data-gtipo="${id}" title="Ver por ${n.toLowerCase()}">${n}</button>`).join('')}</div>
@@ -482,9 +482,7 @@ PC.subResumenSuc = (caja, per) => {
   PC.$('#gan-sig', caja).onclick = () => { if (puedeSig) ir(per.sig); };
   const hoyB = PC.$('#gan-hoy', caja);
   if (hoyB) hoyB.onclick = () => ir(hoy);
-  const el = PC.$('#gan-elegir', caja);
-  PC.$('#gan-fecha', caja).onclick = e => { if (e.target === el) return; try { el.showPicker(); } catch (x) { el.focus(); el.click(); } };
-  el.onchange = () => { if (!el.value) return; ir(g.tipo === 'mes' ? el.value + '-01' : el.value); };
+  PC.$('#gan-fecha', caja).onclick = e => PC.calendario({ ancla: e.currentTarget, valor: g.tipo === 'mes' ? per.desde : g.ref, modo: g.tipo === 'mes' ? 'mes' : 'dia', semana: g.tipo === 'semana', max: hoy, min: PC.primerDia ? PC.primerDia() : null, alElegir: ir });
   PC.$$('[data-entrar]', caja).forEach(b => b.onclick = () => {
     const ss = PC.sesion();
     PC.ponerSesion({ ...ss, suc: b.dataset.entrar });

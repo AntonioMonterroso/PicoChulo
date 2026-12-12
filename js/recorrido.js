@@ -56,7 +56,8 @@ PC.RECORRIDOS = {
     ['#lo-de-siempre', 'Costos diarios: la compra de todos los días, ya llena.'],
     ['#nueva-compra', 'Anote una compra de insumos.'],
     ['#nuevo-gasto', 'Anote un gasto: luz, gas, flete.'],
-    ['.cifras', 'Lo gastado hoy.']
+    ['.cifras', 'Lo gastado hoy.'],
+    ['.pestanas', 'Insumos: lo que se usa para cocinar. Otros gastos: lo demás del negocio.']
   ],
   cazo: [
     ['#montar', 'Anote la carne que se cocina hoy.'],
