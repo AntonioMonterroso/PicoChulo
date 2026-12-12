@@ -15,10 +15,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Caveat:wght@600;700&family=Figtree:wght@400;500;600;700;800&display=swap">
 <script>
 (function(){
-  let t = null;
-  try{ t = localStorage.getItem("picochulo_enlaces_tema"); }catch(e){}
-  if(t !== "claro" && t !== "oscuro") t = matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
-  document.documentElement.dataset.tema = t;
+  try{ localStorage.removeItem("picochulo_enlaces_tema"); }catch(e){}
+  document.documentElement.dataset.tema = "claro";
 })();
 </script>
 <style>
@@ -237,7 +235,6 @@ h1 span{color:var(--naranja)}
   meta();
   document.getElementById("tema").addEventListener("click", () => {
     raiz.dataset.tema = raiz.dataset.tema === "oscuro" ? "claro" : "oscuro";
-    try{ localStorage.setItem("picochulo_enlaces_tema", raiz.dataset.tema); }catch(e){}
     meta();
   });
 })();
