@@ -113,7 +113,7 @@ PC.vistas.compras = cont => {
     </div>
     <div class="cg-dia">
       <button class="btn-icono cg-flecha" id="cg-ant" title="Ver el día anterior" aria-label="Día anterior">${PC.icono('atras')}</button>
-      <label class="cg-fecha" title="Elegir otro día">${PC.icono('calendario')}<span><b>${esHoy ? 'Hoy' : PC.diaRelativo(hoy) || PC.fechaLarga(hoy).split(' ')[0]}</b><small>${PC.fechaLarga(hoy)}</small></span><input type="date" id="cg-fecha" value="${hoy}" max="${PC.hoy()}" aria-label="Elegir el día"></label>
+      <button type="button" class="cg-fecha" id="cg-fecha" aria-haspopup="dialog" aria-expanded="false" title="Elegir otro día">${PC.icono('calendario')}<span><b>${esHoy ? 'Hoy' : PC.diaRelativo(hoy) || PC.fechaLarga(hoy).split(' ')[0]}</b><small>${PC.fechaLarga(hoy)}</small></span>${PC.icono('abajo')}</button>
       <button class="btn-icono cg-flecha" id="cg-sig" title="Ver el día siguiente" aria-label="Día siguiente" ${esHoy ? 'disabled' : ''}>${PC.icono('flecha')}</button>
       ${esHoy ? '' : `<button class="chip" id="cg-hoy" title="Volver a hoy">${PC.icono('calendario')}<span>Volver a hoy</span></button><span class="cg-nota">Lo nuevo que anote queda con fecha de hoy</span>`}
     </div>
@@ -138,7 +138,7 @@ PC.vistas.compras = cont => {
   const ir = f => { PC.estado.comprasFecha = f > PC.hoy() ? PC.hoy() : f; PC.pintarVista(); };
   PC.$('#cg-ant').onclick = () => ir(PC.sumarDias(hoy, -1));
   PC.$('#cg-sig').onclick = () => ir(PC.sumarDias(hoy, 1));
-  PC.$('#cg-fecha').onchange = e => { if (e.target.value) ir(e.target.value); };
+  PC.$('#cg-fecha').onclick = e => PC.calendario({ ancla: e.currentTarget, valor: hoy, max: PC.hoy(), alElegir: f => { if (f) ir(f); } });
   const ch = PC.$('#cg-hoy');
   if (ch) ch.onclick = () => ir(PC.hoy());
   const caja = PC.$('#sub');

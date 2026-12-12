@@ -2552,3 +2552,5 @@ button.vp-b:active { transform: scale(0.97); }
 .areas-pop .ap-areas a .ap-txt { width: 100%; }
 .areas-pop .ap-areas a .ap-txt b { font-size: 15px; line-height: 1.2; }
 .areas-pop .ap-areas a .ap-txt small { line-height: 1.3; }
+button.cg-fecha { font: inherit; color: var(--texto); text-align: left; }
+.cg-fecha > .ico:last-child { width: 16px; height: 16px; color: var(--texto-2); margin-left: 2px; }
