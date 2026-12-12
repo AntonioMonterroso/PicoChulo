@@ -88,13 +88,13 @@ PC.ventanaPago = (p, per) => {
         <label class="campo"><span>Motivo</span><input class="entrada" id="vp-mot" maxlength="50" placeholder="Ej.: plato quebrado"></label>
       </div>
       <div id="vp-lineas"></div>
-      <label class="campo"><span>¿De dónde sale el dinero?</span><select class="entrada" id="vp-de"><option value="caja" ${['diario', 'semanal'].includes(p.pago) ? 'selected' : ''}>De la caja (baja el efectivo del cierre de hoy)</option><option value="dueno" ${['diario', 'semanal'].includes(p.pago) ? '' : 'selected'}>Lo paga el dueño o por banco</option></select></label>
+      ${PC.campoPago('vp-de', null, ['diario', 'semanal'].includes(p.pago), '¿De dónde sale el dinero?')}
       <label class="casilla"><input type="checkbox" id="vp-rec" checked> Ver el recibo para imprimir y firmar</label>`,
     botones: [
       { texto: 'Cancelar', clase: 'btn-sec' },
       { texto: 'Pagar', icono: 'dinero', clase: 'btn-pri', accion: v => {
         if (!(calc.neto > 0) && !calc.desc.length) { PC.aviso('No hay nada que pagar en este periodo', 'error'); return false; }
-        const pago = PC.pagarPlanilla(p, per, calc, PC.$('#vp-de', v).value);
+        const pago = PC.pagarPlanilla(p, per, calc, PC.valorPago(v, 'vp-de'));
         const ver = PC.$('#vp-rec', v).checked;
         PC.refrescar();
         PC.aviso('Pagado a ' + p.nombre + ' · ' + PC.q(pago.neto));
@@ -136,7 +136,7 @@ PC.reciboPago = pago => {
     ${cuerpo}
     <div class="raya"></div>
     <div class="l grande"><span>RECIBE</span><span>${PC.q(pago.neto)}</span></div>
-    <div>${pago.pagoDe === 'caja' ? 'Pagado de la caja' : 'Pagado por el dueño'}</div>
+    <div>${PC.pagoLargo(pago.pagoDe)}</div>
     <div class="firma">Recibí conforme<br>${PC.esc(p.nombre)}</div>`;
 };
 
@@ -314,12 +314,12 @@ PC.pagarMarcados = lista => {
     titulo: 'Pagar a ' + lista.length + (lista.length === 1 ? ' persona' : ' personas'), ancho: 520,
     cuerpo: `<div class="cuenta-lineas">${lista.map(f => `<div class="l"><span>${PC.esc(f.p.nombre)}<span class="sub">${PC.esc(f.per.nombre)}</span></span><span>${PC.q(f.neto)}</span></div>`).join('')}<div class="l total"><span>Total</span><span>${PC.q(total)}</span></div></div>
       <p class="nota-suave">Cada pago lleva sus horas extra, IGSS y adelantos calculados. Para cambiar uno, páguelo con su propio botón.</p>
-      <label class="campo"><span>¿De dónde sale el dinero?</span><select class="entrada" id="pm-de"><option value="caja">De la caja (baja el efectivo del cierre de hoy)</option><option value="dueno" selected>Lo paga el dueño o por banco</option></select></label>
+      ${PC.campoPago('pm-de', null, false, '¿De dónde sale el dinero?')}
       <label class="casilla"><input type="checkbox" id="pm-rec" checked> Ver los recibos para imprimir y firmar</label>`,
     botones: [
       { texto: 'Cancelar', clase: 'btn-sec' },
       { texto: 'Pagar ' + PC.q(total), icono: 'dinero', clase: 'btn-pri', accion: v => {
-        const de = PC.$('#pm-de', v).value;
+        const de = PC.valorPago(v, 'pm-de');
         const pagos = lista.map(f => PC.pagarPlanilla(f.p, f.per, PC.calcularPago(f.p, f.per), de));
         PC.estado.marcados = [];
         const ver = PC.$('#pm-rec', v).checked;
@@ -341,11 +341,11 @@ PC.pagarAguinaldo = p => {
         <div class="l total"><span>Aguinaldo</span><span>${PC.q(ag.monto)}</span></div>
       </div>
       <p class="nota-suave">Un sueldo completo por año trabajado, o la parte que le toca si tiene menos de un año. No lleva descuento de IGSS.</p>
-      <label class="campo"><span>¿De dónde sale el dinero?</span><select class="entrada" id="ag-de"><option value="dueno">Lo paga el dueño o por banco</option><option value="caja">De la caja</option></select></label>`,
+      ${PC.campoPago('ag-de', null, false, '¿De dónde sale el dinero?')}`,
     botones: [
       { texto: 'Cancelar', clase: 'btn-sec' },
       { texto: 'Pagar ' + PC.q(ag.monto), icono: 'regalo', clase: 'btn-pri', accion: v => {
-        const pago = PC.registrarPago({ id: PC.id('n'), tipo: 'aguinaldo', anio: ag.anio, persona: p.id, suc: p.suc, periodo: 'Aguinaldo ' + ag.anio, fecha: PC.hoy(), hora: PC.ahora(), calc: { dias: ag.dias, mensual: ag.mensual, desc: [], descuentos: 0 }, neto: ag.monto, pagoDe: PC.$('#ag-de', v).value, usuario: PC.usuario().id }, p, 'Aguinaldo de ' + p.nombre);
+        const pago = PC.registrarPago({ id: PC.id('n'), tipo: 'aguinaldo', anio: ag.anio, persona: p.id, suc: p.suc, periodo: 'Aguinaldo ' + ag.anio, fecha: PC.hoy(), hora: PC.ahora(), calc: { dias: ag.dias, mensual: ag.mensual, desc: [], descuentos: 0 }, neto: ag.monto, pagoDe: PC.valorPago(v, 'ag-de'), usuario: PC.usuario().id }, p, 'Aguinaldo de ' + p.nombre);
         PC.refrescar(); PC.aviso('Aguinaldo pagado a ' + p.nombre);
         setTimeout(() => PC.verPago(pago.id), 220);
       } }
@@ -364,7 +364,7 @@ PC.reciboAdelanto = a => {
     <div class="l grande"><span>MONTO</span><span>${PC.q(a.monto)}</span></div>
     <div>${a.tipo === 'prestamo' ? `Se descuenta ${PC.q(a.cuota)} en cada pago, ${a.cuotas} pagos.` : 'Se descuenta completo en el próximo pago.'}</div>
     ${a.nota ? `<div>${PC.esc(a.nota)}</div>` : ''}
-    <div>${a.pagoDe === 'caja' ? 'Salió de la caja' : 'Lo dio el dueño'}</div>
+    <div>${PC.pagoLargo(a.pagoDe)}</div>
     <div class="raya"></div>
     <div class="l"><span>Ya descontado</span><span>${PC.q(a.monto - a.saldo)}</span></div>
     <div class="l"><span>Debe</span><span>${PC.q(a.saldo)}</span></div>
@@ -403,7 +403,7 @@ PC.formAdelanto = () => {
       </div>
       <div id="fa-info"></div>
       <label class="campo"><span>Nota</span><input class="entrada" id="fa-n" maxlength="60" placeholder="Ej.: para el pasaje"></label>
-      <label class="campo"><span>¿De dónde sale el dinero?</span><select class="entrada" id="fa-de"><option value="caja">De la caja (baja el efectivo del cierre de hoy)</option><option value="dueno">Lo da el dueño</option></select></label>`,
+      ${PC.campoPago('fa-de', null, true, '¿De dónde sale el dinero?')}`,
     botones: [
       { texto: 'Cancelar', clase: 'btn-sec' },
       { texto: 'Dar y ver el vale', icono: 'check', clase: 'btn-pri', accion: v => {
@@ -411,7 +411,7 @@ PC.formAdelanto = () => {
         if (!(monto > 0)) { PC.aviso('Escriba el monto', 'error'); return false; }
         const p = PC.persona(PC.$('#fa-p', v).value);
         const cuotas = tipo === 'prestamo' ? Number(PC.$('#fa-c', v).value) : 1;
-        const a = { id: PC.id('d'), persona: p.id, suc, fecha: PC.hoy(), hora: PC.ahora(), tipo, monto, cuotas, cuota: PC.r2(monto / cuotas), saldo: monto, pagoDe: PC.$('#fa-de', v).value, nota: PC.$('#fa-n', v).value.trim(), usuario: PC.usuario().id };
+        const a = { id: PC.id('d'), persona: p.id, suc, fecha: PC.hoy(), hora: PC.ahora(), tipo, monto, cuotas, cuota: PC.r2(monto / cuotas), saldo: monto, pagoDe: PC.valorPago(v, 'fa-de'), nota: PC.$('#fa-n', v).value.trim(), usuario: PC.usuario().id };
         const g = { id: PC.id('g'), suc, fecha: a.fecha, hora: a.hora, cat: 'Adelantos y préstamos', desc: (tipo === 'prestamo' ? 'Préstamo a ' : 'Adelanto a ') + p.nombre, monto, pagoDe: a.pagoDe, adelanto: a.id };
         a.gasto = g.id;
         PC.db.adelantos.push(a); PC.db.gastos.push(g);

@@ -1,10 +1,51 @@
-PC.pagoTxt = p => p === 'caja' ? (PC.esDueno() ? 'Caja' : 'De la caja') : p === 'banco' || PC.esDueno() ? 'Bancos' : 'El dueño';
-PC.campoPago = (id, valor, deCaja) => {
-  const d = PC.esDueno();
-  const v = valor || (deCaja === false ? (d ? 'banco' : 'dueno') : 'caja');
-  const otro = d ? 'banco' : 'dueno';
-  return `<label class="campo"><span>${d ? '¿Con qué pagó?' : '¿Quién pagó?'}</span><select class="entrada" id="${id}"><option value="caja" ${v === 'caja' ? 'selected' : ''}>${d ? 'Caja' : 'De la caja'}</option><option value="${otro}" ${v !== 'caja' ? 'selected' : ''}>${d ? 'Bancos' : 'El dueño'}</option></select></label>`;
+PC.BANCOS_GT = ['Banrural', 'Banco Industrial', 'BAM', 'G&T Continental', 'Banco de Antigua', 'Bantrab', 'Promerica', 'BAC Credomatic', 'Ficohsa', 'Inmobiliario', 'Banco Azteca'];
+PC.bancos = () => {
+  if (!PC.db.ajustes.bancos) PC.db.ajustes.bancos = [
+    { id: 'b1', banco: 'Banrural', tipo: 'Monetaria', num: '4521', nombre: 'Carnitas El Pico Chulo' },
+    { id: 'b2', banco: 'Banco Industrial', tipo: 'Ahorro', num: '8810', nombre: '' },
+    { id: 'b3', banco: 'BAM', tipo: 'Monetaria', num: '0193', nombre: '' }
+  ];
+  return PC.db.ajustes.bancos;
 };
+PC.bancoTxt = b => b.banco + ' · ' + b.tipo.toLowerCase() + ' •' + b.num;
+PC.leerPagoDe = p => {
+  const [base, ref] = String(p || '').split('#');
+  const [tipo, id] = base.split(':');
+  return { tipo, banco: id ? PC.bancos().find(b => b.id === id) : null, ref: ref || '' };
+};
+PC.pagoTxt = p => {
+  const x = PC.leerPagoDe(p);
+  if (x.tipo === 'caja') return PC.esDueno() ? 'Caja' : 'De la caja';
+  if (x.banco) return x.banco.banco + ' •' + x.banco.num;
+  return x.tipo === 'banco' || PC.esDueno() ? 'Bancos' : 'El dueño';
+};
+PC.pagoLargo = p => {
+  const x = PC.leerPagoDe(p);
+  if (x.tipo === 'caja') return 'Pagado de la caja';
+  if (x.banco) return 'Pagado por ' + PC.bancoTxt(x.banco) + (x.ref ? ' · No. ' + x.ref : '');
+  return 'Pagado por el dueño';
+};
+PC.campoPago = (id, valor, deCaja, etiqueta) => {
+  const d = PC.esDueno();
+  const bs = d ? PC.bancos() : [];
+  const x = PC.leerPagoDe(valor || (deCaja === false ? (d && bs.length ? 'banco:' + bs[0].id : 'dueno') : 'caja'));
+  const sel = x.tipo === 'caja' ? 'caja' : x.banco ? 'banco:' + x.banco.id : d && bs.length ? 'banco:' + bs[0].id : 'dueno';
+  const ops = d
+    ? [['caja', 'Caja (baja el efectivo de hoy)'], ...bs.map(b => ['banco:' + b.id, PC.bancoTxt(b)]), ...(bs.length ? [] : [['dueno', 'El dueño']])]
+    : [['caja', 'De la caja (baja el efectivo de hoy)'], ['dueno', 'El dueño']];
+  return `<label class="campo"><span>${etiqueta || (d ? '¿Con qué pagó?' : '¿Quién pagó?')}</span><select class="entrada" id="${id}" data-pago>${ops.map(([v, t]) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${PC.esc(t)}</option>`).join('')}</select></label>
+    <label class="campo ${sel.startsWith('banco:') ? '' : 'oculto'}" id="${id}-refc"><span>No. de transferencia o cheque (opcional)</span><input class="entrada" id="${id}-ref" maxlength="20" inputmode="numeric" value="${PC.esc(x.ref)}" placeholder="Ej.: 88231"></label>`;
+};
+PC.valorPago = (v, id) => {
+  const s = PC.$('#' + id, v).value;
+  const r = s.startsWith('banco:') ? (PC.$('#' + id + '-ref', v).value || '').trim().replace(/#/g, '') : '';
+  return s + (r ? '#' + r : '');
+};
+document.addEventListener('change', e => {
+  if (!e.target.matches || !e.target.matches('select[data-pago]')) return;
+  const c = document.getElementById(e.target.id + '-refc');
+  if (c) c.classList.toggle('oculto', !e.target.value.startsWith('banco:'));
+});
 
 PC.vistas.compras = cont => {
   const suc = PC.sucActual();
@@ -171,7 +212,7 @@ PC.loDeSiempre = () => {
     botones: [
       { texto: 'Cancelar', clase: 'btn-sec' },
       { texto: 'Guardar compras', icono: 'check', clase: 'btn-pri', accion: w => {
-        const pago = PC.$('#ls-pago', w).value;
+        const pago = PC.valorPago(w, 'ls-pago');
         const hechas = filas.filter(f => f.marcado && f.cant > 0);
         if (!hechas.length) { PC.aviso('Marque al menos un insumo', 'error'); return false; }
         hechas.forEach(f => {
@@ -220,7 +261,7 @@ PC.formCompra = compra => {
     if (!(cant > 0)) { PC.aviso('Escriba la cantidad', 'error'); return false; }
     if (compra) PC.aplicarCompra(compra, -1);
     const n = compra || { id: PC.id('c'), suc, fecha: PC.hoy(), hora: PC.ahora() };
-    Object.assign(n, { insumo: PC.$('#fc-ins', v).value, cant, costoU: precio, total: Math.round(cant * precio * 100) / 100, pagoDe: PC.$('#fc-pago', v).value, proveedor: PC.$('#fc-prov', v).value.trim() });
+    Object.assign(n, { insumo: PC.$('#fc-ins', v).value, cant, costoU: precio, total: Math.round(cant * precio * 100) / 100, pagoDe: PC.valorPago(v, 'fc-pago'), proveedor: PC.$('#fc-prov', v).value.trim() });
     if (!compra) PC.db.compras.push(n);
     PC.aplicarCompra(n);
     PC.estado.sub.compras = 'compras';
@@ -267,7 +308,7 @@ PC.formGasto = gasto => {
     const monto = parseFloat(PC.$('#fg-monto', v).value) || 0;
     if (!(monto > 0)) { PC.aviso('Escriba el monto', 'error'); return false; }
     const n = gasto || { id: PC.id('g'), suc, fecha: PC.hoy(), hora: PC.ahora() };
-    Object.assign(n, { cat, desc: PC.$('#fg-desc', v).value.trim(), monto, pagoDe: PC.$('#fg-pago', v).value, foto });
+    Object.assign(n, { cat, desc: PC.$('#fg-desc', v).value.trim(), monto, pagoDe: PC.valorPago(v, 'fg-pago'), foto });
     if (!gasto) PC.db.gastos.push(n);
     PC.estado.sub.compras = 'gastos';
     PC.refrescar(); PC.aviso(gasto ? 'Gasto cambiado' : 'Gasto guardado · ' + PC.q(monto));

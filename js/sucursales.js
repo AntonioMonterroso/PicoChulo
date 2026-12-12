@@ -215,14 +215,14 @@ PC.vistas.revisar = cont => {
 
 PC.vistas.ajustes = cont => {
   const sub = PC.estado.sub.ajustes || 'precios';
-  const tabs = [['precios', 'menu', 'Menú y precios', 'Un precio para las tres sucursales'], ['permisos', 'candado', 'Lo que ve cada quien', 'Qué puede abrir cada persona con su PIN'], ['sucs', 'sucursal', 'Sucursales', 'Dirección, mesas y fondo de caja'], ['fijos', 'cuaderno', 'Gastos fijos', 'Alquiler, luz, agua e internet de cada mes'], ['pantalla', 'luna', 'Pantalla', 'Claro u oscuro para todos los aparatos']];
+  const tabs = [['precios', 'menu', 'Menú y precios', 'Un precio para las tres sucursales'], ['permisos', 'candado', 'Lo que ve cada quien', 'Qué puede abrir cada persona con su PIN'], ['sucs', 'sucursal', 'Sucursales', 'Dirección, mesas y fondo de caja'], ['fijos', 'cuaderno', 'Gastos fijos', 'Alquiler, luz, agua e internet de cada mes'], ['bancos', 'banco', 'Bancos', 'Las cuentas con las que paga el dueño'], ['pantalla', 'luna', 'Pantalla', 'Claro u oscuro para todos los aparatos']];
   cont.innerHTML = `
     <div class="cabeza"><div><h1>Ajustes</h1><p>Se cambian poco y valen para las ${PC.SUCURSALES.length} sucursales</p></div></div>
     <div class="subtabs">${tabs.map(([id, ic, n, t]) => `<button class="chip ${sub === id ? 'activo' : ''}" data-sub="${id}" title="${t}">${PC.icono(ic)}<span>${n}</span></button>`).join('')}</div>
     <div id="sub"></div>`;
   PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => PC.irSub('ajustes', b.dataset.sub));
   const caja = PC.$('#sub', cont);
-  ({ precios: PC.subPrecios, permisos: PC.subPermisos, sucs: PC.subSucs, fijos: PC.subFijos, pantalla: PC.subPantalla })[sub](caja);
+  ({ precios: PC.subPrecios, permisos: PC.subPermisos, sucs: PC.subSucs, fijos: PC.subFijos, bancos: PC.subBancos, pantalla: PC.subPantalla })[sub](caja);
 };
 
 PC.NOMBRES_PERMISO = () => Object.fromEntries([['mesero', 'Mesas'], ...PC.PERMISOS]);
@@ -634,4 +634,46 @@ PC.subControl = caja => {
   PC.$$('[data-sc]', caja).forEach(b => b.onclick = () => { PC.estado.sucCtl = b.dataset.sc; PC.pintarVista(); });
   const bus = PC.$('#buscar-ctl', caja);
   if (bus) bus.oninput = e => { const q = e.target.value.trim().toLowerCase(); PC.$$('[data-buscar]', caja).forEach(el => el.classList.toggle('oculto', !!q && !el.dataset.buscar.includes(q))); };
+};
+
+PC.subBancos = caja => {
+  const bs = PC.bancos();
+  caja.innerHTML = `
+    <div class="ex-cab"><h2>Cuentas de banco</h2><button class="btn btn-pri btn-chico" id="bn-nuevo" title="Agregar una cuenta de banco">${PC.icono('mas')}<span>Cuenta</span></button></div>
+    <p class="lista-que">Salen en «¿Con qué pagó?» al pagar compras, gastos y sueldos.</p>
+    ${bs.length ? `<ul class="ex-lista">${bs.map(b => `<li class="bn-fila">
+      <span class="bn-ico">${PC.icono('banco')}</span>
+      <span class="bn-txt"><b>${PC.esc(b.banco)}</b><small>${PC.esc(b.tipo)} · termina en ${PC.esc(b.num)}${b.nombre ? ' · ' + PC.esc(b.nombre) : ''}</small></span>
+      <button class="btn-icono" data-bn="${b.id}" title="Cambiar la cuenta" aria-label="Cambiar ${PC.esc(b.banco)}">${PC.icono('lapiz')}</button>
+    </li>`).join('')}</ul>` : `<div class="vacio">${PC.icono('banco')}<div>Sin cuentas. Se paga como «El dueño».</div></div>`}`;
+  PC.$('#bn-nuevo', caja).onclick = () => PC.formBanco(null);
+  PC.$$('[data-bn]', caja).forEach(b => b.onclick = () => PC.formBanco(PC.bancos().find(x => x.id === b.dataset.bn)));
+};
+
+PC.formBanco = b => {
+  const x = b || { banco: 'Banrural', tipo: 'Monetaria', num: '', nombre: '' };
+  PC.ventana({
+    titulo: b ? 'Cambiar cuenta' : 'Nueva cuenta', ancho: 460,
+    cuerpo: `<label class="campo"><span>Banco</span><select class="entrada" id="bn-b">${[...new Set([...PC.BANCOS_GT, x.banco])].map(n => `<option ${n === x.banco ? 'selected' : ''}>${PC.esc(n)}</option>`).join('')}</select></label>
+      <div class="fila-campos">
+        <label class="campo"><span>Tipo</span><select class="entrada" id="bn-t">${['Monetaria', 'Ahorro'].map(t => `<option ${t === x.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="campo"><span>Últimos 4 números</span><input class="entrada" id="bn-n" maxlength="4" inputmode="numeric" value="${PC.esc(x.num)}" placeholder="1234"></label>
+      </div>
+      <label class="campo"><span>A nombre de (opcional)</span><input class="entrada" id="bn-nom" maxlength="40" value="${PC.esc(x.nombre)}"></label>`,
+    botones: [
+      ...(b ? [{ texto: 'Quitar', icono: 'basura', clase: 'btn-sec', accion: async () => {
+        if (!(await PC.preguntar({ titulo: 'Quitar la cuenta', texto: 'Ya no saldrá para pagar. Lo pagado antes se queda igual.', si: 'Quitar', peligro: true }))) return false;
+        PC.db.ajustes.bancos = PC.bancos().filter(y => y.id !== b.id);
+        PC.refrescar(); PC.aviso('Cuenta quitada');
+      } }] : []),
+      { texto: 'Cancelar', clase: 'btn-sec' },
+      { texto: 'Guardar', icono: 'check', clase: 'btn-pri', accion: v => {
+        const num = PC.$('#bn-n', v).value.replace(/\D/g, '');
+        if (num.length !== 4) { PC.aviso('Escriba los últimos 4 números', 'error'); return false; }
+        const datos = { banco: PC.$('#bn-b', v).value, tipo: PC.$('#bn-t', v).value, num, nombre: PC.$('#bn-nom', v).value.trim() };
+        if (b) Object.assign(b, datos); else PC.bancos().push({ id: PC.id('b'), ...datos });
+        PC.refrescar(); PC.aviso('Cuenta guardada');
+      } }
+    ]
+  });
 };
