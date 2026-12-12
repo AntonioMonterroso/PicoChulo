@@ -260,13 +260,17 @@ PC.pintarBarra = () => {
   const r = PC.ruta();
   PC.$('#barra').innerHTML = `
     <img class="barra-logo" src="img/logo-320.png" alt="">
-    <div class="barra-marca"><strong>El Pico Chulo</strong><small>${PC.fechaLarga(PC.hoy())}</small></div>
-    <button class="barra-suc" id="cambiar-suc" ${PC.esDueno() ? 'title="Cambiar de sucursal"' : 'disabled title="Solo el dueño cambia de sucursal"'}>${PC.icono('sucursal')}<span>${PC.esc(s.corto)}</span></button>
+    <div class="barra-marca"><strong>El Pico Chulo</strong><small class="bm-fecha">${PC.fechaLarga(PC.hoy())}</small><small class="bm-lugar">Retalhuleu</small></div>
+    ${PC.esDueno() ? `<div class="barra-sucs" role="group" aria-label="Sucursal">${PC.SUCURSALES.map(x => { const n = (PC.pendientes ? PC.pendientes(x.id).length : 0) + (PC.webPendDe ? PC.webPendDe(x.id) : 0); const on = x.id === s.id; return `<button class="bs-suc ${on ? 'activo' : ''}" data-bs="${x.id}" aria-pressed="${on}" title="${on ? 'Está viendo ' : 'Cambiar a '}${PC.esc(x.nombre)}">${PC.icono('sucursal')}<span>${PC.esc(x.corto)}</span>${n ? `<b class="globo" title="${n} por atender">${n}</b>` : ''}</button>`; }).join('')}</div>` : ''}
+    ${PC.esDueno() ? '' : `<span class="barra-suc" title="Sucursal de hoy">${PC.icono('sucursal')}<span>${PC.esc(s.corto)}</span></span>`}
     <span class="barra-espacio"></span>
+    ${(() => { const [a, mm, d] = PC.hoy().split('-').map(Number); const dt = new Date(a, mm - 1, d); return `<div class="barra-cal" role="img" aria-label="Hoy es ${PC.fechaLarga(PC.hoy())}" title="Hoy es ${PC.fechaLarga(PC.hoy())}"><span class="bc-mes">${PC.MESES[mm - 1].slice(0, 3)}</span><b>${d}</b><small>${PC.DIAS[dt.getDay()]}</small></div>`; })()}
+    <div class="barra-acc">
     <button class="barra-usuario" id="cambiar-persona" title="Cambiar de persona con su PIN">${PC.icono('usuario')}<span>${PC.esc(u.nombre)}</span>${PC.icono('repetir')}</button>
     <button class="btn-icono" id="ayuda" title="¿Cómo funciona esta pantalla?" aria-label="Cómo funciona esta pantalla">${PC.icono('ayuda')}</button>
     ${PC.esDueno() ? `<a class="btn-icono barra-config ${r === 'ajustes' ? 'activo' : ''}" id="config" href="#/ajustes" title="Ajustes: menú, permisos, sucursales, gastos fijos y pantalla" aria-label="Ajustes">${PC.icono('engrane')}</a>` : ''}
-    <button class="btn-icono" id="salir" title="Salir y volver a elegir sucursal" aria-label="Salir">${PC.icono('salir')}</button>`;
+    <button class="btn-icono" id="salir" title="Salir y volver a elegir sucursal" aria-label="Salir">${PC.icono('salir')}</button>
+    </div>`;
   const nLl = (PC.pendientes ? PC.pendientes(PC.sucActual()).length : 0) + (PC.webPend ? PC.webPend().length : 0);
   const menu = PC.menuDe();
   const nTr = (PC.db.traslados || []).filter(t => t.estado === 'camino').length;
@@ -274,13 +278,13 @@ PC.pintarBarra = () => {
   const enlaces = m => `<a href="#/${m.id}" class="${act === m.id ? 'activo' : ''}" title="Ir a ${m.nombre}">${PC.icono(m.icono)}${m.id === 'sucursales' && nTr ? `<b class="globo" title="${nTr} en camino">${nTr}</b>` : ''}${m.id === 'caja' && nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : ''}<span>`;
   if (PC.esDueno()) {
     const m = id => PC.MENU.find(x => x.id === id);
-    const area = PC.AREAS.includes(act) ? m(act) : null;
+    const area = act !== 'compras' && PC.AREAS.includes(act) ? m(act) : null;
     const nRev = PC.alertas ? PC.alertas(PC.diasAtras(6)).length : 0;
     const a = (x, g) => `<a href="#/${x.id}" class="${act === x.id ? 'activo' : ''}" title="Ir a ${x.nombre}">${PC.icono(x.icono)}${g || ''}<span><span class="m-largo">${x.nombre}</span><span class="m-corto">${x.corto}</span></span></a>`;
     const gRev = nRev ? `<b class="globo" title="${nRev} para revisar">${nRev}</b>` : '';
     const suc = `<button class="menu-suc ${area ? 'activo' : ''}" data-areas aria-haspopup="true" aria-expanded="false" title="Vender, compras, inventario, personal, eventos y cierre de ${PC.esc(s.corto)}">${PC.icono('sucursal')}${nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : ''}<span><span class="ms-nom">${PC.esc(s.corto)}</span>${area ? `<span class="ms-area"> · ${area.corto}</span>` : ''}</span>${PC.icono('abajo', 'ms-flecha')}</button>`;
     const html = a(m('sucursales')) + a(m('compras')) + a(m('revisar'), gRev) + suc;
-    PC.$('#menu').innerHTML = html;
+    PC.$('#menu').innerHTML = a(m('sucursales')) + a(m('compras')) + a(m('revisar'), gRev) + '<span class="menu-sep" aria-hidden="true"></span><div class="menu-grupo" role="group" aria-label="Áreas de ${PC.esc(s.nombre)}">' + PC.AREAS.filter(id => id !== 'compras').map(id => a(m(id), id === 'caja' && nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : '')).join('') + `<span class="menu-de" title="Estas pestañas son de ${PC.esc(s.nombre)}">${PC.icono('sucursal')}<span><small>Sucursal</small>${PC.esc(s.corto)}</span></span></div>`;
     PC.$('#nav-movil').innerHTML = html;
     PC.$('#nav-movil').style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
     PC.$$('.menu-suc').forEach(b => b.onclick = () => PC.abrirAreas(b));
@@ -296,8 +300,16 @@ PC.pintarBarra = () => {
   PC.$('#ayuda').onclick = () => PC.recorrido();
   PC.$('#cambiar-persona').onclick = PC.cambiarPersona;
   PC.$('#salir').onclick = () => { PC.ponerSesion(null); PC.estado.cuentaId = null; PC.estado.sueldos = null; location.hash = ''; PC.aplicarTema(); PC.pintarEntrada(); };
+  PC.$$('[data-bs]').forEach(b => b.onclick = () => {
+    if (b.dataset.bs === PC.sucActual()) return;
+    if (PC.cerrarAreas) PC.cerrarAreas();
+    PC.ponerSesion({ ...PC.sesion(), suc: b.dataset.bs });
+    PC.estado.cuentaId = null; PC.estado.borrador = null;
+    PC.pintar();
+    PC.aviso('Ahora en ' + PC.suc(b.dataset.bs).corto);
+  });
   const cs = PC.$('#cambiar-suc');
-  if (PC.esDueno()) { cs.setAttribute('data-areas', ''); cs.setAttribute('aria-haspopup', 'true'); cs.setAttribute('aria-expanded', 'false'); cs.onclick = () => PC.abrirAreas(cs); }
+  if (PC.esDueno() && cs) { cs.setAttribute('data-areas', ''); cs.setAttribute('aria-haspopup', 'true'); cs.setAttribute('aria-expanded', 'false'); cs.onclick = () => PC.abrirAreas(cs); }
 };
 
 PC.abrirAreas = btn => {
