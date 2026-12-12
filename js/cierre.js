@@ -50,7 +50,7 @@ PC.vistas.cierre = cont => {
         <div class="tarjeta"><div class="tarjeta-cab"><span class="cinta">${PC.icono('dinero')}Efectivo en caja</span></div><div class="tarjeta-cuerpo" style="display:grid;gap:14px">
           <div class="cuenta-lineas">
             <div class="l"><span>Fondo con que abrió</span><span>${PC.q(r.fondo)}</span></div>
-            <div class="l mas"><span>Ventas en efectivo</span><span>${PC.q(r.porForma.efectivo)}</span></div>
+            <div class="l mas"><span>Ventas en efectivo${Object.keys(r.efMeseros).length ? `<span class="sub">incluye lo que cobraron en mesa: ${Object.entries(r.efMeseros).map(([id, q]) => PC.esc((PC.persona(id) || {}).nombre || '') + ' ' + PC.q(q)).join(', ')}</span>` : ''}</span><span>${PC.q(r.porForma.efectivo)}</span></div>
             <div class="l mas"><span>Propinas en efectivo</span><span>${PC.q(r.propinaForma.efectivo)}</span></div>
             ${r.eventosForma.efectivo ? `<div class="l mas"><span>Eventos cobrados en efectivo</span><span>${PC.q(r.eventosForma.efectivo)}</span></div>` : ''}
             <div class="l menos"><span>Compras pagadas de la caja</span><span>− ${PC.q(r.comprasCaja)}</span></div>
@@ -91,7 +91,7 @@ PC.vistas.cierre = cont => {
             <td data-l="Hora">${v.hora}</td>
             <td data-l="Dónde">${PC.esc(PC.destinoTexto(v))}</td>
             <td data-l="Productos" style="max-width:320px">${v.items.map(i => i.cant + ' ' + PC.esc(i.nombre)).join(', ')}</td>
-            <td data-l="Pago">${(PC.FORMAS.find(f => f.id === v.forma) || {}).nombre}</td>
+            <td data-l="Pago">${PC.formaNombre(v.forma)}</td>
             <td class="der"><b>${PC.q(v.total)}</b></td>
             <td class="acc"><button class="btn-icono" data-ver="${v.id}" title="Ver y volver a imprimir el ticket" aria-label="Ver ticket">${PC.icono('ojo')}</button>${v.anulada ? '' : `<button class="btn-icono" data-anular="${v.id}" title="Anular esta venta (pide PIN del dueño)" aria-label="Anular">${PC.icono('x')}</button>`}</td>
           </tr>`).join('')}</tbody>

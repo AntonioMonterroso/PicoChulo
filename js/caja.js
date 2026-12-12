@@ -238,8 +238,9 @@ PC.pintarCuenta = animar => {
     <div class="cuenta-pie">
       <div class="cuenta-total"><span>${n ? PC.num(n) + (n === 1 ? ' producto' : ' productos') : 'Total'}</span><strong id="total-cuenta">${PC.q(total)}</strong></div>
       ${mesero ? `<div class="cuenta-botones mesero">
-        <button class="btn btn-sec" id="pedir-cuenta" ${c.items.length && !c.pidioCuenta ? '' : 'disabled'} title="Avisar a la caja que la mesa pide la cuenta">${PC.icono('dinero')}<span>${c.pidioCuenta ? 'Cuenta pedida' : 'Pedir la cuenta'}</span></button>
         <button class="btn btn-pri btn-grande" id="cocina" ${pendientes ? '' : 'disabled'} title="Mandar lo nuevo a la cocina">${PC.icono('cocina')}<span>Mandar a cocina${pendientes ? ' (' + pendientes + ')' : ''}</span></button>
+        <button class="btn btn-sec" id="precuenta" ${c.items.length ? '' : 'disabled'} title="Imprimir la cuenta para que la revise el cliente">${PC.icono('impresora')}<span>Cuenta</span></button>
+        <button class="btn btn-cafe" id="cobrar" ${c.items.length && !pendientes ? '' : 'disabled'} title="${pendientes ? 'Primero mande lo nuevo a la cocina' : 'Cobrar en la mesa'}">${PC.icono('dinero')}<span>Cobrar ${PC.q(total)}</span></button>
       </div>` : `<div class="cuenta-botones">
         <button class="btn btn-sec" id="cocina" ${c.items.length ? '' : 'disabled'} title="${pendientes ? 'Imprimir la comanda de lo que falta mandar a cocina' : 'Todo ya está en cocina'}">${PC.icono('cocina')}<span>Cocina${pendientes ? ' (' + pendientes + ')' : ''}</span></button>
         <button class="btn btn-sec" id="precuenta" ${c.items.length ? '' : 'disabled'} title="Imprimir la cuenta para que la revise el cliente">${PC.icono('impresora')}<span>Cuenta</span></button>
@@ -276,12 +277,12 @@ PC.pintarCuenta = animar => {
   PC.$('#cocina').onclick = () => PC.mandarCocina(c);
   const pc = PC.$('#pedir-cuenta');
   if (pc) pc.onclick = () => { PC.abrirHoja(false); c.pidioCuenta = true; PC.guardar(); PC.aviso('La caja ya sabe que la mesa ' + c.mesa + ' pide la cuenta'); location.hash = '#/mesero'; };
-  if (mesero) { PC.$('#cobrar') && PC.$('#cobrar').remove(); return; }
   PC.$('#precuenta').onclick = () => {
     if (c.tipo === 'mesa') { c.pidioCuenta = true; PC.guardar(); }
     PC.mostrarTicket('Cuenta para el cliente', PC.ticketPrecuenta(c));
   };
-  PC.$('#cobrar').onclick = () => PC.cobrar(c);
+  PC.$('#cobrar').onclick = () => { PC.abrirHoja(false); PC.cobrar(c); };
+  if (mesero) return;
   if (PC.db.cuentas.includes(c) && c.tipo === 'llevar') PC.conectarTablero(caja);
   PC.pintarAbiertas();
   if (PC.ruta() === 'caja') PC.sincRuta();
@@ -365,126 +366,290 @@ PC.mandarCocina = c => {
   PC.mostrarTicket('Comanda para la cocina', html);
 };
 
+PC.COLOR_PERSONA = ['#E8833A', '#3F9A5B', '#3C7CC4', '#B5539A', '#C9A227', '#7A5AC8', '#D14B3F', '#2E9AA0'];
+
 PC.cobrar = c => {
-  const subtotal = PC.totalItems(c.items);
-  const st = { forma: 'efectivo', propina: 0, propPct: 0, descuento: 0, recibido: '', personas: 1, imprimir: true, boleta: '' };
+  const r2 = n => Math.round(n * 100) / 100;
+  const r3 = n => Math.round(n * 1000) / 1000;
+  const sub = () => PC.totalItems(c.items);
+  const sub0 = sub();
+  const g = c.cobro;
+  const st = {
+    modo: g ? 'iguales' : 'junto', n: g ? g.n : 2,
+    propRate: g ? g.propRate : 0, descRate: g ? g.descRate : 0, autorizo: g ? g.autorizo : null, pp: g && g.propRate ? 'fijo' : '0',
+    imprimir: true, nPers: 2, activa: 0, abierta: null, pagadas: [], M: 0, pw: null
+  };
+  const nuevoPw = () => ({ forma: 'efectivo', recibido: '', boleta: '', mixEf: '', mixOtra: 'tarjeta' });
+  st.pw = nuevoPw();
+  let unidades = [];
+  c.items.forEach(it => { let r = it.cant; while (r > 0.0001) { const f = Math.min(1, r); unidades.push({ it, frac: f, duenos: [], partido: false }); r = r3(r - f); } });
+  const montoDe = s => r2(r2(s) - r2(s * st.descRate) + r2(s * st.propRate));
+  const T = () => montoDe(sub());
+  const pagados = () => (c.cobro && c.cobro.pagados) || [];
+  const yaPagado = () => r2(pagados().reduce((a, ps) => a + ps.reduce((b, x) => b + x.monto, 0), 0));
+  const parteIgual = () => { const q = st.n - pagados().length; return q > 0 ? r2((T() - yaPagado()) / q) : 0; };
+  const precioU = u => u.it.precio * u.frac;
+  const cuota = u => u.frac / (u.partido ? 2 : 1);
+  const subP = p => unidades.reduce((a, u) => a + (u.duenos.includes(p) ? u.it.precio * cuota(u) : 0), 0);
+  const sinAsignar = () => r2(unidades.reduce((a, u) => a + precioU(u) * (1 - Math.min(1, u.duenos.length / (u.partido ? 2 : 1))), 0));
+  const bloqueado = () => pagados().length > 0;
+
   const { v, cerrar } = PC.ventana({
-    titulo: 'Cobrar · ' + PC.destinoTexto(c), ancho: 560,
-    cuerpo: `<div class="formas">${PC.FORMAS.map(f => `<button class="forma ${f.id === st.forma ? 'activo' : ''}" data-f="${f.id}" title="Cobrar con ${f.nombre.toLowerCase()}">${PC.icono(f.icono)}<span>${f.nombre}</span></button>`).join('')}</div>
-      <div id="cb-forma"></div>
-      <div class="campo"><span>Propina</span><div class="chips">
-        <button class="chip activo" data-pp="0" title="Sin propina">Sin propina</button>
-        <button class="chip" data-pp="5" title="Propina del 5 %">5 %</button>
-        <button class="chip" data-pp="10" title="Propina del 10 %">10 %</button>
-        <button class="chip" data-pp="otra" title="Escribir la propina">Otra</button>
-      </div><input class="entrada oculto" id="cb-prop" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Propina en Q"></div>
-      <div class="chips">
-        <button class="btn btn-sec btn-chico" id="cb-desc" title="Aplicar un descuento (pide PIN del dueño)">${PC.icono('candado')}<span>Descuento</span></button>
-        <span class="cant" title="Dividir la cuenta en partes iguales"><button id="cb-menos" aria-label="Una persona menos">${PC.icono('menos')}</button><b id="cb-pers">1</b><button id="cb-mas" aria-label="Una persona más">${PC.icono('mas')}</button></span>
-        <span style="align-self:center;color:var(--texto-2);font-weight:700;font-size:14px" id="cb-pers-txt">Paga una persona</span>
+    titulo: 'Cobrar · ' + PC.destinoTexto(c), ancho: 640,
+    cuerpo: `<div class="cb-modos" role="group" aria-label="Cómo pagan">
+        <button data-modo="junto" title="Una sola persona paga todo">${PC.icono('dinero')}<span>Todo junto</span></button>
+        <button data-modo="iguales" title="Se divide el total en partes iguales">${PC.icono('dividir')}<span>Partes iguales</span></button>
+        <button data-modo="persona" title="Cada quien paga lo suyo">${PC.icono('usuario')}<span>Por persona</span></button>
       </div>
+      <div class="cb-extras">
+        <div class="chips" id="cb-props">
+          <button class="chip" data-pp="0" title="Sin propina">Sin propina</button>
+          <button class="chip" data-pp="5" title="Propina del 5 %">5 %</button>
+          <button class="chip" data-pp="10" title="Propina del 10 %">10 %</button>
+          <button class="chip" data-pp="otra" title="Escribir la propina">Otra</button>
+        </div>
+        <button class="btn btn-sec btn-chico" id="cb-desc" title="Aplicar un descuento (pide PIN del dueño)">${PC.icono('candado')}<span>Descuento</span></button>
+      </div>
+      <input class="entrada oculto" id="cb-prop" type="number" inputmode="decimal" min="0" step="0.5" placeholder="Propina en Q" aria-label="Propina en Q">
+      <div id="cb-zona"></div>
       <div class="resumen-cobro" id="cb-res"></div>
       <label class="casilla"><input type="checkbox" id="cb-imp" checked> Imprimir el ticket del cliente</label>`,
-    botones: [
-      { texto: 'Cancelar', clase: 'btn-sec' },
-      { texto: 'Cobrar', icono: 'check', clase: 'btn-pri', accion: () => { if (!listo()) return false; terminar(); } }
-    ]
+    botones: [{ texto: 'Cerrar', clase: 'btn-sec' }]
   });
-  const btnCobrar = PC.$$('.ventana-pie .btn-pri', v).pop();
-  const total = () => Math.max(0, subtotal - st.descuento) + st.propina;
-  const listo = () => {
-    if (st.forma !== 'efectivo') return true;
-    const r = parseFloat(st.recibido);
-    return !st.recibido || r >= total() - 0.001;
+
+  const pagoHtml = M => {
+    const pw = st.pw;
+    const ops = [...new Set([Math.ceil(M), Math.ceil(M / 50) * 50, Math.ceil(M / 100) * 100, 200].filter(x => x >= M))].slice(0, 4);
+    let det;
+    if (pw.forma === 'efectivo') det = `<label class="campo"><span>¿Con cuánto paga?</span><input class="entrada" data-pw="recibido" type="number" inputmode="decimal" min="0" step="1" placeholder="Vacío = exacto" value="${pw.recibido}"></label>
+      <div class="billetes">${ops.map(o => `<button class="chip" data-billete="${o}" title="Paga con ${PC.q(o)}">${o === M ? 'Exacto' : PC.q(o)}</button>`).join('')}</div>`;
+    else if (pw.forma === 'mixto') det = `<label class="campo"><span>Paga en efectivo (Q)</span><input class="entrada" data-pw="mixEf" type="number" inputmode="decimal" min="0" step="1" placeholder="0.00" value="${pw.mixEf}"></label>
+      <div class="campo"><span>El resto <b data-resto></b> con</span><div class="chips">${['tarjeta', 'transferencia'].map(f => `<button class="chip ${pw.mixOtra === f ? 'activo' : ''}" data-mixotra="${f}" title="El resto con ${f}">${PC.icono(f === 'tarjeta' ? 'tarjeta' : 'banco')}<span>${f === 'tarjeta' ? 'Tarjeta' : 'Transferencia'}</span></button>`).join('')}</div></div>`;
+    else det = `<label class="campo"><span>${pw.forma === 'tarjeta' ? 'No. de autorización del voucher' : 'No. de boleta o referencia'} (opcional)</span><input class="entrada" data-pw="boleta" maxlength="30" value="${PC.esc(pw.boleta)}" placeholder="Ej.: 012345"></label>`;
+    return `<div class="cb-pago">
+      <div class="formas">${[...PC.FORMAS, { id: 'mixto', nombre: 'Mixto', icono: 'dividir' }].map(f => `<button class="forma ${f.id === pw.forma ? 'activo' : ''}" data-forma="${f.id}" title="${f.id === 'mixto' ? 'Una parte en efectivo y el resto con tarjeta o transferencia' : 'Cobrar con ' + f.nombre.toLowerCase()}">${PC.icono(f.icono)}<span>${f.nombre}</span></button>`).join('')}</div>
+      ${det}
+      <div class="cb-vuelto" data-vuelto></div>
+      <button class="btn btn-pri btn-grande cb-ok" data-ok>${PC.icono('check')}<span>Cobrar ${PC.q(M)}</span></button>
+    </div>`;
   };
-  const pintarForma = () => {
-    const f = PC.$('#cb-forma', v);
-    if (st.forma === 'efectivo') {
-      const t = total();
-      const ops = [...new Set([Math.ceil(t), Math.ceil(t / 50) * 50, Math.ceil(t / 100) * 100, 200].filter(x => x >= t))].slice(0, 4);
-      f.innerHTML = `<label class="campo"><span>¿Con cuánto paga?</span><input class="entrada" id="cb-rec" type="number" inputmode="decimal" min="0" step="1" placeholder="Vacío = exacto" value="${st.recibido}"></label>
-        <div class="billetes">${ops.map(o => `<button class="chip" data-b="${o}" title="Paga con ${PC.q(o)}">${o === Math.ceil(t) && o === t ? 'Exacto' : PC.q(o)}</button>`).join('')}</div>`;
-      PC.$('#cb-rec', v).oninput = e => { st.recibido = e.target.value; resumen(); };
-      PC.$$('[data-b]', f).forEach(b => b.onclick = () => { st.recibido = b.dataset.b; PC.$('#cb-rec', v).value = b.dataset.b; resumen(); });
-    } else if (st.forma === 'transferencia') {
-      f.innerHTML = `<label class="campo"><span>Número de boleta o referencia (opcional)</span><input class="entrada" id="cb-bol" maxlength="30" value="${PC.esc(st.boleta)}" placeholder="Ej.: 4587123"></label>`;
-      PC.$('#cb-bol', v).oninput = e => st.boleta = e.target.value.trim();
-    } else {
-      f.innerHTML = `<label class="campo"><span>Número de autorización del voucher (opcional)</span><input class="entrada" id="cb-bol" maxlength="30" value="${PC.esc(st.boleta)}" placeholder="Ej.: 012345"></label>`;
-      PC.$('#cb-bol', v).oninput = e => st.boleta = e.target.value.trim();
+  const valido = M => {
+    const pw = st.pw;
+    if (!(M > 0)) return false;
+    if (pw.forma === 'efectivo') return !pw.recibido || parseFloat(pw.recibido) >= M - 0.001;
+    if (pw.forma === 'mixto') { const ef = parseFloat(pw.mixEf) || 0; return ef > 0 && ef < M; }
+    return true;
+  };
+  const pagosDe = M => {
+    const pw = st.pw;
+    if (pw.forma === 'efectivo') return [{ forma: 'efectivo', monto: M, recibido: pw.recibido ? parseFloat(pw.recibido) : M }];
+    if (pw.forma === 'mixto') { const ef = r2(Math.min(M, parseFloat(pw.mixEf) || 0)); return [{ forma: 'efectivo', monto: ef, recibido: ef }, { forma: pw.mixOtra, monto: r2(M - ef), boleta: '' }]; }
+    return [{ forma: pw.forma, monto: M, boleta: pw.boleta }];
+  };
+  const refrescarPago = () => {
+    const M = st.M;
+    const vu = PC.$('[data-vuelto]', v);
+    if (vu) {
+      const pw = st.pw;
+      const r = parseFloat(pw.recibido) || 0;
+      vu.innerHTML = pw.forma === 'efectivo' && pw.recibido ? (r >= M - 0.001 ? `<div class="l vuelto"><span>Vuelto</span><span>${PC.q(r - M)}</span></div>` : `<div class="l falta"><span>Falta</span><span>${PC.q(M - r)}</span></div>`) : '';
+      const resto = PC.$('[data-resto]', v);
+      if (resto) resto.textContent = PC.q(Math.max(0, M - (parseFloat(pw.mixEf) || 0)));
     }
+    const ok = PC.$('[data-ok]', v);
+    if (ok) { ok.disabled = !valido(M); ok.title = valido(M) ? 'Registrar el cobro' : st.pw.forma === 'mixto' ? 'Escriba cuánto paga en efectivo' : 'Lo que recibe es menos que el total'; }
   };
+
   const resumen = () => {
-    const t = total();
-    const r = parseFloat(st.recibido) || 0;
+    const s = sub();
+    const prop = r2(s * st.propRate);
+    const desc = r2(s * st.descRate);
     let extra = '';
-    if (st.forma === 'efectivo' && st.recibido) {
-      extra = r >= t ? `<div class="l vuelto"><span>Vuelto</span><span>${PC.q(r - t)}</span></div>` : `<div class="l falta"><span>Falta</span><span>${PC.q(t - r)}</span></div>`;
-    }
+    if (st.modo === 'iguales' && pagados().length) extra = `<div class="l"><span>Ya pagaron</span><span>${PC.q(yaPagado())}</span></div><div class="l falta"><span>Falta</span><span>${PC.q(T() - yaPagado())}</span></div>`;
+    if (st.modo === 'persona') { const sa = sinAsignar(); if (sa > 0.004) extra = `<div class="l falta"><span>Sin asignar</span><span>${PC.q(montoDe(sa))}</span></div>`; }
     PC.$('#cb-res', v).innerHTML = `
-      <div class="l"><span>Subtotal</span><span>${PC.q(subtotal)}</span></div>
-      ${st.descuento ? `<div class="l"><span>Descuento</span><span>− ${PC.q(st.descuento)}</span></div>` : ''}
-      ${st.propina ? `<div class="l"><span>Propina</span><span>${PC.q(st.propina)}</span></div>` : ''}
-      <div class="l total"><span>Total</span><span>${PC.q(t)}</span></div>
-      ${st.personas > 1 ? `<div class="l"><span>Cada persona (${st.personas})</span><b>${PC.q(t / st.personas)}</b></div>` : ''}
-      ${extra}`;
-    btnCobrar.disabled = !listo();
-    btnCobrar.title = listo() ? 'Registrar el cobro' : 'Lo que recibe es menos que el total';
-    btnCobrar.querySelector('span').textContent = 'Cobrar ' + PC.q(t);
+      <div class="l"><span>Subtotal</span><span>${PC.q(s)}</span></div>
+      ${desc ? `<div class="l"><span>Descuento</span><span>− ${PC.q(desc)}</span></div>` : ''}
+      ${prop ? `<div class="l"><span>Propina</span><span>${PC.q(prop)}</span></div>` : ''}
+      <div class="l total"><span>Total</span><span>${PC.q(T())}</span></div>${extra}`;
   };
-  PC.$$('[data-f]', v).forEach(b => b.onclick = () => {
-    st.forma = b.dataset.f;
-    PC.$$('[data-f]', v).forEach(x => x.classList.toggle('activo', x === b));
-    pintarForma(); resumen();
-  });
-  PC.$$('[data-pp]', v).forEach(b => b.onclick = () => {
-    PC.$$('[data-pp]', v).forEach(x => x.classList.toggle('activo', x === b));
-    const inp = PC.$('#cb-prop', v);
-    if (b.dataset.pp === 'otra') { inp.classList.remove('oculto'); inp.focus(); st.propina = parseFloat(inp.value) || 0; }
-    else { inp.classList.add('oculto'); st.propina = Math.round(subtotal * Number(b.dataset.pp)) / 100; }
-    if (st.forma === 'efectivo') pintarForma();
+
+  const pintar = () => {
+    PC.$$('[data-modo]', v).forEach(b => { b.classList.toggle('activo', b.dataset.modo === st.modo); b.disabled = bloqueado() && b.dataset.modo !== 'iguales'; });
+    PC.$$('[data-pp]', v).forEach(b => { b.classList.toggle('activo', b.dataset.pp === st.pp || (st.pp === 'fijo' && b.dataset.pp === 'otra')); b.disabled = bloqueado(); });
+    PC.$('#cb-desc', v).disabled = bloqueado();
+    const z = PC.$('#cb-zona', v);
+    st.M = 0;
+    if (st.modo === 'junto') {
+      st.M = T();
+      z.innerHTML = pagoHtml(st.M);
+    } else if (st.modo === 'iguales') {
+      const ps = pagados();
+      const sig = ps.length;
+      st.M = sig < st.n ? (sig === st.n - 1 ? r2(T() - yaPagado()) : parteIgual()) : 0;
+      z.innerHTML = `<div class="cb-n"><span>¿Entre cuántos?</span><span class="cant"><button data-n="-1" aria-label="Uno menos" ${bloqueado() || st.n <= 2 ? 'disabled' : ''}>${PC.icono('menos')}</button><b>${st.n}</b><button data-n="1" aria-label="Uno más" ${bloqueado() || st.n >= 20 ? 'disabled' : ''}>${PC.icono('mas')}</button></span><span class="cb-n-txt">${PC.q(parteIgual() || st.M)} cada uno</span></div>
+        <ol class="cb-partes">${Array.from({ length: st.n }, (_, k) => {
+          if (k < sig) { const p = ps[k]; return `<li class="cb-parte pagada"><span class="cb-dot">${PC.icono('check')}</span><span class="cb-pt"><b>Parte ${k + 1}</b><small>${p.map(x => PC.formaNombre(x.forma)).join(' + ')}</small></span><b>${PC.q(p.reduce((a, x) => a + x.monto, 0))}</b></li>`; }
+          if (k === sig) return `<li class="cb-parte abierta"><span class="cb-dot">${k + 1}</span><span class="cb-pt"><b>Parte ${k + 1} de ${st.n}</b><small>Cobrando ahora</small></span><b>${PC.q(st.M)}</b>${pagoHtml(st.M)}</li>`;
+          return `<li class="cb-parte"><span class="cb-dot">${k + 1}</span><span class="cb-pt"><b>Parte ${k + 1}</b><small>Falta</small></span><b>${PC.q(parteIgual())}</b></li>`;
+        }).join('')}</ol>`;
+    } else {
+      const pers = Array.from({ length: st.nPers }, (_, k) => k);
+      const libres = pers.filter(p => !st.pagadas.includes(p));
+      if (st.pagadas.includes(st.activa)) st.activa = libres[0] != null ? libres[0] : 0;
+      z.innerHTML = `<div class="cb-quien">
+          <span class="cb-q-txt">Toque a la persona y luego lo que comió</span>
+          <div class="chips">${pers.map(k => `<button class="chip cb-p ${k === st.activa ? 'activo' : ''}" data-persona="${k}" style="--pc:${PC.COLOR_PERSONA[k % 8]}" ${st.pagadas.includes(k) ? 'disabled title="Ya pagó"' : `title="Asignar a la persona ${k + 1}"`}><i></i><span>Persona ${k + 1}</span></button>`).join('')}
+          <button class="chip" data-mas-persona title="Una persona más" ${st.nPers >= 8 ? 'disabled' : ''}>${PC.icono('mas')}<span>Persona</span></button></div>
+        </div>
+        <div class="cb-unidades">${unidades.map((u, k) => `<div class="cb-u ${u.duenos.length ? 'con' : ''}" style="${u.duenos.length ? '--pc:' + PC.COLOR_PERSONA[u.duenos[0] % 8] + ';--pc2:' + PC.COLOR_PERSONA[(u.duenos[1] != null ? u.duenos[1] : u.duenos[0]) % 8] : ''}">
+            <button class="cb-u-b" data-u="${k}" title="Asignar a la persona ${st.activa + 1}"><b>${u.frac < 1 ? PC.cantTxt(u.frac) + ' ' : ''}${PC.esc(u.it.nombre)}</b><small>${PC.q(precioU(u))}${u.partido ? ' · a medias' : ''}</small><span class="cb-u-d">${u.duenos.map(d => `<i style="background:${PC.COLOR_PERSONA[d % 8]}">${d + 1}</i>`).join('')}</span></button>
+            <button class="cb-medio ${u.partido ? 'activo' : ''}" data-medio="${k}" title="${u.partido ? 'Ya no partir' : 'Partir entre dos personas'}" aria-label="Partir">½</button>
+          </div>`).join('') || '<p class="cp-vacio">Ya pagaron todo</p>'}</div>
+        <ul class="cb-plista">${pers.map(k => {
+          const sp = subP(k);
+          const pagada = st.pagadas.includes(k);
+          if (st.abierta === k) st.M = montoDe(sp);
+          return `<li class="cb-pfila ${pagada ? 'pagada' : ''} ${st.abierta === k ? 'abierta' : ''}" style="--pc:${PC.COLOR_PERSONA[k % 8]}">
+            <span class="cb-dot">${pagada ? PC.icono('check') : k + 1}</span>
+            <span class="cb-pt"><b>Persona ${k + 1}</b><small>${pagada ? 'Ya pagó' : sp ? (n => n + (n === 1 ? ' cosa' : ' cosas'))(unidades.filter(u => u.duenos.includes(k)).length) : 'Nada todavía'}</small></span>
+            <b>${PC.q(pagada ? 0 : montoDe(sp))}</b>
+            ${pagada ? '' : st.abierta === k ? `<button class="btn btn-sec btn-chico" data-cobrar-p="" title="Cerrar">${PC.icono('x')}<span>Cerrar</span></button>` : `<button class="btn btn-pri btn-chico" data-cobrar-p="${k}" ${sp ? '' : 'disabled'} title="Cobrarle a la persona ${k + 1}">${PC.icono('dinero')}<span>Cobrar</span></button>`}
+            ${st.abierta === k ? pagoHtml(st.M) : ''}
+          </li>`;
+        }).join('')}</ul>`;
+    }
     resumen();
-  });
-  PC.$('#cb-prop', v).oninput = e => { st.propina = Math.max(0, parseFloat(e.target.value) || 0); resumen(); };
-  PC.$('#cb-imp', v).onchange = e => st.imprimir = e.target.checked;
-  PC.$('#cb-mas', v).onclick = () => { st.personas = Math.min(20, st.personas + 1); pers(); };
-  PC.$('#cb-menos', v).onclick = () => { st.personas = Math.max(1, st.personas - 1); pers(); };
-  const pers = () => { PC.$('#cb-pers', v).textContent = st.personas; PC.$('#cb-pers-txt', v).textContent = st.personas === 1 ? 'Paga una persona' : 'Dividir entre ' + st.personas; resumen(); };
-  PC.$('#cb-desc', v).onclick = async () => {
-    const u = await PC.pedirPin({ titulo: 'Descuento', texto: 'El descuento necesita el PIN del dueño.', rol: 'dueno' });
-    if (!u) return;
-    PC.ventana({
-      titulo: 'Descuento', ancho: 400,
-      cuerpo: `<div class="chips">${[5, 10, 15, 20].map(p => `<button class="chip" data-dp="${p}" title="Descontar ${p} %">${p} %</button>`).join('')}</div>
-        <label class="campo"><span>O un monto en Q</span><input class="entrada" id="dq" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0.00"></label>`,
-      botones: [{ texto: 'Quitar descuento', clase: 'btn-sec', accion: () => { st.descuento = 0; resumen(); } }, { texto: 'Aplicar', clase: 'btn-pri', accion: w => { st.descuento = Math.min(subtotal, parseFloat(PC.$('#dq', w).value) || 0); st.autorizo = u.id; resumen(); if (st.forma === 'efectivo') pintarForma(); } }],
-      alAbrir: (w, cer) => PC.$$('[data-dp]', w).forEach(b => b.onclick = () => { st.descuento = Math.round(subtotal * Number(b.dataset.dp)) / 100; st.autorizo = u.id; cer(); resumen(); if (st.forma === 'efectivo') pintarForma(); })
-    });
+    refrescarPago();
   };
-  const terminar = () => {
-    const t = total();
-    const ahora = new Date();
+
+  const registrar = (items, pagos, extra) => {
+    const subtotal = r2(PC.totalItems(items));
+    const desc = r2(subtotal * st.descRate);
+    const prop = r2(subtotal * st.propRate);
     PC.db.folios[c.suc] = (PC.db.folios[c.suc] || 0) + 1;
-    const items = c.items.map(it => ({ ...it, costo: PC.costoItem(it) }));
     const venta = {
-      id: PC.id('v'), folio: PC.db.folios[c.suc], suc: c.suc, fecha: PC.hoy(), hora: PC.horaDe(ahora),
-      tipo: c.tipo, mesa: c.mesa, nombre: c.nombre, tel: c.tel, entrega: c.entrega || null, dir: c.dir || '', envio: c.envio || 0, repartidor: c.repartidor || null, items, subtotal, descuento: st.descuento, propina: st.propina, total: t,
-      forma: st.forma, recibido: st.forma === 'efectivo' ? (parseFloat(st.recibido) || t) : 0, boleta: st.boleta, atendio: c.atendio,
-      usuario: PC.usuario().id, autorizoDescuento: st.autorizo || null
+      id: PC.id('v'), folio: PC.db.folios[c.suc], suc: c.suc, fecha: PC.hoy(), hora: PC.horaDe(new Date()),
+      tipo: c.tipo, mesa: c.mesa, nombre: c.nombre, tel: c.tel, entrega: c.entrega || null, dir: c.dir || '', envio: c.envio || 0, repartidor: c.repartidor || null,
+      items: items.map(it => ({ ...it, costo: PC.costoItem(it) })), subtotal, descuento: desc, propina: prop, total: r2(subtotal - desc + prop),
+      forma: pagos.length === 1 ? pagos[0].forma : 'mixto', pagos,
+      recibido: r2(pagos.filter(x => x.forma === 'efectivo').reduce((a, x) => a + (x.recibido || x.monto), 0)), boleta: (pagos.find(x => x.boleta) || {}).boleta || '',
+      atendio: c.atendio, usuario: PC.usuario().id, autorizoDescuento: st.descRate ? st.autorizo : null, ...(extra || {})
     };
     PC.db.ventas.push(venta);
     PC.aplicarVenta(venta);
+    return venta;
+  };
+  const vueltoDe = pagos => pagos.reduce((a, x) => a + (x.forma === 'efectivo' && x.recibido > x.monto ? x.recibido - x.monto : 0), 0);
+  const ticket = vt => { if (st.imprimir) PC.mostrarTicket('Ticket No. ' + String(vt.folio).padStart(5, '0'), PC.ticketVenta(vt)); };
+  const acabar = (vt, pagos) => {
     PC.db.cuentas = PC.db.cuentas.filter(x => x.id !== c.id);
-    PC.estado.cuentaId = null; PC.estado.borrador = null;
+    PC.estado.cuentaId = null; PC.estado.borrador = null; PC.estado.rapida = false;
     PC.guardar();
     PC.abrirHoja(false);
-    PC.pintarVista();
-    const vuelto = venta.forma === 'efectivo' && venta.recibido > t ? ' · vuelto ' + PC.q(venta.recibido - t) : '';
-    PC.aviso('Cobrado ' + PC.q(t) + vuelto);
-    if (st.imprimir) PC.mostrarTicket('Ticket No. ' + String(venta.folio).padStart(5, '0'), PC.ticketVenta(venta));
+    cerrar();
+    const vu = vueltoDe(pagos);
+    setTimeout(() => {
+      PC.pintarVista();
+      PC.aviso('Cobrado ' + PC.q(vt.total) + (vu > 0.004 ? ' · vuelto ' + PC.q(vu) : ''));
+      PC.trasVolver(() => ticket(vt));
+    }, 80);
   };
-  pintarForma();
-  resumen();
+  const cobrarAbierto = () => {
+    const M = st.M;
+    if (!valido(M)) return;
+    const pagos = pagosDe(M);
+    if (st.modo === 'junto') { acabar(registrar(c.items, pagos), pagos); return; }
+    if (st.modo === 'iguales') {
+      if (!c.cobro) c.cobro = { n: st.n, propRate: st.propRate, descRate: st.descRate, autorizo: st.autorizo, pagados: [] };
+      c.cobro.pagados.push(pagos);
+      if (c.cobro.pagados.length >= st.n) {
+        const todos = c.cobro.pagados.flat();
+        delete c.cobro;
+        acabar(registrar(c.items, todos, { partes: st.n }), todos);
+        return;
+      }
+      PC.fijarCuenta(c); PC.guardar();
+      const vu = vueltoDe(pagos);
+      PC.aviso('Parte ' + c.cobro.pagados.length + ' de ' + st.n + ' cobrada' + (vu > 0.004 ? ' · vuelto ' + PC.q(vu) : ''));
+      st.pw = nuevoPw(); pintar(); PC.pintarCuenta();
+      return;
+    }
+    const k = st.abierta;
+    const mapa = new Map();
+    unidades.filter(u => u.duenos.includes(k)).forEach(u => mapa.set(u.it, r3((mapa.get(u.it) || 0) + cuota(u))));
+    const items = [...mapa].map(([it, cant]) => ({ ...it, cant }));
+    const vt = registrar(items, pagos, { persona: 'Persona ' + (k + 1) });
+    unidades.forEach(u => {
+      if (!u.duenos.includes(k)) return;
+      const q = cuota(u);
+      u.it.cant = r3(u.it.cant - q);
+      u.frac = r3(u.frac - q);
+      u.duenos = u.duenos.filter(d => d !== k);
+      u.partido = false;
+    });
+    unidades = unidades.filter(u => u.frac > 0.0001);
+    c.items = c.items.filter(it => it.cant > 0.0001);
+    st.pagadas.push(k);
+    if (!c.items.length) { acabar(vt, pagos); return; }
+    PC.fijarCuenta(c); PC.guardar();
+    const vu = vueltoDe(pagos);
+    PC.aviso('Persona ' + (k + 1) + ' pagó ' + PC.q(vt.total) + (vu > 0.004 ? ' · vuelto ' + PC.q(vu) : ''));
+    st.abierta = null; st.pw = nuevoPw();
+    pintar(); PC.pintarProductos(); PC.pintarCuenta();
+    ticket(vt);
+  };
+
+  v.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || !v.contains(b) || b.disabled) return;
+    const d = b.dataset;
+    if (d.modo) { st.modo = d.modo; st.abierta = null; st.pw = nuevoPw(); pintar(); }
+    else if (d.pp != null) {
+      const inp = PC.$('#cb-prop', v);
+      st.pp = d.pp;
+      if (d.pp === 'otra') { inp.classList.remove('oculto'); inp.focus(); st.propRate = sub() ? (parseFloat(inp.value) || 0) / sub() : 0; }
+      else { inp.classList.add('oculto'); st.propRate = Number(d.pp) / 100; }
+      pintar();
+    }
+    else if (d.n) { st.n = Math.max(2, Math.min(20, st.n + Number(d.n))); pintar(); }
+    else if (d.persona) { st.activa = Number(d.persona); pintar(); }
+    else if (d.masPersona != null) { if (st.nPers < 8) { st.activa = st.nPers; st.nPers++; } pintar(); }
+    else if (d.u) {
+      const u = unidades[Number(d.u)];
+      const p = st.activa;
+      if (st.pagadas.includes(p)) return;
+      if (u.duenos.includes(p)) u.duenos = u.duenos.filter(x => x !== p);
+      else if (u.partido && u.duenos.length < 2) u.duenos.push(p);
+      else u.duenos = [p];
+      pintar();
+    }
+    else if (d.medio) { const u = unidades[Number(d.medio)]; u.partido = !u.partido; if (!u.partido) u.duenos = u.duenos.slice(0, 1); pintar(); }
+    else if (d.cobrarP != null) { st.abierta = d.cobrarP === '' ? null : Number(d.cobrarP); st.pw = nuevoPw(); pintar(); }
+    else if (d.forma) { st.pw.forma = d.forma; pintar(); }
+    else if (d.billete) { st.pw.recibido = d.billete; const i = PC.$('[data-pw="recibido"]', v); if (i) i.value = d.billete; refrescarPago(); }
+    else if (d.mixotra) { st.pw.mixOtra = d.mixotra; pintar(); }
+    else if (d.ok != null) cobrarAbierto();
+  });
+  v.addEventListener('input', e => {
+    const k = e.target.dataset && e.target.dataset.pw;
+    if (k) { st.pw[k] = e.target.value; refrescarPago(); return; }
+    if (e.target.id === 'cb-prop') { st.propRate = sub() ? Math.max(0, parseFloat(e.target.value) || 0) / sub() : 0; const z = PC.$('#cb-zona', v); pintar(); PC.$('#cb-prop', v).focus(); }
+  });
+  PC.$('#cb-imp', v).onchange = e => st.imprimir = e.target.checked;
+  PC.$('#cb-desc', v).onclick = async () => {
+    const u = await PC.pedirPin({ titulo: 'Descuento', texto: 'El descuento necesita el PIN del dueño.', rol: 'dueno' });
+    if (!u) return;
+    const s = sub();
+    PC.ventana({
+      titulo: 'Descuento', ancho: 400,
+      cuerpo: `<div class="chips">${[5, 10, 15, 20].map(x => `<button class="chip" data-dp="${x}" title="Descontar ${x} %">${x} %</button>`).join('')}</div>
+        <label class="campo"><span>O un monto en Q</span><input class="entrada" id="dq" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0.00"></label>`,
+      botones: [{ texto: 'Quitar descuento', clase: 'btn-sec', accion: () => { st.descRate = 0; pintar(); } }, { texto: 'Aplicar', clase: 'btn-pri', accion: w => { st.descRate = s ? Math.min(s, parseFloat(PC.$('#dq', w).value) || 0) / s : 0; st.autorizo = u.id; pintar(); } }],
+      alAbrir: (w, cer) => PC.$$('[data-dp]', w).forEach(b => b.onclick = () => { st.descRate = Number(b.dataset.dp) / 100; st.autorizo = u.id; cer(); pintar(); })
+    });
+  };
+  pintar();
 };
 
 PC.botonesLlevar = c => {

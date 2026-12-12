@@ -10,19 +10,20 @@ PC.ticketCabeza = suc => {
 PC.lineasItems = items => items.map(it => {
   const p = PC.producto(it.pid);
   const det = p && p.libre ? ` (${PC.num(it.libras, 2)} lb)` : '';
-  return `<div class="l"><span>${it.cant} ${PC.esc(it.nombre)}${det}</span><span>${PC.q(it.precio * it.cant)}</span></div>${it.nota ? `<div class="nota">· ${PC.esc(it.nota)}</div>` : ''}`;
+  return `<div class="l"><span>${PC.cantTxt(it.cant)} ${PC.esc(it.nombre)}${det}</span><span>${PC.q(it.precio * it.cant)}</span></div>${it.nota ? `<div class="nota">· ${PC.esc(it.nota)}</div>` : ''}`;
 }).join('');
 
 PC.destinoTexto = c => c.tipo === 'mesa' ? 'Mesa ' + c.mesa : c.tipo === 'llevar' ? (c.entrega === 'domicilio' ? 'A domicilio' : 'Para llevar') + (c.nombre ? ' · ' + c.nombre : '') : 'Mostrador';
 
 PC.ticketVenta = v => {
-  const forma = (PC.FORMAS.find(f => f.id === v.forma) || {}).nombre || '';
+  const forma = PC.formaNombre(v.forma);
   const at = PC.persona(v.atendio);
   return `${PC.ticketCabeza(v.suc)}
     <div class="raya"></div>
     <div class="l"><span>Ticket</span><span>No. ${String(v.folio).padStart(5, '0')}</span></div>
     <div class="l"><span>${PC.fechaCorta(v.fecha)}</span><span>${v.hora}</span></div>
     <div class="l"><span>${PC.esc(PC.destinoTexto(v))}</span><span>${at ? 'Atendió ' + PC.esc(at.nombre) : ''}</span></div>
+    ${v.persona ? `<div class="centro">Cuenta separada · ${PC.esc(v.persona)}</div>` : ''}
     ${v.anulada ? '<div class="centro grande">*** ANULADO ***</div>' : ''}
     <div class="raya"></div>
     ${v.entrega === 'domicilio' && v.dir ? `<div>Entregar en: ${PC.esc(v.dir)}</div><div class="raya"></div>` : ''}
@@ -32,8 +33,8 @@ PC.ticketVenta = v => {
     ${v.descuento ? `<div class="l"><span>Descuento</span><span>− ${PC.q(v.descuento)}</span></div>` : ''}
     ${v.propina ? `<div class="l"><span>Propina</span><span>${PC.q(v.propina)}</span></div>` : ''}
     <div class="l grande"><span>TOTAL</span><span>${PC.q(v.total)}</span></div>
-    <div class="l"><span>Pagó con ${forma.toLowerCase()}</span><span>${v.forma === 'efectivo' && v.recibido ? PC.q(v.recibido) : ''}</span></div>
-    ${v.forma === 'efectivo' && v.recibido > v.total ? `<div class="l"><span>Vuelto</span><span>${PC.q(v.recibido - v.total)}</span></div>` : ''}
+    ${v.pagos && v.pagos.length > 1 ? `${v.partes ? `<div>Pagado en ${v.partes} partes iguales</div>` : ''}${v.pagos.map(x => `<div class="l"><span>${PC.esc(PC.formaNombre(x.forma))}</span><span>${PC.q(x.monto)}</span></div>${x.forma === 'efectivo' && x.recibido > x.monto + 0.004 ? `<div class="l"><span>· recibió ${PC.q(x.recibido)}</span><span>vuelto ${PC.q(x.recibido - x.monto)}</span></div>` : ''}`).join('')}` : `<div class="l"><span>Pagó con ${forma.toLowerCase()}</span><span>${v.forma === 'efectivo' && v.recibido ? PC.q(v.recibido) : ''}</span></div>
+    ${v.forma === 'efectivo' && v.recibido > v.total ? `<div class="l"><span>Vuelto</span><span>${PC.q(v.recibido - v.total)}</span></div>` : ''}`}
     ${v.boleta ? `<div class="l"><span>Boleta</span><span>${PC.esc(v.boleta)}</span></div>` : ''}
     <div class="raya"></div>
     <div class="centro">¡Gracias por su visita!</div>

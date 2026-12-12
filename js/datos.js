@@ -147,6 +147,8 @@ PC.WIFI = {
 
 PC.CLAVE_LLAMADAS = 'picochulo.llamadas';
 
+PC.formaNombre = id => id === 'mixto' ? 'Mixto' : (PC.FORMAS.find(f => f.id === id) || {}).nombre || '';
+PC.cantTxt = n => Math.abs(n - Math.round(n)) < 0.001 ? String(Math.round(n)) : Math.abs(n - 0.5) < 0.001 ? '½' : PC.num(n, 2);
 PC.FORMAS = [
   { id: 'efectivo', nombre: 'Efectivo', icono: 'dinero' },
   { id: 'transferencia', nombre: 'Transferencia', icono: 'banco' },
@@ -252,7 +254,7 @@ PC.resumenDia = (suc, fecha) => {
   const r = {
     ventas, anuladas, compras, gastos, cazos,
     vendido: 0, propinas: 0, descuentos: 0, costoVendido: 0,
-    porForma: { efectivo: 0, transferencia: 0, tarjeta: 0 },
+    porForma: { efectivo: 0, transferencia: 0, tarjeta: 0 }, efMeseros: {},
     propinaForma: { efectivo: 0, transferencia: 0, tarjeta: 0 },
     propinaPor: {},
     comprasTotal: 0, comprasCaja: 0, gastosTotal: 0, gastosCaja: 0,
@@ -264,8 +266,15 @@ PC.resumenDia = (suc, fecha) => {
     r.vendido += neto;
     r.descuentos += v.descuento || 0;
     r.propinas += v.propina || 0;
-    r.porForma[v.forma] = (r.porForma[v.forma] || 0) + neto;
-    r.propinaForma[v.forma] = (r.propinaForma[v.forma] || 0) + (v.propina || 0);
+    const partes = v.pagos && v.pagos.length ? v.pagos : [{ forma: v.forma, monto: v.total }];
+    const base = partes.reduce((a, x) => a + x.monto, 0) || 1;
+    partes.forEach(x => {
+      const peso = x.monto / base;
+      r.porForma[x.forma] = (r.porForma[x.forma] || 0) + neto * peso;
+      r.propinaForma[x.forma] = (r.propinaForma[x.forma] || 0) + (v.propina || 0) * peso;
+      const quien = PC.persona(v.usuario);
+      if (x.forma === 'efectivo' && quien && quien.tipo === 'mesero') r.efMeseros[quien.id] = (r.efMeseros[quien.id] || 0) + x.monto;
+    });
     if (v.propina) r.propinaPor[v.atendio || 'sin'] = (r.propinaPor[v.atendio || 'sin'] || 0) + v.propina;
     v.items.forEach(it => {
       r.costoVendido += it.costo != null ? it.costo : PC.costoItem(it);

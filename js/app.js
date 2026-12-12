@@ -141,7 +141,7 @@ PC.sincRuta = () => PC.trasVolver(() => {
   if (location.hash === h) return;
   const lista = PC.hashDe('caja', '');
   const p = PC.pasos();
-  if (v === 'caja' && h === lista && p[p.length - 2] === lista) { history.back(); return; }
+  if (v === 'caja' && h === lista && p[p.length - 2] === lista) { PC.ignorarPop = true; history.back(); return; }
   if (v === 'caja' && location.hash === lista) { history.pushState(null, '', h); PC.anotarPaso(h); return; }
   history.replaceState(history.state, '', h); PC.anotarPaso(h, true);
 });
