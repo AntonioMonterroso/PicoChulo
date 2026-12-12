@@ -51,6 +51,7 @@ PC.ICONOS = {
   fuego: '<path d="M12 21c-4 0-7-2.5-7-6.5 0-3.5 3-5.5 3-9 2 1 4 3 4 5 1-1 1.5-2.5 1.5-3.5 2.5 2 4.5 4.5 4.5 7.5 0 4-3 6.5-7 6.5z"/>',
   equipo: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14a6.5 6.5 0 0 1 3.5 6"/>',
   entrar: '<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5"/><path d="M10 7l5 5-5 5"/><path d="M15 12H3"/>',
+  descargar: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
   calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   regalo: '<rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M3 13h18M12 9v12"/><path d="M12 9C10 5 6 5 6 7.5S9 9 12 9zM12 9c2-4 6-4 6-1.5S15 9 12 9z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',

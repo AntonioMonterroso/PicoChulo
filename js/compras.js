@@ -90,7 +90,9 @@ document.addEventListener('change', e => {
 PC.vistas.compras = cont => {
   if (!PC.esDueno()) return PC.comprasCaja(cont);
   const suc = PC.sucActual();
-  const hoy = PC.hoy();
+  if (!PC.estado.comprasFecha || PC.estado.comprasFecha > PC.hoy()) PC.estado.comprasFecha = PC.hoy();
+  const hoy = PC.estado.comprasFecha;
+  const esHoy = hoy === PC.hoy();
   const sub = PC.estado.sub.compras || 'compras';
   const compras = PC.delDia('compras', suc, hoy).map((x, k) => [x, k]).sort((a, b) => b[0].hora.localeCompare(a[0].hora) || b[1] - a[1]).map(x => x[0]);
   const gastos = PC.delDia('gastos', suc, hoy).map((x, k) => [x, k]).sort((a, b) => b[0].hora.localeCompare(a[0].hora) || b[1] - a[1]).map(x => x[0]);
@@ -101,18 +103,25 @@ PC.vistas.compras = cont => {
   const manteca = compras.filter(c => c.insumo === 'manteca').reduce((a, c) => a + c.total, 0);
   cont.innerHTML = `
     <div class="cabeza">
-      <div><h1>Compras y gastos</h1><p>${PC.fechaLarga(hoy)} · ${PC.esc(PC.suc(suc).corto)}</p></div>
+      <div><h1>Compras y gastos</h1><p>${PC.esc(PC.suc(suc).corto)}</p></div>
       <div class="acciones">
+        <button class="btn btn-sec" id="cp-reporte" title="Reporte de compras y gastos para Excel o PDF">${PC.icono('descargar')}<span>Reporte</span></button>
         <button class="btn btn-pri" id="lo-de-siempre" title="Cargar la lista de compra diaria con las cantidades y precios de costumbre">${PC.icono('repetir')}<span>Costos diarios</span></button>
         <button class="btn btn-sec" id="nueva-compra" title="Agregar una compra de insumos">${PC.icono('mas')}<span>Compra</span></button>
         <button class="btn btn-sec" id="nuevo-gasto" title="Agregar un gasto (flete, luz, sueldos…)">${PC.icono('mas')}<span>Gasto</span></button>
       </div>
     </div>
+    <div class="cg-dia">
+      <button class="btn-icono cg-flecha" id="cg-ant" title="Ver el día anterior" aria-label="Día anterior">${PC.icono('atras')}</button>
+      <label class="cg-fecha" title="Elegir otro día">${PC.icono('calendario')}<span><b>${esHoy ? 'Hoy' : PC.diaRelativo(hoy) || PC.fechaLarga(hoy).split(' ')[0]}</b><small>${PC.fechaLarga(hoy)}</small></span><input type="date" id="cg-fecha" value="${hoy}" max="${PC.hoy()}" aria-label="Elegir el día"></label>
+      <button class="btn-icono cg-flecha" id="cg-sig" title="Ver el día siguiente" aria-label="Día siguiente" ${esHoy ? 'disabled' : ''}>${PC.icono('flecha')}</button>
+      ${esHoy ? '' : `<button class="chip" id="cg-hoy" title="Volver a hoy">${PC.icono('calendario')}<span>Volver a hoy</span></button><span class="cg-nota">Lo nuevo que anote queda con fecha de hoy</span>`}
+    </div>
     <div class="cifras">
-      <div class="tarjeta cifra destacada"><small>${PC.icono('compras')}Salió hoy en total</small><strong data-c="${tc + tg}">${PC.q(0)}</strong><span>${PC.q(deCaja)} salió de la caja</span></div>
-      <div class="tarjeta cifra"><small>${PC.icono('olla')}Carne y manteca</small><strong data-c="${carne + manteca}">${PC.q(0)}</strong><span>Carne ${PC.q(carne)} · manteca ${PC.q(manteca)}</span></div>
+      <div class="tarjeta cifra destacada"><small>${PC.icono('compras')}${esHoy ? 'Salió hoy en total' : 'Salió ese día'}</small><strong data-c="${tc + tg}">${PC.q(0)}</strong><span>${PC.q(deCaja)} salió de la caja</span></div>
+      <div class="tarjeta cifra"><small>${PC.icono('olla')}Carne y manteca</small><strong data-c="${carne + manteca}">${PC.q(0)}</strong><span class="cif-lineas"><span><i>Carne</i><b>${PC.q(carne)}</b></span><span><i>Manteca</i><b>${PC.q(manteca)}</b></span></span></div>
       <div class="tarjeta cifra"><small>${PC.icono('compras')}Compras de insumos</small><strong data-c="${tc}">${PC.q(0)}</strong><span>${compras.length} ${compras.length === 1 ? 'compra' : 'compras'}</span></div>
-      <div class="tarjeta cifra"><small>${PC.icono('dinero')}Gastos del día</small><strong data-c="${tg}">${PC.q(0)}</strong><span>${gastos.length} ${gastos.length === 1 ? 'gasto' : 'gastos'}</span></div>
+      <div class="tarjeta cifra"><small>${PC.icono('dinero')}${esHoy ? 'Gastos del día' : 'Gastos de ese día'}</small><strong data-c="${tg}">${PC.q(0)}</strong><span>${gastos.length} ${gastos.length === 1 ? 'gasto' : 'gastos'}</span></div>
     </div>
     <div class="pestanas" role="tablist">
       <button class="${sub === 'compras' ? 'activo' : ''}" role="tab" aria-selected="${sub === 'compras'}" data-sub="compras" title="Lo que se compró hoy para cocinar y servir">${PC.icono('compras')}<span>Insumos</span></button>
@@ -125,6 +134,13 @@ PC.vistas.compras = cont => {
   PC.$('#lo-de-siempre').onclick = PC.loDeSiempre;
   PC.$('#nueva-compra').onclick = () => PC.formCompra();
   PC.$('#nuevo-gasto').onclick = () => PC.formGasto();
+  PC.$('#cp-reporte').onclick = () => PC.reporteCompras(esHoy ? {} : { per: 'elegir', desde: hoy, hasta: hoy });
+  const ir = f => { PC.estado.comprasFecha = f > PC.hoy() ? PC.hoy() : f; PC.pintarVista(); };
+  PC.$('#cg-ant').onclick = () => ir(PC.sumarDias(hoy, -1));
+  PC.$('#cg-sig').onclick = () => ir(PC.sumarDias(hoy, 1));
+  PC.$('#cg-fecha').onchange = e => { if (e.target.value) ir(e.target.value); };
+  const ch = PC.$('#cg-hoy');
+  if (ch) ch.onclick = () => ir(PC.hoy());
   const caja = PC.$('#sub');
   if (sub === 'compras') PC.listaCompras(caja, compras);
   else if (sub === 'gastos') PC.listaGastos(caja, gastos);
