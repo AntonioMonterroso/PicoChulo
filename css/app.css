@@ -2557,5 +2557,7 @@ button.cg-fecha { font: inherit; color: var(--texto); text-align: left; }
 .barra-suc > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .barra-suc { min-width: 0; flex-shrink: 1; }
 .barra, .barra-fila { min-width: 0; }
-@media (max-width: 760px) { .barra-suc-adm > .ico:first-child { display: none; } .barra-suc-adm { padding: 0 10px 0 14px; gap: 6px; } }
-@media (max-width: 600px) { .app .barra-marca { display: none !important; } }
+@media (max-width: 760px) { .app .barra-marca { display: none !important; } }
+@media (min-width: 561px) { .barra-suc-adm > .ico:first-child { display: block; } }
+.areas-pop.solo-cambiar:not(.hoja) { max-width: calc(100vw - 24px); }
+.ap-suc.activo { background: var(--fondo); border-color: var(--linea); }

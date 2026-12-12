@@ -327,7 +327,7 @@ PC.abrirAreas = btn => {
   const s = PC.suc(PC.sucActual());
   const r = PC.ruta();
   const nLl = (PC.pendientes ? PC.pendientes(s.id).length : 0) + (PC.webPendDe ? PC.webPendDe(s.id) : 0);
-  const movil = window.matchMedia('(max-width: 860px)').matches;
+  const movil = window.matchMedia('(max-width: 860px)').matches && !!btn.closest('.nav-movil');
   const pop = document.createElement('div');
   pop.className = 'areas-pop' + (movil ? ' hoja' : '');
   pop.dueno = btn;
@@ -369,7 +369,7 @@ PC.abrirAreas = btn => {
     PC.aviso('Ahora en ' + PC.suc(b.dataset.irSuc).corto);
   });
   const primero = PC.$('[data-ir-suc]', pop) || PC.$('.ap-areas a', pop);
-  if (primero && !movil) primero.focus({ preventScroll: true });
+  if (primero && !movil && btn.matches(':focus-visible')) primero.focus({ preventScroll: true });
 };
 
 PC.pintarVista = () => {
