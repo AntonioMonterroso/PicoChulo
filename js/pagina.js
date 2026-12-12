@@ -1,6 +1,7 @@
 (() => {
   let db = null;
   try { db = JSON.parse(localStorage.getItem(PC.CLAVE) || 'null'); } catch (e) { db = null; }
+  if (db) PC.aplicarSucs(db);
   const productos = (db && db.productos) || PC.PRODUCTOS;
   const paquetes = (db && db.paquetes) || PC.PAQUETES;
   const HORARIO = 'Todos los días · 8:00 a 21:00';
@@ -318,7 +319,11 @@
   const evItems = (db && db.evItems) || PC.EV_ITEMS;
   const r2 = n => Math.round(n * 100) / 100;
   const PASOS = ['Qué celebra', 'Cuántos y cuándo', 'Paquete', 'Sus datos'];
-  const LUGARES = [['local', 'En el local', 'sucursal'], ['recogen', 'Lo recogen', 'bolsa'], ['llevamos', 'Se lo llevamos', 'moto']];
+  const LUGARES_TODOS = [['local', 'En el local', 'sucursal'], ['recogen', 'Lo recogen', 'bolsa'], ['llevamos', 'Se lo llevamos', 'moto']];
+  const espacios = () => PC.sucsConEspacio();
+  const LUGARES = espacios().length ? LUGARES_TODOS : LUGARES_TODOS.slice(1);
+  if (!espacios().length) ev.lugar = 'recogen';
+  const sucFinal = () => ev.lugar === 'local' ? (espacios().some(s => s.id === ev.suc) ? ev.suc : espacios()[0].id) : PC.sucQueLleva(db);
   const viaje = evItems.find(i => i.id === 'viaje');
   const cantEv = (it, por) => {
     if (it.fijo) return 1;
@@ -420,7 +425,7 @@
     else if (ev.paso === 4) h = `<h3>¿Dónde y a nombre de quién?</h3>
       <div class="campo"><span>Dónde</span><div class="chips">${LUGARES.map(([id, n, ic]) => `<button class="chip ${ev.lugar === id ? 'activo' : ''}" data-lugar="${id}" title="${n}">${PC.icono(ic)}<span>${n}${id === 'llevamos' && viaje ? ' · ' + PC.q(viaje.precio) : ''}</span></button>`).join('')}</div></div>
       ${ev.lugar === 'llevamos' ? `<label class="campo"><span>Dirección del evento</span><input class="entrada" id="ev-dir" maxlength="140" autocomplete="street-address" value="${PC.esc(ev.dir)}"></label>` : ''}
-      <div class="campo"><span>Sucursal</span><div class="chips">${PC.SUCURSALES.map(sc => `<button class="chip ${ev.suc === sc.id ? 'activo' : ''}" data-esuc="${sc.id}" title="${PC.esc(sc.nombre)}">${PC.esc(sc.corto)}</button>`).join('')}</div></div>
+      ${ev.lugar === 'local' ? (espacios().length > 1 ? `<div class="campo"><span>¿En cuál sucursal?</span><div class="chips">${espacios().map(sc => `<button class="chip ${ev.suc === sc.id ? 'activo' : ''}" data-esuc="${sc.id}" title="${PC.esc(sc.nombre)}">${PC.esc(sc.corto)}</button>`).join('')}</div></div>` : `<p class="pg-ev-donde">${PC.icono('sucursal')}<span>En ${PC.esc(PC.suc(sucFinal()).nombre)}</span></p>`) : ''}
       <div class="pg-ev-fila">
         <label class="campo"><span>Su nombre</span><input class="entrada" id="ev-nom" maxlength="60" autocomplete="name" value="${PC.esc(ev.nombre)}"></label>
         <label class="campo"><span>Teléfono</span><input class="entrada" id="ev-tel" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" value="${PC.esc(ev.tel)}"></label>
@@ -465,7 +470,7 @@
       const d = JSON.parse(localStorage.getItem(PC.CLAVE) || 'null');
       if (!d || !Array.isArray(d.eventos)) return;
       const lugar = LUGARES.find(l => l[0] === ev.lugar);
-      d.eventos.push({ id: PC.id('e'), suc: ev.suc, creado: PC.hoy(), usuario: 'web', estado: 'cotizado', pagos: [], cliente: ev.nombre.trim(), tel: String(ev.tel).replace(/\D/g, ''), tipo: ev.tipo, fecha: ev.fecha, hora: ev.hora || '12:00', lugar: lugar[0], dir: ev.lugar === 'llevamos' ? ev.dir.trim() : '', personas: ev.personas, paquete: ev.paquete, cambios: false, por: porDe(ev.paquete), lineas: lineasEv(ev.paquete), otros: [], descuento: 0, nota: 'Pedida desde la página', web: true });
+      d.eventos.push({ id: PC.id('e'), suc: sucFinal(), creado: PC.hoy(), usuario: 'web', estado: 'cotizado', pagos: [], cliente: ev.nombre.trim(), tel: String(ev.tel).replace(/\D/g, ''), tipo: ev.tipo, fecha: ev.fecha, hora: ev.hora || '12:00', lugar: lugar[0], dir: ev.lugar === 'llevamos' ? ev.dir.trim() : '', personas: ev.personas, paquete: ev.paquete, cambios: false, por: porDe(ev.paquete), lineas: lineasEv(ev.paquete), otros: [], descuento: 0, nota: 'Pedida desde la página', web: true });
       localStorage.setItem(PC.CLAVE, JSON.stringify(d));
     } catch (e) {}
   };
@@ -481,14 +486,14 @@
       'Fecha: ' + fechaTxt(),
       'Paquete: ' + paq.nombre + ' (' + paq.desc.toLowerCase() + ')',
       'Dónde: ' + LUGARES.find(l => l[0] === ev.lugar)[1] + (ev.lugar === 'llevamos' ? ' · ' + ev.dir.trim() : ''),
-      'Sucursal: ' + PC.suc(ev.suc).nombre,
+      ...(ev.lugar === 'local' ? ['Sucursal: ' + PC.suc(sucFinal()).nombre] : []),
       '',
       'Aproximado: ' + PC.q(t) + ' (' + PC.q(t / Math.max(1, ev.personas)) + ' por persona)',
       'Nombre: ' + ev.nombre.trim(),
       'Teléfono: ' + ev.tel
     ].join('\n');
     guardarEnSistema();
-    PC.whatsapp(texto, PC.suc(ev.suc).wa);
+    PC.whatsapp(texto, PC.suc(sucFinal()).wa);
     irEv(5);
   };
 

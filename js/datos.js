@@ -1,7 +1,7 @@
 PC.CLAVE = 'picochulo.demo.v1';
 
 PC.SUCURSALES = [
-  { id: 'centro', nombre: 'Sucursal Bella Aurora', corto: 'Bella Aurora', dir: 'Bella Aurora, Retalhuleu', mapa: 'Bella Aurora Retalhuleu Guatemala', mesas: 8, fondo: 300 },
+  { id: 'centro', nombre: 'Sucursal Bella Aurora', corto: 'Bella Aurora', dir: 'Bella Aurora, Retalhuleu', mapa: 'Bella Aurora Retalhuleu Guatemala', mesas: 8, fondo: 300, eventos: true },
   { id: 'calzada', nombre: 'Sucursal Santander', corto: 'Santander', dir: 'Santander, Retalhuleu', mapa: 'Santander Retalhuleu Guatemala', mesas: 6, fondo: 300 },
   { id: 'terminal', nombre: 'Sucursal San Felipe', corto: 'San Felipe', dir: 'San Felipe, Retalhuleu', mapa: 'San Felipe Retalhuleu Guatemala', mesas: 5, fondo: 200 }
 ];
@@ -176,6 +176,8 @@ try { PC.aplicarSucs(JSON.parse(localStorage.getItem(PC.CLAVE) || 'null')); } ca
 
 PC.usuarioPorPin = pin => PC.USUARIOS.find(u => u.pin === pin) || null;
 PC.suc = id => PC.SUCURSALES.find(s => s.id === id);
+PC.sucsConEspacio = () => PC.SUCURSALES.filter(s => s.eventos);
+PC.sucQueLleva = db => { const id = db && db.ajustes && db.ajustes.sucEventos; return PC.suc(id) ? id : (PC.sucsConEspacio()[0] || PC.SUCURSALES[0]).id; };
 PC.insumo = id => PC.db.insumos.find(i => i.id === id);
 PC.producto = id => PC.db.productos.find(p => p.id === id);
 PC.persona = id => PC.db.personal.find(p => p.id === id);

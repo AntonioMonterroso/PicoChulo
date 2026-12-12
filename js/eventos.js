@@ -80,7 +80,7 @@ PC.vistas.eventos = cont => {
   ];
   cont.innerHTML = `
     <div class="cabeza">
-      <div><h1>Eventos</h1><p>Cumpleaños, bodas, empresas y pedidos grandes · ${PC.esc(PC.suc(suc).nombre)}</p></div>
+      <div><h1>Eventos</h1><p>Cumpleaños, bodas, empresas y pedidos grandes · ${PC.esDueno() ? 'las ' + PC.SUCURSALES.length + ' sucursales' : PC.esc(PC.suc(suc).nombre)}</p></div>
       <div class="acciones"><button class="btn btn-pri" id="ev-nuevo" title="Cotizar un evento nuevo">${PC.icono('mas')}<span>Nuevo evento</span></button></div>
     </div>
     <div class="subtabs">${tabs.map(([id, ic, n, t]) => `<button class="chip ${sub === id ? 'activo' : ''}" data-sub="${id}" title="${t}">${PC.icono(ic)}<span>${n}</span></button>`).join('')}</div>
@@ -97,7 +97,7 @@ PC.tarjetaEvento = e => {
   const saldo = PC.saldoEvento(e);
   const lugar = PC.lugar(e.lugar);
   return `<article class="tarjeta evento ${e.estado}" data-ev="${e.id}" role="button" tabindex="0" title="Ver el evento de ${PC.esc(e.cliente)}">
-    <div class="evento-hora"><b>${e.hora}</b><small>${PC.esc(e.tipo)}</small></div>
+    <div class="evento-hora"><b>${e.hora}</b><small>${PC.esc(e.tipo)}</small>${PC.esDueno() ? `<small class="evento-suc">${PC.esc(PC.suc(e.suc).corto)}</small>` : ''}</div>
     <div class="evento-info">
       <div class="evento-tit"><h3>${PC.esc(e.cliente)}</h3>${PC.etEvento(e)}</div>
       <p>${PC.icono('equipo')}${e.personas} personas · ${PC.esc(PC.nombrePaquete(e))}</p>
@@ -141,7 +141,7 @@ PC.conectarEventos = caja => {
 
 PC.subEvProximos = (caja, suc) => {
   const hoy = PC.hoy();
-  const evs = PC.db.eventos.filter(e => e.suc === suc);
+  const evs = PC.db.eventos.filter(e => PC.esDueno() || e.suc === suc);
   const orden = (a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora);
   const prox = evs.filter(e => e.fecha >= hoy && ['cotizado', 'confirmado'].includes(e.estado)).sort(orden);
   const en30 = prox.filter(e => e.fecha <= PC.sumarDias(hoy, 30));
@@ -205,7 +205,7 @@ PC.subEvProximos = (caja, suc) => {
 
 PC.subEvTodos = (caja, suc) => {
   const filtro = PC.estado.evFiltro || 'todos';
-  const evs = PC.db.eventos.filter(e => e.suc === suc).sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
+  const evs = PC.db.eventos.filter(e => PC.esDueno() || e.suc === suc).sort((a, b) => (b.fecha + b.hora).localeCompare(a.fecha + a.hora));
   const cuenta = id => evs.filter(e => id === 'todos' || e.estado === id).length;
   const vis = evs.filter(e => filtro === 'todos' || e.estado === filtro);
   caja.innerHTML = `<div class="tarjeta">
@@ -216,7 +216,7 @@ PC.subEvTodos = (caja, suc) => {
     <div class="tarjeta-cuerpo">${vis.length ? `<table class="tabla responsiva filas-movil">
       <thead><tr><th>Cliente</th><th>Fecha</th><th>Personas</th><th class="der">Total</th><th class="der">Pagado</th><th class="der">Falta</th><th>Estado</th><th class="acc"></th></tr></thead>
       <tbody>${vis.map(e => `<tr data-buscar="${PC.esc((e.cliente + ' ' + e.tipo + ' ' + e.tel).toLowerCase())}">
-        <td><b>${PC.esc(e.cliente)}</b><small class="bajo">${PC.esc(e.tipo)} · ${PC.esc(PC.nombrePaquete(e))}</small></td>
+        <td><b>${PC.esc(e.cliente)}</b><small class="bajo">${PC.esDueno() ? '<b class="evento-suc-t">' + PC.esc(PC.suc(e.suc).corto) + '</b> · ' : ''}${PC.esc(e.tipo)} · ${PC.esc(PC.nombrePaquete(e))}</small></td>
         <td data-l="Fecha">${PC.fechaCorta(e.fecha)} · ${e.hora}</td>
         <td data-l="Personas">${e.personas}</td>
         <td class="der" data-l="Total">${PC.q(PC.totalEvento(e))}</td>

@@ -323,3 +323,6 @@ body.pg-hoja-abierta .pg-barra { z-index: 45; }
 .pg-cal { max-width: 440px; }
 .pg-dia { aspect-ratio: auto; height: 44px; }
 @container (min-width: 600px) { .pg-cal { max-width: none; } }
+
+.pg-ev-donde { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--naranja-suave); font-weight: 800; animation: pg-pop .3s var(--ease-out); }
+.pg-ev-donde .ico { width: 20px; height: 20px; color: var(--naranja-fuerte); }

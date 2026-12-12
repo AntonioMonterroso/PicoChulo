@@ -350,9 +350,16 @@ PC.subSucs = caja => {
         <p class="sc-dir">${PC.icono('mapa')}<span>${PC.esc(sc.dir)}</span></p>
         <div class="sc-mesas"><small>${sc.mesas} ${sc.mesas === 1 ? 'mesa' : 'mesas'}</small><div class="sc-mesitas">${Array.from({ length: sc.mesas }, (_, k) => `<span>${k + 1}</span>`).join('')}</div></div>
         <p class="sc-fondo">${PC.icono('dinero')}<span>Fondo de caja</span><b>${PC.q(sc.fondo)}</b></p>
+        <p class="sc-fondo">${PC.icono('regalo')}<span>Eventos en el local</span><b>${sc.eventos ? 'Sí' : 'No'}</b></p>
       </div>
     </article>`).join('')}</div>
+    <div class="tarjeta sc-lleva"><div class="tarjeta-cuerpo"><span class="sc-ico">${PC.icono('moto')}</span><div><small>Los eventos que se llevan o se recogen los atiende</small><b>${PC.esc(PC.suc(PC.sucQueLleva(PC.db)).nombre)}</b></div><button class="btn-icono" id="sc-lleva-ed" title="Cambiar la sucursal que atiende los eventos" aria-label="Cambiar la sucursal que atiende los eventos">${PC.icono('lapiz')}</button></div></div>
     <p class="nota-suave" style="margin-top:12px">El fondo de caja es el efectivo con que abre cada día. Se usa en el cierre.</p>`;
+  PC.$('#sc-lleva-ed', caja).onclick = () => PC.ventana({
+    titulo: 'Eventos que se llevan o se recogen', ancho: 440,
+    cuerpo: `<label class="campo"><span>Los atiende</span><select class="entrada" id="sl-suc">${PC.SUCURSALES.map(s => `<option value="${s.id}" ${s.id === PC.sucQueLleva(PC.db) ? 'selected' : ''}>${PC.esc(s.nombre)}</option>`).join('')}</select></label>`,
+    botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Guardar', icono: 'check', clase: 'btn-pri', accion: v => { PC.db.ajustes.sucEventos = PC.$('#sl-suc', v).value; PC.refrescar(); PC.aviso('Guardado'); } }]
+  });
   PC.$$('[data-suc-ed]', caja).forEach(b => b.onclick = () => {
     const sc = PC.suc(b.dataset.sucEd);
     const ocupadas = PC.db.cuentas.filter(c => c.suc === sc.id && c.tipo === 'mesa').map(c => c.mesa || 0);
@@ -364,6 +371,7 @@ PC.subSucs = caja => {
           <label class="campo"><span>Mesas</span><input class="entrada" id="sd-mesas" type="number" inputmode="numeric" min="${minimo}" max="40" step="1" value="${sc.mesas}"></label>
           <label class="campo"><span>Fondo de caja (Q)</span><input class="entrada" id="sd-fondo" type="number" inputmode="decimal" min="0" step="50" value="${sc.fondo}"></label>
         </div>
+        <label class="casilla"><input type="checkbox" id="sd-ev" ${sc.eventos ? 'checked' : ''}> Tiene espacio para eventos en el local</label>
         ${minimo > 1 ? `<p class="nota-suave">La mesa ${minimo} tiene cuenta abierta: no puede quedar con menos de ${minimo} mesas.</p>` : ''}`,
       botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Guardar', icono: 'check', clase: 'btn-pri', accion: v => {
         const dir = PC.$('#sd-dir', v).value.trim();
@@ -373,7 +381,7 @@ PC.subSucs = caja => {
         if (!(mesas >= minimo && mesas <= 40)) { PC.aviso('Las mesas van de ' + minimo + ' a 40', 'error'); return false; }
         if (!(fondo >= 0)) { PC.aviso('Escriba el fondo de caja', 'error'); return false; }
         PC.db.ajustes.sucs = PC.db.ajustes.sucs || {};
-        PC.db.ajustes.sucs[sc.id] = { dir, mapa: dir === sc.dir ? sc.mapa : dir + ', Guatemala', mesas, fondo };
+        PC.db.ajustes.sucs[sc.id] = { dir, mapa: dir === sc.dir ? sc.mapa : dir + ', Guatemala', mesas, fondo, eventos: PC.$('#sd-ev', v).checked };
         PC.aplicarSucs(PC.db);
         PC.refrescar(); PC.aviso('Datos de ' + sc.corto + ' guardados');
       } }]

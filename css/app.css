@@ -1930,3 +1930,10 @@ input.dd-oculto { display: none !important; }
   .recibo:has(.ev-recibir) { grid-template-columns: 44px minmax(0, 1fr) auto; }
   .recibo .ev-recibir { grid-column: 1 / -1; }
 }
+
+.sc-lleva { margin-top: 14px; }
+.sc-lleva .tarjeta-cuerpo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.sc-lleva small { display: block; font-size: 13px; font-weight: 700; color: var(--texto-2); }
+.sc-lleva b { font-size: 16px; }
+.evento-suc { display: block; margin-top: 4px; font-weight: 800; color: var(--naranja-fuerte); }
+.evento-suc-t { color: var(--naranja-fuerte); }
