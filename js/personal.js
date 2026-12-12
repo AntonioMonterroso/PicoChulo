@@ -136,14 +136,15 @@ PC.corregirMarca = async p => {
 PC.vistas.personal = cont => {
   const suc = PC.sucActual();
   const s = PC.suc(suc);
-  const sub = PC.estado.sub.personal || 'hoy';
-  const tabs = [
+  const dueno = PC.esDueno();
+  const sub = dueno ? PC.estado.sub.personal || 'hoy' : 'propinas';
+  const tabs = dueno ? [
     ['hoy', 'reloj', 'Hoy', 'Quién vino, a qué hora entró y a qué hora salió'],
     ['propinas', 'propina', 'Propinas', 'Repartir las propinas del día'],
     ['nomina', 'dinero', 'Nómina', 'Pagos por día, semana, quincena o mes'],
     ['adelantos', 'banco', 'Adelantos y préstamos', 'Lo que se le ha adelantado o prestado al personal'],
     ['equipo', 'equipo', 'Equipo', 'Datos de cada persona: sueldo, horario y PIN']
-  ];
+  ] : [];
   const cerrado = ['nomina', 'adelantos', 'equipo'];
   const abierto = PC.sueldosAbiertos();
   cont.innerHTML = `
@@ -151,7 +152,7 @@ PC.vistas.personal = cont => {
       <div><h1>Personal y propinas</h1><p>${PC.fechaLarga(PC.hoy())} · ${PC.esc(s.nombre)}</p></div>
       <div class="acciones"><button class="btn btn-pri" id="marcar" title="Cada quien marca su entrada o salida con su PIN">${PC.icono('entrar')}<span>Marcar entrada o salida</span></button></div>
     </div>
-    <div class="subtabs">${tabs.map(([id, ic, n, t]) => `<button class="chip ${sub === id ? 'activo' : ''}" data-sub="${id}" title="${t}">${PC.icono(ic)}<span>${n}</span>${cerrado.includes(id) && !abierto ? PC.icono('candado', 'ico-mini') : ''}</button>`).join('')}</div>
+    ${tabs.length ? `<div class="subtabs">${tabs.map(([id, ic, n, t]) => `<button class="chip ${sub === id ? 'activo' : ''}" data-sub="${id}" title="${t}">${PC.icono(ic)}<span>${n}</span>${cerrado.includes(id) && !abierto ? PC.icono('candado', 'ico-mini') : ''}</button>`).join('')}</div>` : '<p class="lista-que">Repartir las propinas del día</p>'}
     <div id="sub"></div>`;
   PC.$$('[data-sub]', cont).forEach(b => b.onclick = () => PC.irSub('personal', b.dataset.sub));
   PC.$('#marcar', cont).onclick = PC.marcarConPin;

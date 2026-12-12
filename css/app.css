@@ -1923,3 +1923,10 @@ input.dd-oculto { display: none !important; }
   .cb-medio { width: 28px; height: 28px; top: 6px; right: 6px; }
   .cb-extras .chips .chip { padding-inline: 12px; }
 }
+
+.recibos.siempre { display: grid; }
+.recibo:has(.ev-recibir) { grid-template-columns: 44px minmax(0, 1fr) auto auto; }
+@media (max-width: 560px) {
+  .recibo:has(.ev-recibir) { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .recibo .ev-recibir { grid-column: 1 / -1; }
+}

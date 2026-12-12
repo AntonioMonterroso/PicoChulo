@@ -286,7 +286,7 @@ PC.pintarBarra = () => {
     PC.$$('.menu-suc').forEach(b => b.onclick = () => PC.abrirAreas(b));
   } else {
     PC.$('#menu').innerHTML = menu.map(m => enlaces(m) + '<span class="m-largo">' + m.nombre + '</span><span class="m-corto">' + m.corto + '</span></span></a>').join('');
-    PC.$('#nav-movil').innerHTML = menu.map(m => enlaces(m) + (m.movil || m.corto) + '</span></a>').join('');
+    PC.$('#nav-movil').innerHTML = menu.map(m => enlaces(m) + (m.id === 'personal' && !PC.esDueno() ? 'Propinas' : m.movil || m.corto) + '</span></a>').join('');
     PC.$('#nav-movil').style.gridTemplateColumns = 'repeat(' + menu.length + ', minmax(0, 1fr))';
   }
   PC.$('#menu').classList.toggle('menu-dueno', PC.esDueno());

@@ -70,6 +70,7 @@ PC.etEvento = e => {
 };
 
 PC.vistas.eventos = cont => {
+  if (!PC.esDueno()) return PC.eventosCaja(cont);
   const suc = PC.sucActual();
   const sub = PC.estado.sub.eventos || 'proximos';
   const tabs = [
@@ -112,6 +113,21 @@ PC.tarjetaEvento = e => {
       ${saldo && ['cotizado', 'confirmado'].includes(e.estado) ? `<button class="btn btn-sec btn-chico" data-cobrar="${e.id}" title="Cobrar ${e.pagos.length ? 'un abono o el saldo' : 'el anticipo'}">${PC.icono('dinero')}<span>Cobrar</span></button>` : ''}
     </div>
   </article>`;
+};
+
+PC.eventosCaja = cont => {
+  const suc = PC.sucActual();
+  const lista = PC.db.eventos.filter(e => e.suc === suc && ['cotizado', 'confirmado'].includes(e.estado) && PC.saldoEvento(e) > 0).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  cont.innerHTML = `
+    <div class="cabeza"><div><h1>Pagos de eventos</h1><p>Lo que falta que paguen · ${PC.esc(PC.suc(suc).nombre)}</p></div></div>
+    ${lista.length ? `<ul class="recibos siempre">${lista.map(e => `<li class="recibo">
+        <span class="rc-ico">${PC.icono('regalo')}</span>
+        <span class="rc-txt"><b>${PC.esc(e.cliente)}</b><small>${PC.esc(e.tipo)} · ${PC.diaRelativo(e.fecha) || PC.diaCorto(e.fecha)}</small></span>
+        <span class="rc-monto"><small>Falta</small><b>${PC.q(PC.saldoEvento(e))}</b></span>
+        <button class="btn btn-pri btn-chico ev-recibir" data-cobrar="${e.id}" title="Anotar lo que paga">${PC.icono('dinero')}<span>Recibir pago</span></button>
+      </li>`).join('')}</ul>`
+      : `<div class="tarjeta"><div class="tarjeta-cuerpo"><div class="vacio">${PC.icono('regalo')}<div>No hay eventos con pagos pendientes.</div></div></div></div>`}`;
+  PC.$$('[data-cobrar]', cont).forEach(b => b.onclick = () => PC.cobrarEvento(PC.db.eventos.find(e => e.id === b.dataset.cobrar)));
 };
 
 PC.conectarEventos = caja => {

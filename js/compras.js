@@ -48,6 +48,7 @@ document.addEventListener('change', e => {
 });
 
 PC.vistas.compras = cont => {
+  if (!PC.esDueno()) return PC.comprasCaja(cont);
   const suc = PC.sucActual();
   const hoy = PC.hoy();
   const sub = PC.estado.sub.compras || 'compras';
@@ -88,6 +89,32 @@ PC.vistas.compras = cont => {
   if (sub === 'compras') PC.listaCompras(caja, compras);
   else if (sub === 'gastos') PC.listaGastos(caja, gastos);
   else PC.semanaCompras(caja, suc);
+};
+
+PC.comprasCaja = cont => {
+  const suc = PC.sucActual();
+  const yo = PC.usuario().id;
+  const mias = [
+    ...PC.delDia('compras', suc, PC.hoy()).filter(c => c.quien === yo).map(c => { const i = PC.insumo(c.insumo); return { t: 'c', x: c, hora: c.hora, ico: PC.ICO_GRUPO[i.grupo] || 'compras', nombre: PC.esc(i.nombre), detalle: `${PC.num(c.cant)} ${PC.esc(i.unidad === 'unidad' ? 'u.' : i.unidad)} · ${c.hora}${c.proveedor ? ' · ' + PC.esc(c.proveedor) : ''}`, total: c.total, pago: c.pagoDe }; }),
+    ...PC.delDia('gastos', suc, PC.hoy()).filter(g => g.quien === yo).map(g => ({ t: 'g', x: g, hora: g.hora, ico: PC.ICO_GASTO[g.cat] || 'dinero', nombre: PC.esc(g.desc || g.cat), detalle: `${PC.esc(g.cat)} · ${g.hora}${g.foto ? ' · con recibo' : ''}`, total: g.monto, pago: g.pagoDe, fijo: g.pago || g.adelanto }))
+  ].sort((a, b) => b.hora.localeCompare(a.hora));
+  cont.innerHTML = `
+    <div class="cabeza">
+      <div><h1>Compras y gastos</h1><p>${PC.fechaLarga(PC.hoy())} · ${PC.esc(PC.suc(suc).corto)}</p></div>
+      <div class="acciones">
+        <button class="btn btn-pri" id="lo-de-siempre" title="Cargar la lista de compra diaria con las cantidades y precios de costumbre">${PC.icono('repetir')}<span>Costos diarios</span></button>
+        <button class="btn btn-sec" id="nueva-compra" title="Anotar una compra de insumos">${PC.icono('mas')}<span>Compra</span></button>
+        <button class="btn btn-sec" id="nuevo-gasto" title="Anotar un gasto (flete, gas, hielo…)">${PC.icono('mas')}<span>Gasto</span></button>
+      </div>
+    </div>
+    <p class="lista-que">Lo que usted anotó hoy</p>
+    ${mias.length ? `<ul class="recibos siempre">${mias.map(m => PC.recibo({ ico: m.ico, nombre: m.nombre, detalle: m.detalle, total: m.total, pago: m.pago, boton: m.fijo ? '<span></span>' : `<button class="btn-icono" data-ed${m.t}="${m.x.id}" title="Corregir" aria-label="Corregir">${PC.icono('lapiz')}</button>` })).join('')}</ul>`
+      : `<div class="tarjeta"><div class="tarjeta-cuerpo"><div class="vacio">${PC.icono('compras')}<div>Todavía no ha anotado nada hoy.</div></div></div></div>`}`;
+  PC.$('#lo-de-siempre', cont).onclick = PC.loDeSiempre;
+  PC.$('#nueva-compra', cont).onclick = () => PC.formCompra();
+  PC.$('#nuevo-gasto', cont).onclick = () => PC.formGasto();
+  PC.$$('[data-edc]', cont).forEach(b => b.onclick = () => PC.formCompra(PC.db.compras.find(c => c.id === b.dataset.edc)));
+  PC.$$('[data-edg]', cont).forEach(b => b.onclick = () => PC.formGasto(PC.db.gastos.find(g => g.id === b.dataset.edg)));
 };
 
 PC.ICO_GRUPO = { cazo: 'olla', producido: 'olla', mesa: 'taco', bebidas: 'vaso', llevar: 'bolsa' };
@@ -216,7 +243,7 @@ PC.loDeSiempre = () => {
         const hechas = filas.filter(f => f.marcado && f.cant > 0);
         if (!hechas.length) { PC.aviso('Marque al menos un insumo', 'error'); return false; }
         hechas.forEach(f => {
-          const c = { id: PC.id('c'), suc, fecha: PC.hoy(), hora: PC.ahora(), insumo: f.i.id, cant: Number(f.cant), costoU: Number(f.precio), total: Math.round(f.cant * f.precio * 100) / 100, pagoDe: pago };
+          const c = { id: PC.id('c'), suc, fecha: PC.hoy(), hora: PC.ahora(), quien: PC.usuario().id, insumo: f.i.id, cant: Number(f.cant), costoU: Number(f.precio), total: Math.round(f.cant * f.precio * 100) / 100, pagoDe: pago };
           PC.db.compras.push(c); PC.aplicarCompra(c);
         });
         PC.refrescar();
@@ -260,7 +287,7 @@ PC.formCompra = compra => {
     const precio = parseFloat(PC.$('#fc-precio', v).value) || 0;
     if (!(cant > 0)) { PC.aviso('Escriba la cantidad', 'error'); return false; }
     if (compra) PC.aplicarCompra(compra, -1);
-    const n = compra || { id: PC.id('c'), suc, fecha: PC.hoy(), hora: PC.ahora() };
+    const n = compra || { id: PC.id('c'), suc, fecha: PC.hoy(), hora: PC.ahora(), quien: PC.usuario().id };
     Object.assign(n, { insumo: PC.$('#fc-ins', v).value, cant, costoU: precio, total: Math.round(cant * precio * 100) / 100, pagoDe: PC.valorPago(v, 'fc-pago'), proveedor: PC.$('#fc-prov', v).value.trim() });
     if (!compra) PC.db.compras.push(n);
     PC.aplicarCompra(n);
@@ -307,7 +334,7 @@ PC.formGasto = gasto => {
   botones.push({ texto: gasto ? 'Guardar cambios' : 'Guardar gasto', icono: 'check', clase: 'btn-pri', accion: v => {
     const monto = parseFloat(PC.$('#fg-monto', v).value) || 0;
     if (!(monto > 0)) { PC.aviso('Escriba el monto', 'error'); return false; }
-    const n = gasto || { id: PC.id('g'), suc, fecha: PC.hoy(), hora: PC.ahora() };
+    const n = gasto || { id: PC.id('g'), suc, fecha: PC.hoy(), hora: PC.ahora(), quien: PC.usuario().id };
     Object.assign(n, { cat, desc: PC.$('#fg-desc', v).value.trim(), monto, pagoDe: PC.valorPago(v, 'fg-pago'), foto });
     if (!gasto) PC.db.gastos.push(n);
     PC.estado.sub.compras = 'gastos';
