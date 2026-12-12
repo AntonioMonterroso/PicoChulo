@@ -2554,3 +2554,8 @@ button.vp-b:active { transform: scale(0.97); }
 .areas-pop .ap-areas a .ap-txt small { line-height: 1.3; }
 button.cg-fecha { font: inherit; color: var(--texto); text-align: left; }
 .cg-fecha > .ico:last-child { width: 16px; height: 16px; color: var(--texto-2); margin-left: 2px; }
+.barra-suc > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.barra-suc { min-width: 0; flex-shrink: 1; }
+.barra, .barra-fila { min-width: 0; }
+@media (max-width: 760px) { .barra-suc-adm > .ico:first-child { display: none; } .barra-suc-adm { padding: 0 10px 0 14px; gap: 6px; } }
+@media (max-width: 600px) { .app .barra-marca { display: none !important; } }
