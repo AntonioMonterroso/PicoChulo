@@ -2474,3 +2474,6 @@ button.vp-b:active { transform: scale(0.97); }
 .agot-tira small { color: var(--texto-2); font-weight: 600; }
 [data-tema="oscuro"] .c2-listo { background: var(--naranja); color: #2B1709; }
 [data-tema="oscuro"] .comanda2.hecha .c2-listo { background: var(--verde); color: #10230F; }
+
+.areas-pop.solo-cambiar .ap-cab, .areas-pop.solo-cambiar .ap-areas { display: none; }
+.areas-pop.solo-cambiar .ap-cambiar { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }

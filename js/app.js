@@ -338,6 +338,7 @@ PC.abrirAreas = btn => {
     <div class="ap-cab"><small>Lo de</small><b>${PC.esc(s.corto)}</b></div>
     <nav class="ap-areas">${PC.AREAS.filter(id => id !== 'compras').map(id => { const m = PC.MENU.find(x => x.id === id); return `<a href="#/${id}" class="${r === id ? 'activo' : ''}" title="Ir a ${m.nombre} de ${PC.esc(s.corto)}"><span class="ap-ico">${PC.icono(m.icono)}</span><span class="ap-txt"><b>${m.nombre}</b><small>${PC.QUE_ES[id] || ''}</small></span>${id === 'caja' && nLl ? `<b class="globo-chip">${nLl}</b>` : ''}${PC.icono('flecha', 'ap-ir')}</a>`; }).join('')}</nav>
 `;
+  if (!btn.classList.contains('menu-suc')) { pop.classList.add('solo-cambiar'); pop.setAttribute('aria-label', 'Cambiar de sucursal'); }
   document.body.appendChild(pop);
   if (!movil) {
     const rc = btn.getBoundingClientRect();
