@@ -303,8 +303,8 @@ PC.pasoVenta = c => {
 PC.pintarPasoDonde = (pd, c, paso) => {
   if (paso !== 1) { pd.innerHTML = ''; return; }
   const ops = [['mostrador', 'caja', 'Mostrador', 'Se cobra aquí y se lleva o se come de una vez'], ['mesa', 'mesa', 'Mesa', 'Elegir la mesa y mandar a cocina'], ['llevar', 'bolsa', 'Para llevar', 'Nombre, teléfono y si lo recogen o se lo llevan']];
-  pd.innerHTML = `<div class="pd-cab"><span class="vp-n">1</span><div><h2>¿Para dónde es?</h2><p>Elija una y luego ponga los productos</p></div></div>
-    <div class="pd-ops">${ops.map(([id, ic, n, t], k) => `<button class="pd-op" data-pd="${id}" style="--d:${k}" title="${n}"><span class="pd-ico">${PC.icono(ic)}</span><span class="pd-txt"><b>${n}</b><small>${t}</small></span>${PC.icono('flecha', 'pd-ir')}</button>`).join('')}</div>`;
+  pd.innerHTML = `<div class="pd-cab"><span class="vp-n">1</span><div><h2>¿Para dónde es?</h2></div></div>
+    <div class="pd-ops">${ops.map(([id, ic, n, t], k) => `<button class="pd-op" data-pd="${id}" style="--d:${k}" title="${n}"><span class="pd-ico">${PC.icono(ic)}</span><span class="pd-txt"><b>${n}</b></span>${PC.icono('flecha', 'pd-ir')}</button>`).join('')}</div>`;
   PC.$$('[data-pd]', pd).forEach(b => b.onclick = () => {
     const d = b.dataset.pd;
     if (d !== 'mostrador') return PC.cambiarDestino(c, d);
