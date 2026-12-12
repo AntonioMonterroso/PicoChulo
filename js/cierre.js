@@ -17,7 +17,7 @@ PC.vistas.cierre = cont => {
       <div><h1>Cierre del día</h1><p>${PC.fechaLarga(hoy)} · ${PC.esc(s.nombre)} ${cierre ? '· <span class="etiqueta et-verde">' + PC.icono('check') + 'Cerrado a las ' + cierre.hora + '</span>' : ''}</p></div>
       <div class="acciones">
         <button class="btn btn-sec" id="ci-imp" title="Imprimir el resumen del día en la térmica">${PC.icono('impresora')}<span>Imprimir</span></button>
-        <button class="btn btn-sec" id="ci-wa" title="Mandar el resumen del día al administrador por WhatsApp">${PC.icono('whatsapp')}<span>Mandar al administrador</span></button>
+        ${(e => `<button class="btn ${e ? 'btn-sec' : 'btn-pri'}" id="ci-wa" title="Mandar el resumen del día al administrador: le llega al sistema y, si quiere, también por WhatsApp">${PC.icono(e ? 'check' : 'enviar')}<span>${e ? 'Mandado a las ' + e.hora : 'Mandar al administrador'}</span></button>`)((PC.db.enviados || []).filter(x => x.suc === suc && x.fecha === hoy).pop())}
       </div>
     </div>
     ${abiertas.length ? `<div class="diferencia neutro" style="margin-bottom:18px">${PC.icono('alerta')}<span>Hay ${abiertas.length} ${abiertas.length === 1 ? 'cuenta abierta' : 'cuentas abiertas'} por ${PC.q(abiertasQ)} que todavía no entran al cierre. <a href="#/caja" style="color:inherit">Ver mesas</a></span></div>` : ''}
@@ -162,8 +162,20 @@ PC.vistas.cierre = cont => {
   };
   const rep = PC.$('#ci-repartir');
   if (rep) rep.onclick = () => { PC.estado.sub.personal = 'propinas'; };
-  PC.$('#ci-wa').onclick = () => PC.whatsapp(texto());
-  PC.$('#ci-imp').onclick = () => PC.mostrarTicket('Cierre del día', `${PC.ticketCabeza(suc)}<div class="raya"></div><div class="centro grande">CIERRE DEL DÍA</div><div class="centro">${PC.fechaCorta(hoy)} · ${PC.ahora()}</div><div class="raya"></div>${texto().replace(/\*/g, '').split('\n').slice(3).map(x => x ? `<div>${PC.esc(x)}</div>` : '<div class="raya"></div>').join('')}`);
+  const foto = () => ({ suc, fecha: hoy, hora: PC.ahora(), por: PC.usuario().id, porNombre: PC.usuario().nombre, vendido: r.vendido, tickets: r.tickets, porForma: { ...r.porForma }, eventos: r.eventosCobrado, compras: r.comprasTotal, gastos: r.gastosTotal, quedo: r.quedo, esperado: r.efectivoEsperado, contado: st.contado === '' ? null : Number(st.contado), pesado: st.pesado === '' ? null : Number(st.pesado), cocidas: r.librasCocidas, vendidas: r.librasVendidas, propinas: r.propinas, repartidas: !!r.reparto, anulados: r.anuladas.length, abiertas: abiertas.length, abiertasQ, cerrado: !!cierre });
+  PC.$('#ci-wa').onclick = () => {
+    const d = foto();
+    PC.ventana({
+      titulo: 'Mandar el cierre al administrador', ancho: 520, clase: 'ventana-reporte',
+      cuerpo: `<p class="texto-ventana">Le llega al sistema del administrador al momento. WhatsApp es opcional.</p>${PC.reporteHtml(d)}`,
+      botones: [
+        { texto: 'Cancelar', clase: 'btn-sec' },
+        { texto: 'También por WhatsApp', icono: 'whatsapp', clase: 'btn-sec', titulo: 'Mandarlo al sistema y abrir WhatsApp con el resumen', accion: () => { PC.mandarReporte(d); PC.whatsapp(texto()); } },
+        { texto: 'Mandar', icono: 'enviar', clase: 'btn-pri', titulo: 'Le llega al administrador en el sistema', accion: () => PC.mandarReporte(d) }
+      ]
+    });
+  };
+  PC.$('#ci-imp').onclick = () => PC.mostrarTicket('Cierre del día', PC.ticketCierre(foto()));
   PC.$('#ci-cerrar').onclick = () => {
     const datos = { suc, fecha: hoy, hora: PC.ahora(), usuario: PC.usuario().id, vendido: r.vendido, compras: r.comprasTotal, gastos: r.gastosTotal, quedo: r.quedo, esperado: r.efectivoEsperado, contado: st.contado, pesado: st.pesado, librasSistema: hayCarne, propinas: r.propinas, propinasEntregadas: r.propinasEntregadas, eventos: r.eventosCobrado };
     PC.db.cierres = PC.db.cierres.filter(c => !(c.suc === suc && c.fecha === hoy));

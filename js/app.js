@@ -111,7 +111,12 @@ PC.subDe = v => {
 };
 PC.hashDe = (v, s) => '#/' + v + (s ? '/' + encodeURIComponent(s) : '');
 PC.ponerSub = (v, s) => {
-  if (v === 'caja') { const hay = s && PC.db.cuentas.some(c => c.id === s); PC.estado.cuentaId = hay ? s : null; PC.estado.rapida = !hay && s === 'rapida'; return; }
+  if (v === 'caja') {
+    const f = PC.estado.fijada;
+    PC.estado.fijada = null;
+    if (s === 'rapida' && f && PC.db.cuentas.some(c => c.id === f)) { PC.estado.cuentaId = f; PC.estado.rapida = false; if (PC.sincRuta) PC.sincRuta(); return; }
+    const hay = s && PC.db.cuentas.some(c => c.id === s); PC.estado.cuentaId = hay ? s : null; PC.estado.rapida = !hay && s === 'rapida'; return;
+  }
   if (v === 'sucursales') {
     if (!s) return;
     const [tipo, ...resto] = s.split('-');
@@ -261,7 +266,6 @@ PC.pintarBarra = () => {
   PC.$('#barra').innerHTML = `
     <img class="barra-logo" src="img/logo-320.png" alt="">
     <div class="barra-marca"><strong>El Pico Chulo</strong><small class="bm-fecha">${PC.fechaLarga(PC.hoy())}</small><small class="bm-lugar">Retalhuleu</small></div>
-    ${PC.esDueno() ? `<div class="barra-sucs" role="group" aria-label="Sucursal">${PC.SUCURSALES.map(x => { const n = (PC.pendientes ? PC.pendientes(x.id).length : 0) + (PC.webPendDe ? PC.webPendDe(x.id) : 0); const on = x.id === s.id; return `<button class="bs-suc ${on ? 'activo' : ''}" data-bs="${x.id}" aria-pressed="${on}" title="${on ? 'Está viendo ' : 'Cambiar a '}${PC.esc(x.nombre)}">${PC.icono('sucursal')}<span>${PC.esc(x.corto)}</span>${n ? `<b class="globo" title="${n} por atender">${n}</b>` : ''}</button>`; }).join('')}</div>` : ''}
     ${PC.esDueno() ? `<button class="barra-suc barra-suc-adm" id="cambiar-suc" title="Cambiar de sucursal">${PC.icono('sucursal')}<span>${PC.esc(s.corto)}</span>${PC.icono('abajo')}</button>` : `<span class="barra-suc" title="Sucursal de hoy">${PC.icono('sucursal')}<span>${PC.esc(s.corto)}</span></span>`}
     <span class="barra-espacio"></span>
     ${(() => { const [a, mm, d] = PC.hoy().split('-').map(Number); const dt = new Date(a, mm - 1, d); return `<div class="barra-cal" role="img" aria-label="Hoy es ${PC.fechaLarga(PC.hoy())}" title="Hoy es ${PC.fechaLarga(PC.hoy())}"><span class="bc-mes">${PC.MESES[mm - 1].slice(0, 3)}</span><b>${d}</b><small>${PC.DIAS[dt.getDay()]}</small></div>`; })()}
@@ -284,7 +288,7 @@ PC.pintarBarra = () => {
     const gRev = nRev ? `<b class="globo" title="${nRev} para revisar">${nRev}</b>` : '';
     const suc = `<button class="menu-suc ${area ? 'activo' : ''}" data-areas aria-haspopup="true" aria-expanded="false" title="Vender, compras, inventario, personal, eventos y cierre de ${PC.esc(s.corto)}">${PC.icono('sucursal')}${nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : ''}<span><span class="ms-nom">${PC.esc(s.corto)}</span>${area ? `<span class="ms-area"> · ${area.corto}</span>` : ''}</span>${PC.icono('abajo', 'ms-flecha')}</button>`;
     const html = a(m('sucursales')) + a(m('compras')) + a(m('revisar'), gRev) + suc;
-    PC.$('#menu').innerHTML = a(m('sucursales')) + a(m('compras')) + a(m('revisar'), gRev) + '<span class="menu-sep" aria-hidden="true"></span><div class="menu-grupo" role="group" aria-label="Áreas de ${PC.esc(s.nombre)}">' + PC.AREAS.filter(id => id !== 'compras').map(id => a(m(id), id === 'caja' && nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : '')).join('') + `<span class="menu-de" title="Estas pestañas son de ${PC.esc(s.nombre)}">${PC.icono('sucursal')}<span><small>Sucursal</small>${PC.esc(s.corto)}</span></span></div>`;
+    PC.$('#menu').innerHTML = a(m('sucursales')) + a(m('compras')) + a(m('revisar'), gRev) + '<span class="menu-sep" aria-hidden="true"></span><div class="menu-grupo" role="group" aria-label="Áreas de ${PC.esc(s.nombre)}">' + PC.AREAS.filter(id => id !== 'compras').map(id => a(m(id), id === 'caja' && nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : '')).join('') + `<button class="menu-de" id="menu-de-suc" aria-haspopup="true" aria-expanded="false" title="Estas pestañas son de ${PC.esc(s.nombre)}. Toque para cambiar de sucursal">${PC.icono('sucursal')}<span><small>Sucursal</small>${PC.esc(s.corto)}</span>${PC.icono('abajo')}</button></div>`;
     PC.$('#nav-movil').innerHTML = html;
     PC.$('#nav-movil').style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
     PC.$$('.menu-suc').forEach(b => b.onclick = () => PC.abrirAreas(b));
@@ -309,6 +313,8 @@ PC.pintarBarra = () => {
     PC.aviso('Ahora en ' + PC.suc(b.dataset.bs).corto);
   });
   const cs = PC.$('#cambiar-suc');
+  const md = PC.$('#menu-de-suc');
+  if (md) md.onclick = () => PC.abrirAreas(md);
   if (PC.esDueno() && cs) { cs.setAttribute('data-areas', ''); cs.setAttribute('aria-haspopup', 'true'); cs.setAttribute('aria-expanded', 'false'); cs.onclick = () => PC.abrirAreas(cs); }
 };
 

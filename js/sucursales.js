@@ -474,6 +474,7 @@ PC.subResumenSuc = (caja, per) => {
           ${d === mejor && d.x.real > 0 ? `<span class="etiqueta et-naranja">${PC.icono('grafica')}La que más gana</span>` : ''}
           ${esHoy ? `<span class="etiqueta ${d.cierre ? 'et-verde' : 'et-gris'}">${d.cierre ? 'Cerró ' + d.cierre.hora : 'Abierta'}</span>` : ''}
         </div>
+        ${(rp => rp ? `<button class="suc-rep ${rp.visto ? '' : 'nuevo'}" data-rep="${rp.id}" title="Ver el cierre que mandó ${PC.esc(d.s.corto)}">${PC.icono('cuaderno')}<span><b>${rp.visto ? 'Cierre recibido' : 'Le llegó el cierre'}</b><small>${rp.hora} · quedó ${PC.q(rp.quedo)}</small></span>${PC.icono('flecha', 'cp-ir')}</button>` : '')(PC.reporteDe(d.s.id, per.hasta))}
         <div class="suc-venta"><small>Vendido</small><strong>${PC.q(d.x.vendido + d.x.eventos)}</strong>
           <div class="barra-prog" title="${PC.pct((d.x.vendido + d.x.eventos) / Math.max(1, t.vendido + t.eventos))} del total"><i style="width:${(d.x.vendido + d.x.eventos) / maxV * 100}%"></i></div></div>
         <div class="lineas-costo">
@@ -492,6 +493,7 @@ PC.subResumenSuc = (caja, per) => {
         </div>` : ''}
         <button class="btn ${d.s.id === PC.sucActual() ? 'btn-sec' : 'btn-pri'}" data-entrar="${d.s.id}" title="Trabajar en ${PC.esc(d.s.nombre)}">${PC.icono('entrar')}<span>${d.s.id === PC.sucActual() ? 'Ya está aquí' : 'Entrar'}</span></button>
       </article>`).join('')}</div>`;
+  PC.$$('[data-rep]', caja).forEach(b => b.onclick = () => { PC.verReporte(PC.db.enviados.find(x => x.id === b.dataset.rep)); b.classList.remove('nuevo'); });
   const ir = ref => { const f = ref > hoy ? hoy : ref; PC.irSub('sucursales', g.tipo + (f !== hoy ? '-' + f : '')); };
   PC.$$('[data-gtipo]', caja).forEach(b => b.onclick = () => PC.irSub('sucursales', b.dataset.gtipo + (g.ref !== hoy ? '-' + g.ref : '')));
   PC.$('#gan-ant', caja).onclick = () => ir(PC.sumarDias(per.desde, -1));

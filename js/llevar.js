@@ -7,24 +7,21 @@ PC.datosLlevar = (c, cambiar) => {
   const st = { entrega: c.entrega || 'recoger', hora: c.horaEntrega || '', envio: c.envio != null && c.entrega === 'domicilio' ? c.envio : 15, repartidor: c.repartidor || 'externo' };
   const { v } = PC.ventana({
     titulo: 'Pedido para llevar', ancho: 540,
-    cuerpo: `<div class="fila-campos">
-        <label class="campo"><span>Nombre del cliente</span><input class="entrada" id="ll-nom" maxlength="40" value="${PC.esc(c.nombre)}" placeholder="Ej.: Don Carlos"></label>
-        <label class="campo"><span>Teléfono (WhatsApp)</span><input class="entrada" id="ll-tel" inputmode="tel" maxlength="15" value="${PC.esc(c.tel)}" placeholder="5555 1234"></label>
-      </div>
+    clase: 'ventana-llevar',
+    cuerpo: `<section class="ll-sec"><h3 class="ll-t"><span class="vp-n">1</span>¿Cómo se entrega?</h3>
       <div class="formas modos">
         <button class="forma ${st.entrega === 'recoger' ? 'activo' : ''}" data-ent="recoger" title="El cliente pasa a recoger">${PC.icono('bolsa')}<span>Pasa a recoger</span></button>
         <button class="forma ${st.entrega === 'domicilio' ? 'activo' : ''}" data-ent="domicilio" title="Se lo llevamos a su casa">${PC.icono('moto')}<span>A domicilio</span></button>
-      </div>
-      <div class="campo"><span id="ll-hora-et">${st.entrega === 'domicilio' ? '¿Para qué hora lo quiere?' : '¿A qué hora pasa?'}</span>
-        <div class="chips">
-          <button class="chip ${!st.hora ? 'activo' : ''}" data-h="" title="Lo antes posible">Lo antes posible</button>
-          ${[15, 30, 60].map(n => `<button class="chip" data-h="${n}" title="Dentro de ${n === 60 ? 'una hora' : n + ' minutos'}">En ${n === 60 ? '1 hora' : n + ' min'}</button>`).join('')}
-        </div>
-        <input class="entrada" id="ll-hora" type="time" value="${st.hora}" aria-label="Hora exacta">
-      </div>
-      <div id="ll-dom" class="pila ${st.entrega === 'domicilio' ? '' : 'oculto'}" style="gap:14px">
+      </div></section>
+      <section class="ll-sec"><h3 class="ll-t"><span class="vp-n">2</span>¿De quién es?</h3>
+      <div class="fila-campos">
+        <label class="campo"><span>Nombre del cliente</span><input class="entrada" id="ll-nom" maxlength="40" value="${PC.esc(c.nombre)}" placeholder="Ej.: Don Carlos"></label>
+        <label class="campo"><span>Teléfono (WhatsApp)</span><input class="entrada" id="ll-tel" inputmode="tel" maxlength="15" value="${PC.esc(c.tel)}" placeholder="5555 1234"></label>
+      </div></section>
+      <div id="ll-dom" class="ll-sec ${st.entrega === 'domicilio' ? '' : 'oculto'}"><h3 class="ll-t"><span class="vp-n">${PC.icono('moto')}</span>¿A dónde?</h3><div class="pila" style="gap:14px">
         <label class="campo"><span>Dirección</span><input class="entrada" id="ll-dir" maxlength="90" value="${PC.esc(c.dir || '')}" placeholder="Ej.: Colonia La Trinidad, 4a. calle 3-20"></label>
         <label class="campo"><span>Referencia (opcional)</span><input class="entrada" id="ll-ref" maxlength="80" value="${PC.esc(c.ref || '')}" placeholder="Ej.: portón negro, frente a la tienda"></label>
+        <div class="fila-campos">
         <div class="campo"><span>Costo del envío</span>
           <div class="chips">${[0, 10, 15, 20].map(n => `<button class="chip ${st.envio === n ? 'activo' : ''}" data-env="${n}" title="${n ? 'Cobrar ' + PC.q(n) + ' de envío' : 'Envío gratis'}">${n ? PC.q(n) : 'Gratis'}</button>`).join('')}</div>
           <input class="entrada" id="ll-env" type="number" inputmode="decimal" min="0" step="1" value="${st.envio}" aria-label="Costo del envío en Q">
@@ -33,8 +30,16 @@ PC.datosLlevar = (c, cambiar) => {
           <option value="externo" ${st.repartidor === 'externo' ? 'selected' : ''}>Repartidor de afuera (mototaxi o servicio)</option>
           ${personal.map(p => `<option value="${p.id}" ${st.repartidor === p.id ? 'selected' : ''}>${PC.esc(p.nombre)} · ${PC.esc(p.puesto)}</option>`).join('')}
         </select></label>
-      </div>
-      <p class="nota-suave">Con el teléfono se le avisa por WhatsApp cuando se recibe, cuando está listo y cuando va en camino.</p>`,
+        </div>
+      </div></div>
+      <section class="ll-sec"><h3 class="ll-t"><span class="vp-n" id="ll-num-h">${st.entrega === 'domicilio' ? 4 : 3}</span><span id="ll-hora-et">${st.entrega === 'domicilio' ? '¿Para qué hora lo quiere?' : '¿A qué hora pasa?'}</span></h3>
+        <div class="chips">
+          <button class="chip ${!st.hora ? 'activo' : ''}" data-h="" title="Lo antes posible">Lo antes posible</button>
+          ${[15, 30, 60].map(n => `<button class="chip" data-h="${n}" title="Dentro de ${n === 60 ? 'una hora' : n + ' minutos'}">En ${n === 60 ? '1 hora' : n + ' min'}</button>`).join('')}
+        </div>
+        <label class="ll-exacta"><span>O a una hora exacta</span><input class="entrada" id="ll-hora" type="time" value="${st.hora}" aria-label="Hora exacta"></label>
+      </section>
+      <p class="ll-nota">${PC.icono('whatsapp')}<span>Con el teléfono se le avisa por WhatsApp cuando se recibe, cuando está listo y cuando va en camino.</span></p>`,
     botones: [
       { texto: 'Cancelar', clase: 'btn-sec' },
       { texto: 'Listo', icono: 'check', clase: 'btn-pri', accion: w => {
@@ -64,6 +69,7 @@ PC.datosLlevar = (c, cambiar) => {
     PC.$$('[data-ent]', v).forEach(x => x.classList.toggle('activo', x === b));
     PC.$('#ll-dom', v).classList.toggle('oculto', st.entrega !== 'domicilio');
     PC.$('#ll-hora-et', v).textContent = st.entrega === 'domicilio' ? '¿Para qué hora lo quiere?' : '¿A qué hora pasa?';
+    PC.$('#ll-num-h', v).textContent = st.entrega === 'domicilio' ? 4 : 3;
     if (st.entrega === 'domicilio') PC.$('#ll-dir', v).focus();
   });
   PC.$$('[data-h]', v).forEach(b => b.onclick = () => {

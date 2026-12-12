@@ -1,4 +1,5 @@
 PC.ICONOS = {
+  enviar: '<path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4 18-7z"/>',
   camion: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
   caja: '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V5h10v6"/><path d="M10 8h4"/><path d="M7 15h.01M11 15h.01M15 15h2"/>',
   mesa: '<path d="M3 9h18"/><path d="M5 9v10M19 9v10"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/>',
