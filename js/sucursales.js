@@ -112,28 +112,29 @@ PC.listaTraslados = (caja, suc) => {
       <div class="tarjeta cifra dinero"><small>${PC.icono('dinero')}Movido en 30 días</small><strong>${PC.q(mes.reduce((a, t) => a + PC.valorTraslado(t.items), 0))}</strong><span>${mes.length} ${mes.length === 1 ? 'envío' : 'envíos'}</span></div>
       <div class="tarjeta cifra"><small>${PC.icono('alerta')}No llegó</small><strong class="dinero ${faltas ? 'falto' : ''}">${PC.q(faltas)}</strong><span>${ts.filter(t => PC.faltaTraslado(t) > 0).length} con diferencia</span></div>
     </div>
-    <div class="tarjeta">
-      <div class="tarjeta-cab"><h3>Envíos</h3><div class="acciones">${ts.length > 10 ? `<label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-tr" placeholder="Buscar" aria-label="Buscar envío"></label>` : ''}${PC.puedeTraslados() ? `<button class="btn btn-pri btn-chico" id="tr-nuevo" title="Mandar carne o insumos a otra sucursal">${PC.icono('camion')}<span>Enviar</span></button>` : ''}</div></div>
-      <div class="tarjeta-cuerpo">${ts.length ? `<table class="tabla responsiva filas-movil">
-        <thead><tr><th>Fecha</th><th>Ruta</th><th>Qué</th><th>Estado</th><th class="der dinero">Valor</th><th class="acc"></th></tr></thead>
-        <tbody>${ts.map(t => {
-          const f = PC.faltaTraslado(t);
-          const est = t.estado === 'camino' ? '<span class="etiqueta et-naranja">En camino</span>' : f > 0 ? `<span class="etiqueta et-rojo">Faltó <span class="dinero">${PC.q(f)}</span></span>` : '<span class="etiqueta et-verde">Recibido</span>';
-          const puede = t.estado === 'camino' && (t.a === PC.sucActual() || PC.esDueno());
-          return `<tr data-buscar="${PC.esc((PC.suc(t.de).corto + ' ' + PC.suc(t.a).corto + ' ' + PC.textoItems(t.items)).toLowerCase())}">
-            <td data-l="Fecha">${PC.diaRelativo(t.fecha) || PC.fechaCorta(t.fecha)} · ${t.hora}</td>
-            <td data-l="Ruta"><b>${PC.esc(PC.suc(t.de).corto)} → ${PC.esc(PC.suc(t.a).corto)}</b></td>
-            <td data-l="Qué">${PC.esc(PC.textoItems(t.items))}</td>
-            <td data-l="Estado">${est}</td>
-            <td class="der dinero" data-l="Valor">${PC.q(PC.valorTraslado(t.items))}</td>
-            <td class="acc">${puede ? `<button class="btn btn-sec btn-chico" data-recibir="${t.id}" title="Contar lo que llegó">${PC.icono('check')}<span>Recibir</span></button>` : `<button class="btn-icono" data-ver-tr="${t.id}" title="Ver el detalle" aria-label="Ver">${PC.icono('ojo')}</button>`}</td>
-          </tr>`;
-        }).join('')}</tbody></table>` : `<div class="vacio">${PC.icono('camion')}<div>Sin envíos</div></div>`}</div>
-    </div>`;
+    <div class="ex-cab">
+      <h2>Envíos</h2>
+      <div class="acciones">${ts.length > 10 ? `<label class="buscador">${PC.icono('buscar')}<input class="entrada" id="buscar-tr" placeholder="Buscar" aria-label="Buscar envío"></label>` : ''}${PC.puedeTraslados() ? `<button class="btn btn-pri btn-chico" id="tr-nuevo" title="Mandar carne o insumos a otra sucursal">${PC.icono('mas')}<span>Enviar</span></button>` : ''}</div>
+    </div>
+    ${ts.length ? `<div class="ex-grupos">${[['camino', 'En camino', 'camion'], ['falto', 'Con diferencia', 'alerta'], ['bien', 'Recibidos', 'check']].map(([k, nom, ic]) => {
+      const fs = ts.filter(t => (t.estado === 'camino' ? 'camino' : PC.faltaTraslado(t) > 0 ? 'falto' : 'bien') === k);
+      return fs.length ? `<section class="ex-grupo k-${k}"><h3>${PC.icono(ic)}<span>${nom}</span><span class="cp-n">${fs.length}</span></h3><ul class="ex-lista">${fs.map(t => {
+        const f = PC.faltaTraslado(t);
+        const puede = t.estado === 'camino' && (t.a === PC.sucActual() || PC.esDueno());
+        return `<li class="tr-fila k-${k}" data-buscar="${PC.esc((PC.suc(t.de).corto + ' ' + PC.suc(t.a).corto + ' ' + PC.textoItems(t.items)).toLowerCase())}">
+          <span class="tr-ruta"><b>${PC.esc(PC.suc(t.de).corto)} → ${PC.esc(PC.suc(t.a).corto)}</b><small>${PC.esc(PC.textoItems(t.items))}</small></span>
+          <span class="tr-cuando">${PC.icono('calendario')}${PC.diaRelativo(t.fecha) || PC.diaCorto(t.fecha)} · ${t.hora}</span>
+          <span class="tr-est">${k === 'camino' ? '<span class="etiqueta et-naranja">En camino</span>' : k === 'falto' ? `<span class="etiqueta et-rojo">Faltó ${PC.q(f)}</span>` : '<span class="etiqueta et-verde">Completo</span>'}</span>
+          <span class="tr-valor"><b>${PC.q(PC.valorTraslado(t.items))}</b></span>
+          <span class="tr-acc">${puede ? `<button class="btn btn-sec btn-chico" data-recibir="${t.id}" title="Contar lo que llegó">${PC.icono('check')}<span>Recibir</span></button>` : ''}</span>
+          <button class="btn-icono tr-ojo" data-ver-tr="${t.id}" title="Ver el detalle" aria-label="Ver el detalle">${PC.icono('ojo')}</button>
+        </li>`;
+      }).join('')}</ul></section>` : '';
+    }).join('')}</div>` : `<div class="vacio">${PC.icono('camion')}<div>Sin envíos</div></div>`}`;
   const nb = PC.$('#tr-nuevo', caja);
   if (nb) nb.onclick = PC.formTraslado;
   const bus = PC.$('#buscar-tr', caja);
-  if (bus) bus.oninput = e => { const q = e.target.value.trim().toLowerCase(); PC.$$('tr[data-buscar]', caja).forEach(tr => tr.classList.toggle('oculto', !!q && !tr.dataset.buscar.includes(q))); };
+  if (bus) bus.oninput = e => { const q = e.target.value.trim().toLowerCase(); PC.$$('li[data-buscar]', caja).forEach(li => li.classList.toggle('oculto', !!q && !li.dataset.buscar.includes(q))); PC.$$('.ex-grupo', caja).forEach(g => g.classList.toggle('oculto', !PC.$$('li[data-buscar]:not(.oculto)', g).length)); };
   PC.conectarRecibir(caja);
   PC.$$('[data-ver-tr]', caja).forEach(b => b.onclick = () => {
     const t = PC.db.traslados.find(x => x.id === b.dataset.verTr);

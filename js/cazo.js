@@ -239,40 +239,76 @@ PC.subExistencias = caja => {
   });
 };
 
+PC.colorMargen = m => m >= 0.5 ? 'verde' : m >= 0.35 ? 'amarillo' : 'rojo';
 PC.subPlatos = caja => {
   const lista = PC.db.productos.filter(p => !p.libre).map(p => {
     const costo = PC.costoReceta(p.receta);
     return { p, costo, gan: p.precio - costo, margen: p.precio ? (p.precio - costo) / p.precio : 0 };
   });
-  const cats = PC.CATEGORIAS;
+  const fila = f => `<li class="pl-fila k-${PC.colorMargen(f.margen)}">
+      <span class="pl-quien"><b>${PC.esc(f.p.nombre)}</b><small>${Object.keys(f.p.receta).length} insumos</small></span>
+      <span class="pl-dato"><small>Precio</small><b>${PC.q(f.p.precio)}</b></span>
+      <span class="pl-dato"><small>Le cuesta</small><b>${PC.q(f.costo)}</b></span>
+      <span class="pl-dato pl-deja"><small>Le deja</small><b>${PC.q(f.gan)}</b></span>
+      <span class="pl-margen"><span class="ex-nivel" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(f.margen * 100)}" aria-label="Margen de ${PC.esc(f.p.nombre)}"><span class="ex-barra" style="width:${Math.max(0, Math.min(100, f.margen * 100))}%"></span></span><b>${PC.pct(f.margen)}</b></span>
+      <button class="btn-icono pl-lapiz" data-receta="${f.p.id}" title="Cambiar la receta y el precio" aria-label="Cambiar la receta de ${PC.esc(f.p.nombre)}">${PC.icono('lapiz')}</button>
+    </li>`;
   caja.innerHTML = `
     <div class="gran-dato" style="margin-bottom:18px"><small>La carne cocida se calcula a</small><strong>${PC.q(PC.insumo('carnitas').costo)} la libra</strong><span>Carne, manteca, especias y gas.</span></div>
-    <div class="tarjeta"><div class="tarjeta-cuerpo"><table class="tabla responsiva">
-      <thead><tr><th>Producto</th><th class="der">Precio</th><th class="der">Le cuesta</th><th class="der">Le deja</th><th class="der">Margen</th><th class="acc"></th></tr></thead>
-      <tbody>${cats.map(c => {
-        const fs = lista.filter(f => f.p.cat === c.id);
-        return fs.length ? `<tr class="grupo"><td colspan="6" class="grupo-tit">${c.nombre}</td></tr>` + fs.map(f => `<tr>
-          <td><b>${PC.esc(f.p.nombre)}</b></td>
-          <td class="der" data-l="Precio">${PC.q(f.p.precio)}</td>
-          <td class="der" data-l="Le cuesta">${PC.q(f.costo)}</td>
-          <td class="der" data-l="Le deja"><b>${PC.q(f.gan)}</b></td>
-          <td class="der"><span class="etiqueta ${f.margen >= 0.6 ? 'et-verde' : f.margen >= 0.4 ? 'et-amarillo' : 'et-rojo'}">${PC.pct(f.margen)}</span></td>
-          <td class="acc"><button class="btn-icono" data-receta="${f.p.id}" title="Ver de qué está hecho" aria-label="Ver receta">${PC.icono('ojo')}</button></td>
-        </tr>`).join('') : '';
-      }).join('')}</tbody>
-    </table></div></div>`;
-  PC.$$('[data-receta]', caja).forEach(b => b.onclick = () => {
-    const p = PC.producto(b.dataset.receta);
-    const filas = Object.entries(p.receta).map(([k, c]) => { const i = PC.insumo(k); return { i, c, t: c * i.costo }; });
-    const t = filas.reduce((a, f) => a + f.t, 0);
-    PC.ventana({
-      titulo: p.nombre, ancho: 500,
-      cuerpo: `<div class="lineas-costo">${filas.map(f => `<div class="l"><span>${PC.esc(f.i.nombre)} · ${PC.num(f.c, 3)} ${f.i.unidad}</span><span>${PC.q(f.t)}</span></div>`).join('')}
-        <div class="l total"><span>Le cuesta</span><span>${PC.q(t)}</span></div>
-        <div class="l"><span>Lo vende en</span><span>${PC.q(p.precio)}</span></div>
-        <div class="l total"><span>Le deja</span><span>${PC.q(p.precio - t)}</span></div></div>
-        <p class="nota-suave">Cantidades de ejemplo. Con el cliente se ajustan a lo que de verdad lleva cada plato.</p>`,
-      botones: [{ texto: 'Cerrar', clase: 'btn-sec' }]
-    });
+    <div class="pl-leyenda"><span><i class="k-verde"></i>Deja 50 % o más</span><span><i class="k-amarillo"></i>De 35 a 50 %</span><span><i class="k-rojo"></i>Menos de 35 %</span></div>
+    <div class="ex-grupos">${PC.CATEGORIAS.map(c => {
+      const fs = lista.filter(f => f.p.cat === c.id);
+      return fs.length ? `<section class="ex-grupo"><h3>${PC.icono(c.icono || 'plato')}<span>${PC.esc(c.nombre)}</span><span class="cp-n">${fs.length}</span></h3><ul class="ex-lista">${fs.map(fila).join('')}</ul></section>` : '';
+    }).join('')}</div>`;
+  PC.$$('[data-receta]', caja).forEach(b => b.onclick = () => PC.editarReceta(b.dataset.receta));
+};
+
+PC.editarReceta = id => {
+  const p = PC.producto(id);
+  let rec = Object.entries(p.receta).map(([k, c]) => ({ k, c }));
+  const n = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : 0; };
+  const totales = v => {
+    const costo = rec.reduce((a, r) => a + r.c * PC.insumo(r.k).costo, 0);
+    const precio = n(PC.$('#rc-precio', v).value);
+    const m = precio ? (precio - costo) / precio : 0;
+    PC.$$('[data-t]', v).forEach(el => { const r = rec[Number(el.dataset.t)]; el.textContent = PC.q(r.c * PC.insumo(r.k).costo); });
+    PC.$('#rc-tot', v).innerHTML = `<div class="l"><span>Le cuesta</span><b>${PC.q(costo)}</b></div><div class="l total"><span>Le deja</span><b class="${m < 0.35 ? 'falto' : ''}">${PC.q(precio - costo)} · ${PC.pct(m)}</b></div>`;
+  };
+  const pintar = v => {
+    const zona = PC.$('#rc-filas', v);
+    zona.innerHTML = rec.length ? rec.map((r, k) => { const i = PC.insumo(r.k); return `<div class="rc-fila">
+        <span class="rc-nom"><b>${PC.esc(i.nombre)}</b><small>${PC.q(i.costo)} por ${PC.esc(i.unidad)}</small></span>
+        <label class="rc-cant"><input class="entrada" type="number" inputmode="decimal" min="0" step="0.01" data-c="${k}" value="${r.c}" aria-label="Cuánto lleva de ${PC.esc(i.nombre)}"><i>${PC.esc(i.unidad)}</i></label>
+        <span class="rc-t" data-t="${k}"></span>
+        <button class="btn-icono" data-quitar="${k}" title="Quitar ${PC.esc(i.nombre)}" aria-label="Quitar ${PC.esc(i.nombre)}">${PC.icono('x')}</button>
+      </div>`; }).join('') : '<p class="cp-vacio">Agregue lo que lleva</p>';
+    const sel = PC.$('#rc-mas', v);
+    sel.innerHTML = '<option value="">Agregar insumo…</option>' + PC.db.insumos.filter(i => !rec.some(r => r.k === i.id)).map(i => `<option value="${i.id}">${PC.esc(i.nombre)}</option>`).join('');
+    sel.value = '';
+    PC.$$('[data-c]', v).forEach(inp => inp.oninput = () => { rec[Number(inp.dataset.c)].c = Math.max(0, n(inp.value)); totales(v); });
+    PC.$$('[data-quitar]', v).forEach(b => b.onclick = () => { rec.splice(Number(b.dataset.quitar), 1); pintar(v); });
+    totales(v);
+  };
+  PC.ventana({
+    titulo: p.nombre, ancho: 600,
+    cuerpo: `<p class="nota-suave">Lo que lleva un ${PC.esc(p.nombre.toLowerCase())}. El costo se calcula solo.</p>
+      <div id="rc-filas" class="rc-filas"></div>
+      <label class="campo"><span>Agregar</span><select class="entrada" id="rc-mas" aria-label="Agregar insumo"></select></label>
+      <label class="campo"><span>Lo vende en (Q)</span><input class="entrada" id="rc-precio" type="number" inputmode="decimal" min="0" step="0.5" value="${p.precio}"></label>
+      <div class="lineas-costo" id="rc-tot"></div>`,
+    alAbrir: v => {
+      pintar(v);
+      PC.$('#rc-precio', v).oninput = () => totales(v);
+      PC.$('#rc-mas', v).addEventListener('change', e => { if (!e.target.value) return; rec.push({ k: e.target.value, c: 1 }); pintar(v); });
+    },
+    botones: [{ texto: 'Cancelar', clase: 'btn-sec' }, { texto: 'Guardar', icono: 'check', clase: 'btn-pri', accion: v => {
+      const precio = n(PC.$('#rc-precio', v).value);
+      const r = rec.filter(x => x.c > 0);
+      if (!(precio > 0)) { PC.aviso('Escriba el precio', 'error'); return false; }
+      if (!r.length) { PC.aviso('Agregue lo que lleva', 'error'); return false; }
+      p.receta = Object.fromEntries(r.map(x => [x.k, Math.round(x.c * 1000) / 1000]));
+      p.precio = Math.round(precio * 100) / 100;
+      PC.refrescar(); PC.aviso(p.nombre + ' guardado');
+    } }]
   });
 };

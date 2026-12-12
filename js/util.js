@@ -96,7 +96,7 @@ PC.ventana = ({ titulo, cuerpo, botones, ancho, alAbrir, clase }) => {
     fondo.classList.add('sale');
     document.removeEventListener('keydown', tecla);
     setTimeout(() => fondo.remove(), 200);
-    if (porAtras !== true && history.state && history.state.ventana === vid) { PC.ignorarPop = true; history.back(); }
+    if (porAtras !== true) setTimeout(() => { if (history.state && history.state.ventana === vid) { PC.ignorarPop = true; history.back(); } }, 0);
   };
   fondo._cerrar = cerrar;
   const tecla = e => { if (e.key === 'Escape' && fondo === PC.$$('.ventana-fondo').pop()) cerrar(); };
