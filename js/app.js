@@ -267,18 +267,18 @@ PC.pintarBarra = () => {
     <button class="btn-icono" id="ayuda" title="¿Cómo funciona esta pantalla?" aria-label="Cómo funciona esta pantalla">${PC.icono('ayuda')}</button>
     ${PC.esDueno() ? `<a class="btn-icono barra-config ${r === 'ajustes' ? 'activo' : ''}" id="config" href="#/ajustes" title="Ajustes: menú, permisos, sucursales, gastos fijos y pantalla" aria-label="Ajustes">${PC.icono('engrane')}</a>` : ''}
     <button class="btn-icono" id="salir" title="Salir y volver a elegir sucursal" aria-label="Salir">${PC.icono('salir')}</button>`;
-  const nLl = PC.pendientes ? PC.pendientes(PC.sucActual()).length : 0;
+  const nLl = (PC.pendientes ? PC.pendientes(PC.sucActual()).length : 0) + (PC.webPend ? PC.webPend().length : 0);
   const menu = PC.menuDe();
   const nTr = (PC.db.traslados || []).filter(t => t.estado === 'camino').length;
   const act = r === 'caja' && PC.modoMesero() ? 'mesero' : r;
-  const enlaces = m => `<a href="#/${m.id}" class="${act === m.id ? 'activo' : ''}" title="Ir a ${m.nombre}">${PC.icono(m.icono)}${m.id === 'sucursales' && nTr ? `<b class="globo" title="${nTr} en camino">${nTr}</b>` : ''}${m.id === 'caja' && nLl ? `<b class="globo" title="${nLl} ${nLl === 1 ? 'mesa llama' : 'mesas llaman'}">${nLl}</b>` : ''}<span>`;
+  const enlaces = m => `<a href="#/${m.id}" class="${act === m.id ? 'activo' : ''}" title="Ir a ${m.nombre}">${PC.icono(m.icono)}${m.id === 'sucursales' && nTr ? `<b class="globo" title="${nTr} en camino">${nTr}</b>` : ''}${m.id === 'caja' && nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : ''}<span>`;
   if (PC.esDueno()) {
     const m = id => PC.MENU.find(x => x.id === id);
     const area = PC.AREAS.includes(act) ? m(act) : null;
     const nRev = PC.alertas ? PC.alertas(PC.diasAtras(6)).length : 0;
     const a = (x, g) => `<a href="#/${x.id}" class="${act === x.id ? 'activo' : ''}" title="Ir a ${x.nombre}">${PC.icono(x.icono)}${g || ''}<span><span class="m-largo">${x.nombre}</span><span class="m-corto">${x.corto}</span></span></a>`;
     const gRev = nRev ? `<b class="globo" title="${nRev} para revisar">${nRev}</b>` : '';
-    const suc = `<button class="menu-suc ${area ? 'activo' : ''}" data-areas aria-haspopup="true" aria-expanded="false" title="Vender, compras, inventario, personal, eventos y cierre de ${PC.esc(s.corto)}">${PC.icono('sucursal')}${nLl ? `<b class="globo" title="${nLl} ${nLl === 1 ? 'mesa llama' : 'mesas llaman'}">${nLl}</b>` : ''}<span><span class="ms-nom">${PC.esc(s.corto)}</span>${area ? `<span class="ms-area"> · ${area.corto}</span>` : ''}</span>${PC.icono('abajo', 'ms-flecha')}</button>`;
+    const suc = `<button class="menu-suc ${area ? 'activo' : ''}" data-areas aria-haspopup="true" aria-expanded="false" title="Vender, compras, inventario, personal, eventos y cierre de ${PC.esc(s.corto)}">${PC.icono('sucursal')}${nLl ? `<b class="globo" title="${nLl} por atender">${nLl}</b>` : ''}<span><span class="ms-nom">${PC.esc(s.corto)}</span>${area ? `<span class="ms-area"> · ${area.corto}</span>` : ''}</span>${PC.icono('abajo', 'ms-flecha')}</button>`;
     const html = a(m('sucursales')) + a(m('compras')) + a(m('revisar'), gRev) + suc;
     PC.$('#menu').innerHTML = html;
     PC.$('#nav-movil').innerHTML = html;
@@ -307,7 +307,7 @@ PC.abrirAreas = btn => {
   if (mismo) return;
   const s = PC.suc(PC.sucActual());
   const r = PC.ruta();
-  const nLl = PC.pendientes ? PC.pendientes(s.id).length : 0;
+  const nLl = (PC.pendientes ? PC.pendientes(s.id).length : 0) + (PC.webPendDe ? PC.webPendDe(s.id) : 0);
   const movil = window.matchMedia('(max-width: 860px)').matches;
   const pop = document.createElement('div');
   pop.className = 'areas-pop' + (movil ? ' hoja' : '');

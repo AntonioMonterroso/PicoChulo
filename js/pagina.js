@@ -9,7 +9,7 @@
   const prod = id => productos.find(p => p.id === id);
   const tema = () => document.documentElement.getAttribute('data-tema');
 
-  let st = { items: {}, suc: 'centro', entrega: 'recoger', nombre: '', dir: '', nota: '' };
+  let st = { items: {}, suc: 'centro', entrega: 'recoger', nombre: '', dir: '', nota: '', tel: '', ref: '', pago: 'efectivo', conCuanto: 0, cuando: '', paso: 1, lat: 0, lng: 0, km: 0 };
   try { st = Object.assign(st, JSON.parse(sessionStorage.getItem(CLAVE) || '{}')); } catch (e) {}
   const ev = { paso: 1, tipo: '', personas: 30, fecha: '', hora: '12:00', paquete: 'fiesta', lugar: 'local', dir: '', suc: 'centro', nombre: '', tel: '' };
   const guardar = () => { try { sessionStorage.setItem(CLAVE, JSON.stringify(st)); } catch (e) {} };
@@ -44,7 +44,7 @@
           <div class="pg-hero-txt">
             <span class="pg-sello">${PC.icono('sucursal')}3 sucursales en Retalhuleu</span>
             <h1>Carnitas estilo Michoacán. <em>El mejor sabor.</em></h1>
-            <p>Tacos, carnitas por libra y platos de la casa. Arme su pedido aquí, lo manda por WhatsApp y pasa a recoger. O se lo llevamos.</p>
+            <p>Tacos, carnitas por libra y platos de la casa. Arme su pedido aquí y vea en vivo cuando está listo. Pasa a recogerlo o se lo llevamos.</p>
             <div class="pg-hero-btn">
               <button class="btn btn-pri btn-grande" data-abrir-cat="${PC.CATEGORIAS[0].id}" title="Abrir el menú para armar su pedido">${PC.icono('bolsa')}<span>Armar mi pedido</span></button>
               <a class="btn btn-sec btn-grande" href="#sucursales">${PC.icono('mapa')}<span>Dónde estamos</span></a>
@@ -116,40 +116,57 @@
 
   let hoja = null;
   const reducirMov = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const crearHoja = (titulo, extra, clase) => {
+    const fondo = document.createElement('div');
+    fondo.className = 'pg-hoja-fondo';
+    const h = document.createElement('section');
+    h.className = 'pg-hoja ' + (clase || '');
+    h.setAttribute('role', 'dialog');
+    h.setAttribute('aria-modal', 'true');
+    h.setAttribute('aria-labelledby', 'pg-hoja-t');
+    h.innerHTML = `<div class="pg-hoja-agarre"><div class="pg-hoja-asa" aria-hidden="true"><i></i></div>
+        <header class="pg-hoja-cab"><h2 id="pg-hoja-t">${titulo}</h2><button class="btn-icono" data-hoja-x title="Cerrar" aria-label="Cerrar">${PC.icono('x')}</button></header></div>
+      ${extra || ''}
+      <div class="pg-hoja-cuerpo"></div>`;
+    document.body.append(fondo, h);
+    document.body.classList.add('pg-hoja-abierta');
+    requestAnimationFrame(() => requestAnimationFrame(() => { fondo.classList.add('ver'); h.classList.add('ver'); }));
+    const obj = { h, fondo, origen: document.activeElement, alCerrar: null };
+    obj.cerrar = () => {
+      if (obj.cerrada) return;
+      obj.cerrada = true;
+      h.classList.remove('ver'); h.classList.add('sale'); h.style.transform = '';
+      fondo.classList.remove('ver');
+      if (!document.querySelectorAll('.pg-hoja:not(.sale)').length) document.body.classList.remove('pg-hoja-abierta');
+      setTimeout(() => { h.remove(); fondo.remove(); }, reducirMov() ? 160 : 300);
+      if (obj.alCerrar) obj.alCerrar();
+      if (obj.origen && document.body.contains(obj.origen)) obj.origen.focus({ preventScroll: true });
+    };
+    fondo.onclick = obj.cerrar;
+    h.querySelector('[data-hoja-x]').onclick = obj.cerrar;
+    h.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); obj.cerrar(); } });
+    arrastrar(h, obj.cerrar);
+    return obj;
+  };
   const catHtml = (c, dir) => `<div class="pg-hoja-cat ${dir ? 'va-' + dir : ''}" role="tabpanel" aria-label="${c.nombre}">
       <ul>${productos.filter(p => p.cat === c.id).map((p, k) => filaProducto(p).replace('<li class="pg-prod', `<li style="--i:${k}" class="pg-prod`)).join('')}</ul>
     </div>`;
   const abrirMenu = (catId, origen) => {
     if (hoja) { irCat(catId); return; }
-    const fondo = document.createElement('div');
-    fondo.className = 'pg-hoja-fondo';
-    const h = document.createElement('section');
-    h.className = 'pg-hoja';
-    h.setAttribute('role', 'dialog');
-    h.setAttribute('aria-modal', 'true');
-    h.setAttribute('aria-labelledby', 'pg-hoja-t');
-    h.innerHTML = `<div class="pg-hoja-agarre"><div class="pg-hoja-asa" aria-hidden="true"><i></i></div>
-        <header class="pg-hoja-cab"><h2 id="pg-hoja-t">Menú</h2><button class="btn-icono" id="pg-hoja-x" title="Cerrar el menú" aria-label="Cerrar el menú">${PC.icono('x')}</button></header></div>
-      <nav class="pg-hoja-tabs" role="tablist" aria-label="Partes del menú">${PC.CATEGORIAS.map(c => `<button class="chip" role="tab" data-tab="${c.id}" title="Ver ${c.nombre.toLowerCase()}">${PC.icono(c.icono)}<span>${c.nombre}</span></button>`).join('')}</nav>
-      <div class="pg-hoja-cuerpo"></div>`;
-    document.body.append(fondo, h);
-    document.body.classList.add('pg-hoja-abierta');
-    hoja = { h, fondo, origen, cat: null };
-    requestAnimationFrame(() => requestAnimationFrame(() => { fondo.classList.add('ver'); h.classList.add('ver'); }));
-    fondo.onclick = cerrarMenu;
-    h.querySelector('#pg-hoja-x').onclick = cerrarMenu;
-    h.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => irCat(b.dataset.tab));
-    h.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { e.preventDefault(); cerrarMenu(); }
-      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.matches('[data-tab]')) {
+    const o = crearHoja('Menú', `<nav class="pg-hoja-tabs" role="tablist" aria-label="Partes del menú">${PC.CATEGORIAS.map(c => `<button class="chip" role="tab" data-tab="${c.id}" title="Ver ${c.nombre.toLowerCase()}">${PC.icono(c.icono)}<span>${c.nombre}</span></button>`).join('')}</nav>`, 'pg-hoja-menu');
+    if (origen) o.origen = origen;
+    hoja = { ...o, cat: null };
+    o.alCerrar = () => { hoja = null; };
+    o.h.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => irCat(b.dataset.tab));
+    o.h.addEventListener('keydown', e => {
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.matches('[data-tab]') && hoja) {
         const ids = PC.CATEGORIAS.map(c => c.id);
         const k = (ids.indexOf(hoja.cat) + (e.key === 'ArrowRight' ? 1 : -1) + ids.length) % ids.length;
-        irCat(ids[k]); h.querySelector(`[data-tab="${ids[k]}"]`).focus();
+        irCat(ids[k]); o.h.querySelector(`[data-tab="${ids[k]}"]`).focus();
       }
     });
-    arrastrar(h);
     irCat(catId);
-    setTimeout(() => { const t = h.querySelector('[data-tab].activo'); if (t) t.focus({ preventScroll: true }); }, 60);
+    setTimeout(() => { const t = o.h.querySelector('[data-tab].activo'); if (t) t.focus({ preventScroll: true }); }, 60);
   };
   const irCat = catId => {
     if (!hoja) return;
@@ -165,17 +182,8 @@
     cuerpo.scrollTop = 0;
     conectarCtl(cuerpo);
   };
-  const cerrarMenu = () => {
-    if (!hoja) return;
-    const { h, fondo, origen } = hoja;
-    hoja = null;
-    h.classList.remove('ver'); h.classList.add('sale'); h.style.transform = '';
-    fondo.classList.remove('ver');
-    document.body.classList.remove('pg-hoja-abierta');
-    setTimeout(() => { h.remove(); fondo.remove(); }, reducirMov() ? 160 : 300);
-    if (origen && document.body.contains(origen)) origen.focus({ preventScroll: true });
-  };
-  const arrastrar = h => {
+  const cerrarMenu = () => { if (hoja) hoja.cerrar(); };
+  const arrastrar = (h, cerrar) => {
     const zona = h.querySelector('.pg-hoja-agarre');
     let y0 = 0, t0 = 0, dy = 0, activo = false;
     zona.addEventListener('pointerdown', e => {
@@ -194,7 +202,7 @@
       activo = false;
       h.classList.remove('arrastrando');
       const vel = dy / Math.max(1, performance.now() - t0);
-      if (dy > 120 || vel > 0.6) cerrarMenu();
+      if (dy > 120 || vel > 0.6) cerrar();
       else h.style.transform = '';
     };
     zona.addEventListener('pointerup', soltar);
@@ -223,78 +231,283 @@
 
   const barra = () => {
     const b = document.getElementById('pg-barra');
+    if (!b) return;
     const n = cuantos();
-    b.classList.toggle('ver', n > 0);
-    document.body.classList.toggle('con-barra', n > 0);
-    b.innerHTML = n ? `<button class="pg-barra-btn" id="pg-ver" title="Ver y mandar mi pedido">
+    const mp = !n && typeof miPedido === 'function' ? miPedido() : null;
+    const seg = mp && activo(mp);
+    b.classList.toggle('ver', n > 0 || !!seg);
+    document.body.classList.toggle('con-barra', n > 0 || !!seg);
+    if (n) {
+      b.innerHTML = `<button class="pg-barra-btn" id="pg-ver" title="Ver y mandar mi pedido">
       <span class="pg-barra-n">${n}</span><span class="pg-barra-t">Ver mi pedido</span><b>${PC.q(total())}</b>${PC.icono('flecha')}
-    </button>` : '';
-    if (n) document.getElementById('pg-ver').onclick = () => { cerrarMenu(); abrirPedido(); };
+    </button>`;
+      document.getElementById('pg-ver').onclick = () => { cerrarMenu(); abrirPedido(); };
+    } else if (seg) {
+      const pasos = PC.WEB_PASOS[mp.entrega] || PC.WEB_PASOS.recoger;
+      const txt = mp.estado === 'rechazado' ? 'No se pudo aceptar' : mp.estado === 'nuevo' ? 'Esperando que lo acepten' : pasos[PC.webPaso(mp)][1];
+      b.innerHTML = `<button class="pg-barra-btn seg e-${mp.estado}" id="pg-seg" title="Ver cómo va mi pedido">
+      <span class="pg-barra-n">${PC.icono(mp.estado === 'nuevo' ? 'reloj' : mp.estado === 'rechazado' ? 'x' : pasos[PC.webPaso(mp)][2])}</span><span class="pg-barra-t"><small>Pedido ${PC.webNum(mp)}</small>${txt}</span>${PC.icono('flecha')}
+    </button>`;
+      document.getElementById('pg-seg').onclick = () => abrirSeguimiento();
+    } else b.innerHTML = '';
   };
 
   let pedidoAbierto = null;
+  const CLAVE_MIO = 'picochulo.miPedido';
+  const miPedido = () => { try { const id = localStorage.getItem(CLAVE_MIO); return id ? PC.webDe(id) : null; } catch (e) { return null; } };
+  const activo = p => p && !['entregado', 'rechazado'].includes(p.estado) || (p && Date.now() - new Date(p.cambio || p.iso).getTime() < 20 * 60000);
+  const envioAct = () => st.entrega === 'domicilio' && st.lat ? PC.envioDe(st.km) : 0;
+  const horasHoy = () => { const out = []; const d0 = new Date(); const ahora = d0.getHours() * 60 + d0.getMinutes() + 40; for (let m = 8 * 60; m <= 21 * 60; m += 30) if (m >= ahora) out.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + (m % 60 ? '30' : '00')); return out; };
+  const h12 = h => { const [H, M] = h.split(':').map(Number); return (H % 12 || 12) + ':' + String(M).padStart(2, '0') + (H < 12 ? ' a. m.' : ' p. m.'); };
+  const PASOS_CO = ['Su pedido', 'Entrega', 'Sus datos', 'Confirmar'];
 
   const textoPedido = () => {
     const s = PC.suc(st.suc);
     const l = lineas();
+    const env = envioAct();
     return [
       'Hola, quiero hacer un pedido:',
       '',
       ...l.map(x => `${x.n} × ${x.p.nombre} — ${PC.q(x.p.precio * x.n)}`),
+      ...(env ? ['Envío — ' + PC.q(env)] : []),
       '',
-      'Total: ' + PC.q(total()) + (st.entrega === 'domicilio' ? ' más el envío' : ''),
+      'Total: ' + PC.q(total() + (env || 0)),
       (st.entrega === 'domicilio' ? 'A domicilio desde ' : 'Paso a recoger a ') + s.nombre,
       'Nombre: ' + st.nombre.trim(),
-      st.entrega === 'domicilio' ? 'Dirección: ' + st.dir.trim() : '',
+      st.tel ? 'Teléfono: ' + st.tel : '',
+      st.entrega === 'domicilio' ? 'Dirección: ' + st.dir.trim() + (st.ref ? ' (' + st.ref.trim() + ')' : '') : '',
+      st.entrega === 'domicilio' && st.lat ? 'Ubicación: ' + PC.urlMaps(st.lat.toFixed(6), st.lng.toFixed(6)) : '',
       st.nota.trim() ? 'Nota: ' + st.nota.trim() : ''
     ].filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0)).join('\n').trim();
   };
 
   const abrirPedido = () => {
-    const { v, cerrar } = PC.ventana({
-      titulo: 'Mi pedido', ancho: 560, clase: 'pg-ventana',
-      cuerpo: '<div id="pg-ped"></div>',
-      botones: [
-        { texto: 'Mandar por WhatsApp', icono: 'whatsapp', clase: 'btn-pri', titulo: 'Abrir WhatsApp con el pedido escrito', accion: () => {
-          if (!lineas().length) { PC.aviso('Agregue algo del menú', 'error'); return false; }
-          if (!st.nombre.trim()) { PC.aviso('Escriba su nombre', 'error'); const i = v.querySelector('#pd-nom'); if (i) i.focus(); return false; }
-          if (st.entrega === 'domicilio' && !st.dir.trim()) { PC.aviso('Escriba la dirección', 'error'); const i = v.querySelector('#pd-dir'); if (i) i.focus(); return false; }
-          PC.whatsapp(textoPedido(), PC.suc(st.suc).wa);
-          st.items = {}; st.nota = ''; guardar();
-          PC.aviso('Listo: su pedido va por WhatsApp');
-          pintar();
-          return true;
-        } }
-      ]
-    });
-    const pintarPed = () => {
-      const c = v.querySelector('#pg-ped');
-      if (!c) return;
-      const l = lineas();
-      c.innerHTML = `
-        ${l.length ? `<ul class="pg-ped-lista">${l.map(x => `<li><div><b>${PC.esc(x.p.nombre)}</b><small>${PC.q(x.p.precio)} c/u</small></div>
-          <div class="pg-cant" role="group" aria-label="Cantidad de ${PC.esc(x.p.nombre)}"><button class="pg-mm" data-menos="${x.p.id}" title="Quitar uno" aria-label="Quitar uno">${PC.icono('menos')}</button><input class="pg-num" type="number" min="0" max="999" step="1" inputmode="numeric" value="${x.n}" data-num="${x.p.id}" aria-label="Cantidad de ${PC.esc(x.p.nombre)}" title="Escriba cuántos quiere"><button class="pg-mm" data-mas="${x.p.id}" title="Agregar otro" aria-label="Agregar otro">${PC.icono('mas')}</button></div>
-          <b class="pg-precio" data-lp="${x.p.id}">${PC.q(x.p.precio * x.n)}</b></li>`).join('')}</ul>
-          <div class="pg-ped-total"><span>Total${st.entrega === 'domicilio' ? ' (el envío va aparte)' : ''}</span><b id="pg-ped-tot">${PC.q(total())}</b></div>`
-          : `<div class="vacio">${PC.icono('bolsa')}<div>Todavía no hay nada</div></div>`}
-        <div class="campo"><span>Sucursal</span><div class="chips">${PC.SUCURSALES.map(s => `<button class="chip ${st.suc === s.id ? 'activo' : ''}" data-ps="${s.id}" title="Pedir a ${PC.esc(s.nombre)}">${PC.esc(s.corto)}</button>`).join('')}</div></div>
-        <div class="campo"><span>¿Cómo lo quiere?</span><div class="chips">
-          <button class="chip ${st.entrega === 'recoger' ? 'activo' : ''}" data-pe="recoger" title="Pasa a recogerlo">${PC.icono('bolsa')}<span>Paso a recoger</span></button>
-          <button class="chip ${st.entrega === 'domicilio' ? 'activo' : ''}" data-pe="domicilio" title="Se lo llevamos">${PC.icono('moto')}<span>A domicilio</span></button>
-        </div></div>
-        <label class="campo"><span>Su nombre</span><input class="entrada" id="pd-nom" autocomplete="name" maxlength="60" value="${PC.esc(st.nombre)}"></label>
-        ${st.entrega === 'domicilio' ? `<label class="campo"><span>Dirección</span><input class="entrada" id="pd-dir" autocomplete="street-address" maxlength="140" value="${PC.esc(st.dir)}"></label>` : ''}
-        <label class="campo"><span>Nota <small class="tenue">(opcional)</small></span><input class="entrada" id="pd-nota" maxlength="140" value="${PC.esc(st.nota)}"></label>`;
-      conectarCtl(c);
-      c.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { st.suc = b.dataset.ps; guardar(); pintarPed(); });
-      c.querySelectorAll('[data-pe]').forEach(b => b.onclick = () => { st.entrega = b.dataset.pe; guardar(); pintarPed(); });
-      [['#pd-nom', 'nombre'], ['#pd-dir', 'dir'], ['#pd-nota', 'nota']].forEach(([sel, k]) => { const i = c.querySelector(sel); if (i) i.oninput = () => { st[k] = i.value; guardar(); }; });
+    cerrarMenu();
+    const o = crearHoja('Mi pedido', '<div class="pg-co-pasos" id="co-pasos"></div>', 'pg-hoja-co');
+    document.body.classList.add('pg-co-abierta');
+    o.alCerrar = () => { pedidoAbierto = null; document.body.classList.remove('pg-co-abierta'); barra(); };
+    st.paso = st.paso && st.paso <= 4 ? st.paso : 1;
+    let mapa = null;
+    const cuerpo = o.h.querySelector('.pg-hoja-cuerpo');
+    const pintarPasos = () => { o.h.querySelector('#co-pasos').innerHTML = `<div class="pg-pasos" aria-label="Paso ${st.paso} de 4">${PASOS_CO.map((t, k) => `<span class="${k + 1 < st.paso ? 'paso-ok' : k + 1 === st.paso ? 'actual' : ''}"><i></i><small>${t}</small></span>`).join('')}</div>`; };
+    const pie = (txt, ic) => `<div class="pg-co-pie">
+        ${st.paso > 1 ? `<button class="btn btn-sec" data-co-atras title="Volver al paso anterior">${PC.icono('atras')}<span>Atrás</span></button>` : '<span></span>'}
+        <button class="btn btn-pri btn-grande" data-co-sig title="${txt}">${ic ? PC.icono(ic) : ''}<span>${txt}</span>${ic ? '' : PC.icono('flecha')}</button>
+      </div>`;
+    const totalesHtml = () => {
+      const env = envioAct();
+      return `<div class="pg-co-tot">
+        <div><span>Subtotal</span><b>${PC.q(total())}</b></div>
+        ${st.entrega === 'domicilio' ? `<div><span>Envío</span><b>${st.lat ? (env == null ? 'Se lo confirmamos' : PC.q(env)) : 'Falta la ubicación'}</b></div>` : ''}
+        <div class="t"><span>Total</span><b>${PC.q(total() + (env || 0))}</b></div>
+      </div>`;
     };
-    pedidoAbierto = pintarPed;
-    const obs = new MutationObserver(() => { if (!document.body.contains(v)) { pedidoAbierto = null; obs.disconnect(); } });
-    obs.observe(document.body, { childList: true });
-    pintarPed();
-    return cerrar;
+    const pasoHtml = () => {
+      if (st.paso === 1) {
+        const l = lineas();
+        return `<h3>Lo que va a pedir</h3>
+          ${l.length ? `<ul class="pg-ped-lista">${l.map((x, k) => `<li style="--i:${k}"><div><b>${PC.esc(x.p.nombre)}</b><small>${PC.q(x.p.precio)} c/u</small></div>
+            <div class="pg-cant" role="group" aria-label="Cantidad de ${PC.esc(x.p.nombre)}"><button class="pg-mm" data-menos="${x.p.id}" title="Quitar uno" aria-label="Quitar uno">${PC.icono('menos')}</button><input class="pg-num" type="number" min="0" max="999" step="1" inputmode="numeric" value="${x.n}" data-num="${x.p.id}" aria-label="Cantidad de ${PC.esc(x.p.nombre)}"><button class="pg-mm" data-mas="${x.p.id}" title="Agregar otro" aria-label="Agregar otro">${PC.icono('mas')}</button></div>
+            <b class="pg-precio" data-lp="${x.p.id}">${PC.q(x.p.precio * x.n)}</b></li>`).join('')}</ul>
+            <button class="pg-co-mas" data-co-menu title="Volver al menú para agregar más">${PC.icono('mas')}<span>Agregar algo más</span></button>
+            <label class="campo"><span>Nota para la cocina <small class="tenue">(opcional)</small></span><input class="entrada" id="co-nota" maxlength="140" value="${PC.esc(st.nota)}" placeholder="Ej.: sin cebolla, salsa aparte"></label>
+            <div class="pg-co-tot"><div class="t"><span>Subtotal</span><b id="pg-ped-tot">${PC.q(total())}</b></div></div>`
+          : `<div class="vacio">${PC.icono('bolsa')}<div>Todavía no hay nada</div></div><button class="btn btn-pri" data-co-menu>${PC.icono('menu')}<span>Ver el menú</span></button>`}
+          ${l.length ? pie('Siguiente') : ''}`;
+      }
+      if (st.paso === 2) {
+        const dom = st.entrega === 'domicilio';
+        const env = envioAct();
+        return `<h3>¿Cómo lo quiere?</h3>
+          <div class="pg-co-modos" role="radiogroup" aria-label="Entrega">
+            <button class="pg-co-modo ${!dom ? 'activo' : ''}" role="radio" aria-checked="${!dom}" data-ent="recoger"><span class="ic">${PC.icono('bolsa')}</span><b>Paso a recoger</b><small>Sin costo de envío</small></button>
+            <button class="pg-co-modo ${dom ? 'activo' : ''}" role="radio" aria-checked="${dom}" data-ent="domicilio"><span class="ic">${PC.icono('moto')}</span><b>A domicilio</b><small>Se lo llevamos</small></button>
+          </div>
+          ${dom ? `<div class="pg-co-dom">
+            <div class="pg-co-mapa-cab"><span>¿Dónde se lo llevamos?</span><button class="btn btn-sec btn-chico" data-ubic title="Usar la ubicación de este celular">${PC.icono('mapa')}<span>Usar mi ubicación</span></button></div>
+            <div class="pg-co-mapa ${st.lat ? '' : 'sin'}" id="co-mapa"><div class="pg-co-mapa-vacio">${PC.icono('mapa')}<span>Toque «Usar mi ubicación» o toque el mapa donde vive</span></div></div>
+            <p class="pg-co-geo" id="co-geo" aria-live="polite">${st.lat ? geoHtml() : ''}</p>
+            <label class="campo"><span>Dirección</span><input class="entrada" id="co-dir" maxlength="140" autocomplete="street-address" value="${PC.esc(st.dir)}" placeholder="Colonia, calle y número de casa"></label>
+            <label class="campo"><span>Referencia <small class="tenue">(opcional)</small></span><input class="entrada" id="co-ref" maxlength="100" value="${PC.esc(st.ref || '')}" placeholder="Ej.: portón negro, a la par de la tienda"></label>
+          </div>` : `<div class="campo"><span>¿En cuál sucursal?</span><div class="pg-co-sucs">${PC.SUCURSALES.map(s => `<button class="pg-co-suc ${st.suc === s.id ? 'activo' : ''}" data-ps="${s.id}" title="Recoger en ${PC.esc(s.nombre)}">${PC.icono('sucursal')}<span><b>${PC.esc(s.corto)}</b><small>${PC.esc(s.dir)}</small></span></button>`).join('')}</div></div>`}
+          <div class="campo"><span>¿Para cuándo?</span><div class="chips"><button class="chip ${!st.cuando ? 'activo' : ''}" data-cuando="" title="Lo antes posible">${PC.icono('fuego')}<span>Lo antes posible</span></button>${horasHoy().length ? `<button class="chip ${st.cuando ? 'activo' : ''}" data-cuando="${st.cuando || horasHoy()[0]}" title="Elegir la hora">${PC.icono('reloj')}<span>Para una hora</span></button>` : ''}</div>
+            ${st.cuando ? `<div class="pg-hchips pg-co-horas">${horasHoy().map(h => `<button class="pg-hora ${st.cuando === h ? 'activo' : ''}" data-hco="${h}" title="${h12(h)}">${h12(h).replace(' a. m.', '').replace(' p. m.', '')}</button>`).join('')}</div>` : ''}</div>
+          ${totalesHtml()}
+          ${pie('Siguiente')}`;
+      }
+      if (st.paso === 3) {
+        const t = total() + (envioAct() || 0);
+        const billetes = [...new Set([Math.ceil(t / 50) * 50, Math.ceil(t / 100) * 100, 200].filter(x => x > t))].slice(0, 3);
+        return `<h3>Sus datos y cómo paga</h3>
+          <div class="pg-ev-fila">
+            <label class="campo"><span>Su nombre</span><input class="entrada" id="co-nom" maxlength="60" autocomplete="name" value="${PC.esc(st.nombre)}"></label>
+            <label class="campo"><span>Teléfono</span><input class="entrada" id="co-tel" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" value="${PC.esc(st.tel || '')}" placeholder="Para avisarle"></label>
+          </div>
+          <div class="campo"><span>Paga al ${st.entrega === 'domicilio' ? 'recibir' : 'recoger'} con</span>
+            <div class="pg-co-pagos" role="radiogroup" aria-label="Forma de pago">${[['efectivo', 'Efectivo', 'dinero'], ['tarjeta', 'Tarjeta', 'tarjeta'], ['transferencia', 'Transferencia', 'banco']].map(([id, n, ic]) => `<button class="pg-co-pago ${st.pago === id ? 'activo' : ''}" role="radio" aria-checked="${st.pago === id}" data-pago="${id}">${PC.icono(ic)}<span>${n}</span></button>`).join('')}</div>
+          </div>
+          ${st.pago === 'efectivo' ? `<div class="campo pg-co-cambio"><span>¿Con cuánto paga? <small class="tenue">(para llevarle el vuelto)</small></span><div class="chips"><button class="chip ${!st.conCuanto ? 'activo' : ''}" data-cc="" title="Paga exacto">Exacto</button>${billetes.map(b => `<button class="chip ${st.conCuanto === b ? 'activo' : ''}" data-cc="${b}" title="Paga con ${PC.q(b)}">${PC.q(b)}</button>`).join('')}</div></div>` : ''}
+          ${pie('Revisar mi pedido')}`;
+      }
+      const s = PC.suc(st.suc);
+      const env = envioAct();
+      return `<h3>Revise y confirme</h3>
+        <div class="pg-co-res">
+          <ul>${lineas().map((x, k) => `<li style="--i:${k}"><span><b>${x.n}</b> ${PC.esc(x.p.nombre)}</span><b>${PC.q(x.p.precio * x.n)}</b></li>`).join('')}</ul>
+          ${st.nota.trim() ? `<p class="pg-co-nota">${PC.icono('lapiz')}<span>${PC.esc(st.nota.trim())}</span></p>` : ''}
+          ${totalesHtml()}
+        </div>
+        <div class="pg-co-datos">
+          <p>${PC.icono(st.entrega === 'domicilio' ? 'moto' : 'bolsa')}<span><small>${st.entrega === 'domicilio' ? 'A domicilio desde ' + PC.esc(s.corto) : 'Recoge en'}</small><b>${st.entrega === 'domicilio' ? PC.esc(st.dir.trim()) : PC.esc(s.nombre)}</b></span></p>
+          <p>${PC.icono('reloj')}<span><small>Para</small><b>${st.cuando ? h12(st.cuando) : 'Lo antes posible'}</b></span></p>
+          <p>${PC.icono('usuario')}<span><small>A nombre de</small><b>${PC.esc(st.nombre.trim())} · ${PC.esc(st.tel)}</b></span></p>
+          <p>${PC.icono(st.pago === 'efectivo' ? 'dinero' : st.pago === 'tarjeta' ? 'tarjeta' : 'banco')}<span><small>Paga</small><b>${st.pago === 'efectivo' ? 'Efectivo' + (st.conCuanto ? ' · con ' + PC.q(st.conCuanto) : ' · exacto') : st.pago === 'tarjeta' ? 'Tarjeta al recibir' : 'Transferencia al recibir'}</b></span></p>
+        </div>
+        ${pie('Hacer mi pedido · ' + PC.q(total() + (env || 0)), 'check')}
+        <button class="pg-co-wa" data-co-wa title="Mandar el pedido por WhatsApp en vez de aquí">${PC.icono('whatsapp')}<span>Prefiero mandarlo por WhatsApp</span></button>`;
+    };
+    const geoHtml = () => {
+      const env = PC.envioDe(st.km);
+      return `<span class="pg-co-geo-v">${PC.icono('sucursal')}<span>Lo lleva <b>${PC.esc(PC.suc(st.suc).corto)}</b> · ${PC.num(Math.round(st.km * 10) / 10)} km · ${env == null ? 'envío por confirmar' : 'envío ' + PC.q(env)}</span></span>`;
+    };
+    const ponerPunto = punto => {
+      st.lat = punto[0]; st.lng = punto[1];
+      const c = PC.sucCercana(punto);
+      st.suc = c.s.id; st.km = c.km;
+      if (mapa) mapa.pin.setOpacity(1);
+      guardar();
+      const g = cuerpo.querySelector('#co-geo'); if (g) g.innerHTML = geoHtml();
+      const t = cuerpo.querySelector('.pg-co-tot'); if (t) t.outerHTML = totalesHtml();
+      const mp = cuerpo.querySelector('#co-mapa'); if (mp) mp.classList.remove('sin');
+    };
+    const montarMapa = () => {
+      const el = cuerpo.querySelector('#co-mapa');
+      if (!el) return;
+      const centro = st.lat ? [st.lat, st.lng] : [14.5363, -91.6779];
+      PC.mapaEn(el, centro, { mover: true, alMover: ponerPunto, sucs: Object.keys(PC.SUC_GEO), ver: st.lat ? null : Object.values(PC.SUC_GEO) }).then(r => { mapa = r; if (!st.lat) r.pin.setOpacity(0); }).catch(() => { el.innerHTML = `<div class="pg-co-mapa-vacio">${PC.icono('alerta')}<span>No se pudo cargar el mapa. Escriba la dirección abajo.</span></div>`; });
+    };
+    const ubicar = b => {
+      if (!navigator.geolocation) { PC.aviso('Este celular no da la ubicación. Toque el mapa donde vive.', 'error'); return; }
+      b.classList.add('cargando'); b.disabled = true;
+      navigator.geolocation.getCurrentPosition(pos => {
+        b.classList.remove('cargando'); b.disabled = false;
+        const punto = [pos.coords.latitude, pos.coords.longitude];
+        ponerPunto(punto);
+        if (mapa) { mapa.pin.setOpacity(1); mapa.pin.setLatLng(punto); mapa.m.flyTo(punto, 16, { duration: reducirMov() ? 0 : 0.8 }); }
+        PC.aviso('Listo: ubicación tomada. Mueva el pin si no está exacto.');
+      }, () => {
+        b.classList.remove('cargando'); b.disabled = false;
+        PC.aviso('No se pudo tomar la ubicación. Toque el mapa donde vive.', 'error');
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    };
+    const validarCo = () => {
+      if (st.paso === 2 && st.entrega === 'domicilio') {
+        if (!st.lat) { PC.aviso('Marque su ubicación en el mapa', 'error'); return false; }
+        if (!st.dir.trim()) { PC.aviso('Escriba la dirección', 'error'); const i = cuerpo.querySelector('#co-dir'); if (i) i.focus(); return false; }
+      }
+      if (st.paso === 3) {
+        if (!st.nombre.trim()) { PC.aviso('Escriba su nombre', 'error'); cuerpo.querySelector('#co-nom').focus(); return false; }
+        if (String(st.tel || '').replace(/\D/g, '').length < 8) { PC.aviso('Escriba su teléfono', 'error'); cuerpo.querySelector('#co-tel').focus(); return false; }
+      }
+      return true;
+    };
+    const ir = (n, atras) => { st.paso = n; guardar(); pintarCo(atras ? 'izq' : 'der'); cuerpo.scrollTop = 0; };
+    const pintarCo = dir => {
+      pintarPasos();
+      mapa = null;
+      cuerpo.innerHTML = `<div class="pg-co-paso ${dir ? 'va-' + dir : ''}">${pasoHtml()}</div>`;
+      conectarCtl(cuerpo);
+      const $ = q => cuerpo.querySelector(q);
+      cuerpo.querySelectorAll('[data-co-menu]').forEach(b => b.onclick = () => { o.cerrar(); setTimeout(() => abrirMenu(PC.CATEGORIAS[0].id), 120); });
+      const at = $('[data-co-atras]'); if (at) at.onclick = () => ir(st.paso - 1, true);
+      const sg = $('[data-co-sig]'); if (sg) sg.onclick = () => { if (!validarCo()) return; if (st.paso === 4) mandar(sg); else ir(st.paso + 1); };
+      cuerpo.querySelectorAll('[data-ent]').forEach(b => b.onclick = () => { st.entrega = b.dataset.ent; guardar(); pintarCo(); });
+      cuerpo.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { st.suc = b.dataset.ps; guardar(); cuerpo.querySelectorAll('[data-ps]').forEach(x => { x.classList.toggle('activo', x === b); x.classList.toggle('pop', x === b); }); });
+      cuerpo.querySelectorAll('[data-cuando]').forEach(b => b.onclick = () => { st.cuando = b.dataset.cuando; guardar(); pintarCo(); });
+      cuerpo.querySelectorAll('[data-hco]').forEach(b => b.onclick = () => { st.cuando = b.dataset.hco; guardar(); cuerpo.querySelectorAll('[data-hco]').forEach(x => { x.classList.toggle('activo', x === b); x.classList.toggle('pop', x === b); }); });
+      cuerpo.querySelectorAll('[data-pago]').forEach(b => b.onclick = () => { st.pago = b.dataset.pago; if (st.pago !== 'efectivo') st.conCuanto = 0; guardar(); pintarCo(); const p = cuerpo.querySelector(`[data-pago="${st.pago}"]`); if (p) p.focus({ preventScroll: true }); });
+      cuerpo.querySelectorAll('[data-cc]').forEach(b => b.onclick = () => { st.conCuanto = Number(b.dataset.cc) || 0; guardar(); cuerpo.querySelectorAll('[data-cc]').forEach(x => x.classList.toggle('activo', x === b)); });
+      const ub = $('[data-ubic]'); if (ub) ub.onclick = () => ubicar(ub);
+      [['#co-nota', 'nota'], ['#co-dir', 'dir'], ['#co-ref', 'ref'], ['#co-nom', 'nombre'], ['#co-tel', 'tel']].forEach(([q, k]) => { const i = $(q); if (i) i.oninput = () => { st[k] = i.value; guardar(); }; });
+      cuerpo.querySelectorAll('.pg-co-paso input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter' && sg) { e.preventDefault(); sg.click(); } }));
+      const wa = $('[data-co-wa]'); if (wa) wa.onclick = () => { PC.whatsapp(textoPedido(), PC.suc(st.suc).wa); };
+      if (st.paso === 2 && st.entrega === 'domicilio') montarMapa();
+      const f = $('h3'); if (f && dir) { f.tabIndex = -1; f.focus({ preventScroll: true }); }
+    };
+    const mandar = b => {
+      if (!lineas().length) { PC.aviso('Agregue algo del menú', 'error'); return; }
+      b.disabled = true;
+      const p = {
+        id: PC.id('w'), v: 1, iso: new Date().toISOString(), estado: 'nuevo', suc: st.suc,
+        items: lineas().map(x => ({ pid: x.p.id, nombre: x.p.nombre, precio: x.p.precio, cant: x.n })),
+        nota: st.nota.trim(), entrega: st.entrega, cuando: st.cuando || '',
+        nombre: st.nombre.trim(), tel: String(st.tel).trim(), pago: st.pago, conCuanto: st.pago === 'efectivo' ? st.conCuanto || 0 : 0,
+        ...(st.entrega === 'domicilio' ? { dir: st.dir.trim(), ref: (st.ref || '').trim(), lat: Math.round(st.lat * 1e6) / 1e6, lng: Math.round(st.lng * 1e6) / 1e6, km: Math.round(st.km * 10) / 10, envio: envioAct() || 0 } : {})
+      };
+      PC.webPoner(p);
+      PC.webEnviar({ t: 'pedido', p });
+      try { localStorage.setItem(CLAVE_MIO, p.id); } catch (e) {}
+      st.items = {}; st.nota = ''; st.paso = 1; st.cuando = ''; guardar();
+      contarCats(); barra();
+      o.cerrar();
+      setTimeout(() => abrirSeguimiento(true), 200);
+    };
+    pedidoAbierto = () => { if (st.paso === 1) pintarCo(); };
+    pintarCo();
+    return o.cerrar;
+  };
+
+  let seguir = null;
+  const abrirSeguimiento = nuevo => {
+    const p0 = miPedido();
+    if (!p0) return;
+    if (seguir) { seguir.pintar(); return; }
+    const o = crearHoja('Su pedido', '', 'pg-hoja-seg');
+    document.body.classList.add('pg-co-abierta');
+    const cuerpo = o.h.querySelector('.pg-hoja-cuerpo');
+    let ultimo = '';
+    const pintarSeg = () => {
+      const p = miPedido();
+      if (!p) return;
+      const llave = p.estado + p.v;
+      if (llave === ultimo) return;
+      const antes = ultimo;
+      ultimo = llave;
+      const pasos = PC.WEB_PASOS[p.entrega] || PC.WEB_PASOS.recoger;
+      const k = PC.webPaso(p);
+      const s = PC.suc(p.suc);
+      const hora = p.horaLista ? h12(p.horaLista) : '';
+      const tit = p.estado === 'rechazado' ? 'No pudimos aceptar su pedido'
+        : p.estado === 'nuevo' ? 'Esperando que la sucursal lo acepte'
+        : p.estado === 'cocina' ? (p.entrega === 'domicilio' ? '¡Aceptado! Llega a eso de las ' + hora : '¡Aceptado! Estará listo a las ' + hora)
+        : p.estado === 'listo' ? (p.entrega === 'domicilio' ? 'Listo, ya casi sale' : '¡Listo! Ya puede pasar por él')
+        : p.estado === 'camino' ? 'Va en camino'
+        : '¡Entregado! Buen provecho';
+      const sub = p.estado === 'rechazado' ? PC.esc(p.motivo || 'La sucursal no lo puede preparar ahora.') : p.estado === 'nuevo' ? 'Le avisamos aquí mismo en cuanto lo vean. Normalmente es en un par de minutos.' : p.estado === 'entregado' ? 'Gracias por pedir en El Pico Chulo.' : p.estado === 'camino' && hora ? 'Llega a eso de las ' + hora + '. ' + PC.esc(s.nombre) : PC.esc(s.nombre);
+      cuerpo.innerHTML = `<div class="pg-seg ${antes ? 'cambio' : ''} e-${p.estado}">
+        <div class="pg-seg-cab">
+          <span class="pg-seg-ic">${PC.icono(p.estado === 'rechazado' ? 'x' : p.estado === 'nuevo' ? 'reloj' : (pasos[k] || pasos[0])[2])}</span>
+          <div><small>Pedido ${PC.webNum(p)} · ${PC.esc(s.corto)}</small><h3>${tit}</h3><p>${sub}</p></div>
+        </div>
+        ${p.estado !== 'rechazado' ? `<ol class="pg-seg-pasos">${pasos.map(([id, n, ic], i) => `<li class="${i < k || p.estado === 'entregado' ? 'ok' : i === k ? 'ahora' : ''}" style="--i:${i}"><span class="pt">${i < k || p.estado === 'entregado' ? PC.icono('check') : PC.icono(ic)}</span><span class="tx"><b>${n}</b>${i === 0 ? `<small>${PC.horaDe(new Date(p.iso))}</small>` : i === 1 && p.aceptoIso ? `<small>${PC.horaDe(new Date(p.aceptoIso))}</small>` : ''}</span></li>`).join('')}</ol>` : ''}
+        <div class="pg-co-res">
+          <ul>${p.items.map((x, i) => `<li style="--i:${i}"><span><b>${x.cant}</b> ${PC.esc(x.nombre)}</span><b>${PC.q(x.precio * x.cant)}</b></li>`).join('')}${p.envio ? `<li><span>Envío</span><b>${PC.q(p.envio)}</b></li>` : ''}</ul>
+          <div class="pg-co-tot"><div class="t"><span>Total</span><b>${PC.q(PC.webTotal(p))}</b></div></div>
+          <p class="pg-seg-pago">${PC.icono(p.pago === 'efectivo' ? 'dinero' : p.pago === 'tarjeta' ? 'tarjeta' : 'banco')}<span>${PC.esc(PC.webPagoTxt(p, true))}</span></p>
+        </div>
+        <div class="pg-seg-btn">
+          <button class="btn btn-sec" data-seg-wa title="Escribirle por WhatsApp a ${PC.esc(s.nombre)}">${PC.icono('whatsapp')}<span>Escribirle a la sucursal</span></button>
+          ${['entregado', 'rechazado'].includes(p.estado) ? `<button class="btn btn-pri" data-seg-otro title="Hacer otro pedido">${PC.icono('mas')}<span>Hacer otro pedido</span></button>` : ''}
+        </div>
+      </div>`;
+      cuerpo.querySelector('[data-seg-wa]').onclick = () => PC.whatsapp('Hola, le escribo por mi pedido ' + PC.webNum(p) + ' a nombre de ' + p.nombre + '.', s.wa);
+      const ot = cuerpo.querySelector('[data-seg-otro]');
+      if (ot) ot.onclick = () => { try { localStorage.removeItem(CLAVE_MIO); } catch (e) {} o.cerrar(); barra(); setTimeout(() => abrirMenu(PC.CATEGORIAS[0].id), 120); };
+    };
+    seguir = { pintar: pintarSeg };
+    o.alCerrar = () => { seguir = null; document.body.classList.remove('pg-co-abierta'); barra(); };
+    pintarSeg();
+    if (nuevo) PC.aviso('¡Pedido enviado! Aquí ve cómo va.');
   };
 
   const conectar = () => {
@@ -307,6 +520,16 @@
       b.title = 'Cambiar a modo ' + (n === 'oscuro' ? 'claro' : 'oscuro');
     };
     document.querySelectorAll('[data-abrir-cat]').forEach(b => b.onclick = () => abrirMenu(b.dataset.abrirCat, b));
+    const alCambiarWeb = () => { if (seguir) seguir.pintar(); barra(); };
+    window.addEventListener('storage', e => { if (e.key === PC.CLAVE_WEB) alCambiarWeb(); });
+    PC.webConectar(m => {
+      const mio = (() => { try { return localStorage.getItem(CLAVE_MIO); } catch (e) { return null; } })();
+      if (m.t === 'estado' && m.p.id === mio && PC.webPoner(m.p)) {
+        const p = miPedido();
+        if (p && !seguir) PC.aviso(p.estado === 'rechazado' ? 'Su pedido no se pudo aceptar' : 'Su pedido: ' + ((PC.WEB_PASOS[p.entrega] || PC.WEB_PASOS.recoger)[PC.webPaso(p)] || [, ''])[1]);
+        alCambiarWeb();
+      }
+    });
     contarCats();
     document.querySelectorAll('[data-pedir]').forEach(b => b.onclick = () => {
       st.suc = b.dataset.pedir; guardar();

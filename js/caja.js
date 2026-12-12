@@ -379,7 +379,7 @@ PC.cobrar = c => {
     propRate: g ? g.propRate : 0, descRate: g ? g.descRate : 0, autorizo: g ? g.autorizo : null, pp: g && g.propRate ? 'fijo' : '0',
     imprimir: true, nPers: 2, activa: 0, abierta: null, pagadas: [], M: 0, pw: null
   };
-  const nuevoPw = () => ({ forma: 'efectivo', recibido: '', boleta: '', mixEf: '', mixOtra: 'tarjeta' });
+  const nuevoPw = () => ({ forma: c.pagoWeb || 'efectivo', recibido: c.pagoWeb === 'efectivo' && c.conCuanto ? String(c.conCuanto) : '', boleta: '', mixEf: '', mixOtra: 'tarjeta' });
   st.pw = nuevoPw();
   let unidades = [];
   c.items.forEach(it => { let r = it.cant; while (r > 0.0001) { const f = Math.min(1, r); unidades.push({ it, frac: f, duenos: [], partido: false }); r = r3(r - f); } });
@@ -534,7 +534,7 @@ PC.cobrar = c => {
       items: items.map(it => ({ ...it, costo: PC.costoItem(it) })), subtotal, descuento: desc, propina: prop, total: r2(subtotal - desc + prop),
       forma: pagos.length === 1 ? pagos[0].forma : 'mixto', pagos,
       recibido: r2(pagos.filter(x => x.forma === 'efectivo').reduce((a, x) => a + (x.recibido || x.monto), 0)), boleta: (pagos.find(x => x.boleta) || {}).boleta || '',
-      atendio: c.atendio, usuario: PC.usuario().id, autorizoDescuento: st.descRate ? st.autorizo : null, ...(extra || {})
+      atendio: c.atendio, usuario: PC.usuario().id, web: c.web || null, autorizoDescuento: st.descRate ? st.autorizo : null, ...(extra || {})
     };
     PC.db.ventas.push(venta);
     PC.aplicarVenta(venta);
@@ -769,10 +769,12 @@ PC.pintarAbiertas = () => {
       <button class="cp-nueva abrir" id="ab-llevar" title="Pedido para llevar o a domicilio">${PC.icono('mas')}<span><b>Para llevar</b></span></button>
     </div>
     <div class="cp-grupos">
+      ${PC.webGrupo ? PC.webGrupo(grupo) : ''}
       ${grupo('Mesas', 'mesa', mesas.length + sueltas.length, sueltas.map(suelta).join('') + mesas.map(fila).join(''), 'Ninguna mesa abierta')}
       ${grupo('Para llevar', 'bolsa', llevar.length, llevar.map(fila).join(''), 'Ningún pedido para llevar')}
     </div>`;
   PC.conectarLlamadas(zona);
+  PC.$$('[data-web]', zona).forEach(b => b.onclick = () => PC.revisarWeb(b.dataset.web));
   PC.$$('[data-ab]', zona).forEach(b => b.onclick = () => {
     PC.estado.cuentaId = b.dataset.ab || null;
     PC.abrirHoja(false);

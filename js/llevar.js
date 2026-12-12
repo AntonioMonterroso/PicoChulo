@@ -124,19 +124,22 @@ PC.tableroLlevar = lista => {
       hora = `${dom ? 'Para las' : 'Recoge a las'} ${c.horaEntrega} · ${d >= 0 ? 'faltan ' + d + ' min' : e === 'cocina' ? '<b class="falto">atrasado ' + (-d) + ' min</b>' : 'lo esperan desde hace ' + (-d) + ' min'}`;
     } else hora = 'Lo antes posible · pidió hace ' + PC.hace(c.abierta);
     const bot = [];
-    if (c.tel && e === 'cocina' && !av.recibido) bot.push(`<button class="btn btn-sec btn-chico" data-wa="${c.id}" data-tipo="recibido" title="Avisarle por WhatsApp que ya recibimos su pedido">${PC.icono('whatsapp')}<span>Recibido</span></button>`);
-    if (e === 'cocina') bot.push(`<button class="btn btn-sec btn-chico" data-listo="${c.id}" title="Marcar que ya está listo${c.tel && !dom ? ' y avisarle por WhatsApp' : ''}">${PC.icono('check')}<span>Ya está listo</span></button>`);
-    if (e === 'listo' && dom) bot.push(`<button class="btn btn-sec btn-chico" data-sale="${c.id}" title="Marcar que salió a entregar${c.tel ? ' y avisarle por WhatsApp' : ''}">${PC.icono('moto')}<span>Salió a entregar</span></button>`);
-    if (c.tel && (e === 'camino' || (e === 'listo' && !dom))) bot.push(`<button class="btn btn-sec btn-chico" data-wa="${c.id}" data-tipo="${e === 'camino' ? 'camino' : 'listo'}" title="Volver a avisarle por WhatsApp">${PC.icono('whatsapp')}<span>Avisar</span></button>`);
+    if (c.tel && !c.web && e === 'cocina' && !av.recibido) bot.push(`<button class="btn btn-sec btn-chico" data-wa="${c.id}" data-tipo="recibido" title="Avisarle por WhatsApp que ya recibimos su pedido">${PC.icono('whatsapp')}<span>Recibido</span></button>`);
+    if (e === 'cocina') bot.push(`<button class="btn btn-sec btn-chico" data-listo="${c.id}" title="Marcar que ya está listo${c.tel && !dom && !c.web ? ' y avisarle por WhatsApp' : ''}">${PC.icono('check')}<span>Ya está listo</span></button>`);
+    if (e === 'listo' && dom) bot.push(`<button class="btn btn-sec btn-chico" data-sale="${c.id}" title="Marcar que salió a entregar${c.tel && !c.web ? ' y avisarle por WhatsApp' : ''}">${PC.icono('moto')}<span>Salió a entregar</span></button>`);
+    if (c.tel && !c.web && (e === 'camino' || (e === 'listo' && !dom))) bot.push(`<button class="btn btn-sec btn-chico" data-wa="${c.id}" data-tipo="${e === 'camino' ? 'camino' : 'listo'}" title="Volver a avisarle por WhatsApp">${PC.icono('whatsapp')}<span>Avisar</span></button>`);
     bot.push(`<button class="btn btn-pri btn-chico" data-abrir="${c.id}" title="Abrir el pedido en la caja para cobrarlo">${PC.icono('dinero')}<span>${e === 'camino' ? 'Cobrar al regresar' : e === 'listo' && !dom ? 'Cobrar y entregar' : 'Cobrar'}</span></button>`);
     return `<article class="tarjeta llevar ${tarde ? 'tarde' : ''}">
       <div class="fila"><h3>${PC.esc(c.tipo === 'mostrador' ? 'Mostrador en espera' : c.nombre || 'Sin nombre')}</h3>
         ${c.tipo === 'llevar' ? `<span class="etiqueta ${dom ? 'et-naranja' : 'et-gris'}">${PC.icono(dom ? 'moto' : 'bolsa')}${dom ? 'A domicilio' : 'Recoge'}</span>` : ''}
+        ${c.web ? `<span class="etiqueta et-verde">${PC.icono('campana')}En línea</span>` : ''}
         ${c.tipo === 'llevar' ? `<button class="btn-icono" data-datos="${c.id}" title="Cambiar nombre, teléfono, hora o dirección" aria-label="Editar datos">${PC.icono('lapiz')}</button>` : ''}</div>
       <p>${PC.icono('reloj')}${hora}</p>
       ${dom ? `<p>${PC.icono('mapa')}${PC.esc(c.dir)}${c.ref ? ' · ' + PC.esc(c.ref) : ''}</p><p>${PC.icono('moto')}${PC.esc(PC.repartidorNombre(c))} · envío ${c.envio ? PC.q(c.envio) : 'gratis'}</p>` : ''}
+      ${c.web && PC.webPagoCuenta ? `<p>${PC.icono(c.pagoWeb === 'tarjeta' ? 'tarjeta' : c.pagoWeb === 'transferencia' ? 'banco' : 'dinero')}${PC.esc(PC.webPagoCuenta(c))}</p>` : ''}
+      ${dom && c.lat && PC.urlMaps ? `<div class="fila llevar-ir"><a class="btn btn-sec btn-chico" href="${PC.urlMaps(c.lat, c.lng)}" target="_blank" rel="noopener" title="Abrir la ruta en Google Maps">${PC.icono('mapa')}<span>Google Maps</span></a><a class="btn btn-sec btn-chico" href="${PC.urlWaze(c.lat, c.lng)}" target="_blank" rel="noopener" title="Abrir la ruta en Waze">${PC.icono('moto')}<span>Waze</span></a></div>` : ''}
       <p class="llevar-items">${c.items.filter(i => !i.envio).map(i => i.cant + ' ' + PC.esc(i.nombre)).join(' · ')}</p>
-      ${av.recibido || av.listo || av.camino ? `<div class="avisos-wa">${[['recibido', 'Recibido'], ['listo', 'Listo'], ['camino', 'En camino']].filter(([k]) => av[k]).map(([k, n]) => `<span title="Avisado por WhatsApp a las ${av[k]}">${PC.icono('whatsapp')}${n} ${av[k]}</span>`).join('')}</div>` : ''}
+      ${!c.web && (av.recibido || av.listo || av.camino) ? `<div class="avisos-wa">${[['recibido', 'Recibido'], ['listo', 'Listo'], ['camino', 'En camino']].filter(([k]) => av[k]).map(([k, n]) => `<span title="Avisado por WhatsApp a las ${av[k]}">${PC.icono('whatsapp')}${n} ${av[k]}</span>`).join('')}</div>` : ''}
       <div class="fila"><strong class="llevar-total">${PC.q(t)}</strong>${c.tel ? `<span class="tenue">Tel. ${PC.esc(c.tel)}</span>` : ''}</div>
       <div class="fila llevar-botones">${bot.join('')}</div>
     </article>`;
@@ -152,14 +155,14 @@ PC.conectarTablero = cont => {
   PC.$$('[data-listo]', cont).forEach(b => b.onclick = () => {
     const c = de(b.dataset.listo);
     c.estado = 'listo'; PC.listosCuenta(c); PC.refrescar();
-    if (c.tel && c.entrega !== 'domicilio') PC.avisarLlevar(c, 'listo'); else PC.aviso('Pedido listo');
+    if (c.tel && !c.web && c.entrega !== 'domicilio') PC.avisarLlevar(c, 'listo'); else PC.aviso(c.web ? 'Pedido listo: el cliente ya lo ve en su celular' : 'Pedido listo');
   });
   PC.$$('[data-sale]', cont).forEach(b => b.onclick = () => {
     const c = de(b.dataset.sale);
     c.estado = 'camino'; c.avisos = c.avisos || {};
-    if (!c.tel) c.avisos.camino = PC.ahora();
+    if (!c.tel || c.web) c.avisos.camino = PC.ahora();
     PC.refrescar();
-    if (c.tel) PC.avisarLlevar(c, 'camino'); else PC.aviso('Salió a entregar');
+    if (c.tel && !c.web) PC.avisarLlevar(c, 'camino'); else PC.aviso(c.web ? 'Salió a entregar: el cliente ya lo ve en su celular' : 'Salió a entregar');
     PC.pintarVista();
   });
   PC.$$('[data-wa]', cont).forEach(b => b.onclick = () => { PC.avisarLlevar(de(b.dataset.wa), b.dataset.tipo); PC.pintarVista(); });
