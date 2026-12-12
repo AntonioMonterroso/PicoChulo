@@ -212,7 +212,7 @@ acordeon($('#faq'), FAQ.map(([q, a], k) => `<div class="mod" ${k ? '' : 'data-ab
 const ROLES = [
   ['Dueño', 'Las tres sucursales, el Control y los permisos de cada quien.', 'dueno', 'como=dueno&suc=centro#/sucursales'],
   ['Caja', 'Vende, cobra, compras del día y el cierre.', 'caja', 'como=caja&suc=centro#/caja'],
-  ['Mesero', 'Sus mesas y los pedidos; no cobra.', 'mesero', 'como=p2&suc=centro#/mesero'],
+  ['Mesero', 'Sus mesas, los pedidos y cobra en la mesa.', 'mesero', 'como=p2&suc=centro#/mesero'],
   ['Cocina', 'Los pedidos con «Listo» y la carne, sin precios.', 'cocina', 'como=p1&suc=centro#/cocina'],
   ['Cliente', 'Ve el menú, arma su pedido y lo manda por WhatsApp.', 'cliente', ''],
 ];
