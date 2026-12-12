@@ -92,36 +92,78 @@ PC.vistas.mesero = cont => {
   PC.conectarLlamadas(cont);
 };
 
+PC.colorMin = m => m >= 15 ? 'rojo' : m >= 8 ? 'amarillo' : 'verde';
+
 PC.vistas.cocina = cont => {
   const suc = PC.sucActual();
   const ks = PC.comandasDe(suc);
   const pend = ks.filter(k => !k.listo).sort((a, b) => a.hora < b.hora ? -1 : 1);
-  const hechos = ks.filter(k => k.listo && k.listo.slice(0, 10) === new Date().toISOString().slice(0, 10)).sort((a, b) => a.listo < b.listo ? 1 : -1).slice(0, 8);
+  const hechos = ks.filter(k => k.listo && k.listo.slice(0, 10) === new Date().toISOString().slice(0, 10)).sort((a, b) => a.listo < b.listo ? 1 : -1).slice(0, 10);
   const hora = iso => PC.horaDe(new Date(iso));
+  const viejo = pend.length ? PC.minDesde(pend[0].hora) : 0;
+  const tarde = pend.filter(k => PC.minDesde(k.hora) >= 15).length;
+  const icoK = k => k.tipo === 'mesa' ? 'mesa' : k.tipo === 'llevar' ? (k.entrega === 'A domicilio' || k.donde.startsWith('Domicilio') ? 'moto' : 'bolsa') : 'caja';
+  const nuevo = PC.estado.cocNuevo;
+  PC.estado.cocNuevo = null;
   cont.innerHTML = `
-    <div class="cabeza"><div><h1>Pedidos</h1><p>${pend.length ? pend.length + (pend.length === 1 ? ' en espera' : ' en espera') : 'Todo listo'}</p></div></div>
-    ${pend.length ? `<div class="comandas">${pend.map(k => {
-      const min = PC.minDesde(k.hora);
-      return `<article class="comanda ${min >= 15 ? 'tarde' : min >= 8 ? 'medio' : ''}">
-        <div class="comanda-cab"><h2>${PC.icono(k.tipo === 'mesa' ? 'mesa' : k.tipo === 'llevar' ? (k.entrega === 'A domicilio' || k.donde.startsWith('Domicilio') ? 'moto' : 'bolsa') : 'caja')}<span>${PC.esc(k.donde)}</span></h2><span class="comanda-min">${min} min</span></div>
-        <small class="comanda-sub">${hora(k.hora)}${k.quien ? ' · ' + PC.esc(k.quien) : ''}${k.entrega ? ' · ' + PC.esc(k.entrega) : ''}</small>
-        <ul>${k.items.map(i => `<li><b>${i.cant}</b><span>${PC.esc(i.nombre)}${i.nota ? `<em>${PC.esc(i.nota)}</em>` : ''}</span></li>`).join('')}</ul>
-        <button class="btn btn-pri btn-grande" data-listo-k="${k.id}" title="Marcar listo y avisar">${PC.icono('check')}<span>Listo</span></button>
-      </article>`;
-    }).join('')}</div>` : `<div class="tarjeta vacio">${PC.icono('check')}<div>Nada pendiente</div></div>`}
-    ${hechos.length ? `<section class="seccion"><div class="fila-tit"><h2>Ya salieron</h2></div>
-      <div class="tarjeta"><div class="hechos">${hechos.map(k => `<div class="hecho"><b>${PC.esc(k.donde)}</b><span class="tenue">${hora(k.listo)} · ${k.items.reduce((a, i) => a + i.cant, 0)} cosas</span><button class="btn btn-sec btn-chico" data-regresar="${k.id}" title="Se marcó por error: regresar a pedidos">${PC.icono('repetir')}<span>Regresar</span></button></div>`).join('')}</div></div></section>` : ''}`;
+    <div class="cabeza coc-cabeza"><div><h1>Pedidos</h1><p>${pend.length ? `${pend.length} en espera · el más viejo lleva ${viejo} min` : 'Todo listo'}</p></div>
+      <div class="coc-leyenda" aria-label="Colores del tiempo"><span><i class="k-verde"></i>Menos de 8 min</span><span><i class="k-amarillo"></i>8 a 15</span><span><i class="k-rojo"></i>Más de 15${tarde ? ` · <b>${tarde}</b>` : ''}</span></div></div>
+    ${PC.partesTira ? PC.partesTira(suc) : ''}
+    <div class="coc-tablero">
+      <div class="coc-pend">${pend.length ? `<div class="comandas2">${pend.map((k, i) => {
+        const min = PC.minDesde(k.hora);
+        const n = k.items.reduce((a, x) => a + x.cant, 0);
+        return `<article class="comanda2 k-${PC.colorMin(min)}" data-art="${k.id}">
+          <header class="c2-cab">
+            <span class="c2-n" title="Orden en la fila">${i + 1}</span>
+            <div class="c2-donde"><b>${PC.icono(icoK(k))}<span>${PC.esc(k.donde)}</span></b><small>${hora(k.hora)}${k.quien ? ' · ' + PC.esc(k.quien) : ''}${k.entrega ? ' · ' + PC.esc(k.entrega) : ''}</small></div>
+            <span class="c2-tiempo" data-desde="${k.hora}" title="Tiempo esperando">${PC.icono('reloj')}<b>${min}</b><small>min</small></span>
+          </header>
+          <ul class="c2-items">${k.items.map(x => `<li><b class="c2-cant">${x.cant}</b><span>${PC.esc(x.nombre)}${x.nota ? `<em>${PC.icono('alerta')}${PC.esc(x.nota)}</em>` : ''}</span></li>`).join('')}</ul>
+          <footer class="c2-pie"><small>${n} ${n === 1 ? 'cosa' : 'cosas'}</small><button class="btn btn-grande c2-listo" data-listo-k="${k.id}" title="Marcar listo y avisar">${PC.icono('check')}<span>Listo</span></button></footer>
+        </article>`;
+      }).join('')}</div>` : `<div class="tarjeta vacio coc-vacio">${PC.icono('check')}<div><b>Nada pendiente</b><small>Cuando entre un pedido aparece aquí.</small></div></div>`}</div>
+      <aside class="coc-salieron" aria-label="Ya salieron">
+        <h2>${PC.icono('check')}<span>Ya salieron</span><span class="cp-n">${hechos.length}</span></h2>
+        ${hechos.length ? `<ul class="coc-hechos">${hechos.map(k => `<li class="${k.id === nuevo ? 'entra' : ''}">
+          <span class="ch-txt"><b>${PC.esc(k.donde)}</b><small>${hora(k.listo)} · ${k.items.reduce((a, i) => a + i.cant, 0)} cosas · ${Math.max(0, Math.round((new Date(k.listo) - new Date(k.hora)) / 60000))} min</small></span>
+          <button class="btn-icono" data-regresar="${k.id}" title="Se marcó por error: regresar a pedidos" aria-label="Regresar ${PC.esc(k.donde)} a pedidos">${PC.icono('repetir')}</button>
+        </li>`).join('')}</ul>` : '<p class="cp-vacio">Todavía no sale nada hoy</p>'}
+      </aside>
+    </div>`;
+  if (PC.partesConectar) PC.partesConectar(cont, suc);
   PC.$$('[data-listo-k]', cont).forEach(b => b.onclick = () => {
     const k = PC.db.comandas.find(x => x.id === b.dataset.listoK);
-    PC.marcarListo(k); PC.pintarVista(); PC.aviso(k.donde + ' listo');
+    const art = b.closest('.comanda2');
+    if (!k || art.classList.contains('hecha')) return;
+    art.classList.add('hecha');
+    b.innerHTML = PC.icono('check') + '<span>¡Listo!</span>';
+    const n = k.items.reduce((a, x) => a + x.cant, 0);
+    setTimeout(() => art.classList.add('sale'), 280);
+    setTimeout(() => {
+      PC.marcarListo(k);
+      PC.estado.cocNuevo = k.id;
+      PC.pintarVista();
+      PC.aviso(k.donde + ' listo', 'ok', n + (n === 1 ? ' cosa' : ' cosas') + ' · ' + (k.tipo === 'mesa' ? 'el mesero ya puede llevarlo' : 'avisado a caja'));
+    }, 620);
   });
   PC.$$('[data-regresar]', cont).forEach(b => b.onclick = () => {
     const k = PC.db.comandas.find(x => x.id === b.dataset.regresar);
     k.listo = null; k.llevado = null;
     const c = PC.db.cuentas.find(x => x.id === k.cuenta);
     if (c && c.tipo === 'llevar' && c.estado === 'listo') c.estado = 'cocina';
-    PC.guardar(); PC.pintarVista();
+    PC.guardar(); PC.pintarVista(); PC.aviso(k.donde + ' regresó a pedidos', 'alerta');
   });
+  clearInterval(PC._cocReloj);
+  PC._cocReloj = setInterval(() => {
+    if (!document.body.contains(cont) || !PC.$('.comandas2', cont)) { clearInterval(PC._cocReloj); return; }
+    PC.$$('.c2-tiempo', cont).forEach(t => {
+      const m = PC.minDesde(t.dataset.desde);
+      PC.$('b', t).textContent = m;
+      const art = t.closest('.comanda2');
+      if (!art.classList.contains('hecha')) art.className = 'comanda2 k-' + PC.colorMin(m);
+    });
+  }, 20000);
 };
 
 PC.vistas.carne = cont => {

@@ -59,15 +59,20 @@ PC.hace = iso => {
 
 PC.html = (strings, ...vals) => strings.reduce((a, s, i) => a + s + (i < vals.length ? (vals[i] == null ? '' : vals[i]) : ''), '');
 
-PC.aviso = (texto, tipo) => {
+PC.aviso = (texto, tipo, detalle) => {
   let caja = PC.$('#avisos');
   if (!caja) { caja = document.createElement('div'); caja.id = 'avisos'; caja.setAttribute('role', 'status'); document.body.appendChild(caja); }
+  const t = tipo || 'ok';
+  let tit = String(texto), det = detalle || '';
+  if (!det && tit.includes(' · ')) { const i = tit.indexOf(' · '); det = tit.slice(i + 3); tit = tit.slice(0, i); }
+  const ms = t === 'error' ? 4200 : 3200;
   const a = document.createElement('div');
-  a.className = 'aviso ' + (tipo || 'ok');
-  a.innerHTML = PC.icono(tipo === 'error' ? 'alerta' : 'check') + '<span>' + PC.esc(texto) + '</span>';
+  a.className = 'aviso ' + t;
+  a.innerHTML = `<span class="av-ico">${PC.icono(t === 'error' ? 'x' : t === 'alerta' ? 'alerta' : 'check')}</span><span class="av-txt"><b>${PC.esc(tit)}</b>${det ? `<small>${PC.esc(det)}</small>` : ''}</span><i class="av-barra" style="animation-duration:${ms}ms"></i>`;
   caja.appendChild(a);
+  while (caja.children.length > 3) caja.firstElementChild.remove();
   requestAnimationFrame(() => a.classList.add('ver'));
-  setTimeout(() => { a.classList.remove('ver'); a.classList.add('sale'); setTimeout(() => a.remove(), 260); }, 2800);
+  setTimeout(() => { a.classList.remove('ver'); a.classList.add('sale'); setTimeout(() => a.remove(), 240); }, ms);
 };
 
 PC.ventana = ({ titulo, cuerpo, botones, ancho, alAbrir, clase }) => {
