@@ -141,6 +141,7 @@ h1 span{color:var(--naranja)}
   .dato b{font-size:22px}
 }
 </style>
+<script id="zoom-fuera-js">["gesturestart","gesturechange","gestureend"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault()},{passive:false})});document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});</script>
 <style id="zoom-fuera">:where(*){touch-action:manipulation}</style>
 </head>
 <body>
