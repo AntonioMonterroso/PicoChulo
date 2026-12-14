@@ -198,3 +198,5 @@ window.addEventListener('popstate', e => {
   abiertas.forEach(f => f._cerrar && f._cerrar(true));
   if (!abiertas.length && tope && !PC.$$('.ventana-fondo').some(f => Number(f.dataset.vid) === tope)) { PC.ignorarPop = false; history.back(); }
 });
+
+['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
