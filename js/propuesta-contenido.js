@@ -32,16 +32,13 @@ export const INCLUYE = [
   ['El administrador', 'Las tres sucursales en su celular.', ['Resumen de hoy, 7 y 14 días', 'Control: faltantes, anulados, descuentos y quién no cerró', 'Envíos entre sucursales que confirma la que recibe', 'Menú y precios iguales en todas', 'Eventos con anticipo y calendario', 'Página pública con menú, sucursales y pedidos']],
 ];
 
-export const PRECIO = { ini: 2500, mes: 450, iniMas: 750, mesMas: 200 };
-export const precioDe = (n) => ({ ini: PRECIO.ini + (n - 1) * PRECIO.iniMas, mes: PRECIO.mes + (n - 1) * PRECIO.mesMas });
+export const PRECIO = { instSucursal: 500, sucursales: 3, mes: 700 };
 
 export const INCLUIDO = ['Todo lo que vio en la demo, con su menú y sus precios', 'Una sucursal más cuando quieran, sin empezar de nuevo', 'Su página con menú, sucursales y pedidos en línea', 'Nube, respaldos diarios y actualizaciones', 'Capacitación por puesto en cada sucursal', 'Soporte por WhatsApp con Antonio'];
 
-export const EQUIPO = [
-  ['Tablet de 10 pulgadas', 'Para la caja o la cocina. También sirve el celular que ya tienen.', 1600],
-  ['Impresora térmica de 80 mm', 'Ticket del cliente y comanda de la cocina.', 950],
-  ['Cajón de dinero', 'Se abre solo al cobrar en efectivo.', 650],
-];
+export const SUCURSAL_MAS = 'Si más adelante se agrega una sucursal, se cobra su instalación de Q 500.00 y la mensualidad aumenta de acuerdo con el número de sucursales. El nuevo monto se acuerda por escrito antes de instalarla.';
+
+export const PLAZO = ['Análisis del equipo: miércoles 16 de diciembre.', 'Depende del equipo que ya tienen en las sucursales. Con ese resultado les confirmamos el plazo por escrito.'];
 
 export const PASOS = [
   ['Conocer las sucursales', 'Una visita a cada una: cómo se vende, cómo se compra la carne y cómo se cierra hoy.'],
@@ -52,8 +49,8 @@ export const PASOS = [
 ];
 
 export const FAQ = [
-  ['¿Podemos empezar con una sola sucursal?', 'Sí. Se arranca con una y las demás se suman cuando quieran, con el precio de sucursal adicional.'],
-  ['¿Tenemos que comprar aparatos?', 'No. Funciona en el celular, la tablet o la computadora que ya tienen. La impresora y el cajón son opcionales.'],
+  ['¿Podemos empezar con una sola sucursal?', 'Sí. Se arranca con una y las demás se suman cuando quieran, cada una con su instalación de Q 500.00.'],
+  ['¿Tenemos que comprar aparatos?', 'No. Funciona en el celular, la tablet o la computadora que ya tienen.'],
   ['¿Y la factura electrónica?', 'Se puede sumar más adelante. Mientras tanto, el sistema imprime el ticket.'],
   ['¿Los empleados ven las ganancias?', 'No. Cada quien entra con su PIN y ve solo lo de su puesto. Lo demás lo da el administrador, persona por persona.'],
   ['¿Los datos son de nosotros?', 'Sí. Ventas, compras, personal y clientes son suyos. Si un día se van, se los entregamos completos.'],

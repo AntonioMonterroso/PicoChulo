@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Caveat:wght@500;700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add('js');document.documentElement.setAttribute('data-tema', sessionStorage.getItem('picochulo.propuesta.tema') || 'claro');</script>
-<link rel="stylesheet" href="css/propuesta.css?v=1213b">
+<link rel="stylesheet" href="css/propuesta.css?v=1214a">
 <script id="zoom-fuera-js">["gesturestart","gesturechange","gestureend"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault()},{passive:false})});document.addEventListener("touchmove",function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});</script>
 <style id="zoom-fuera">:where(*){touch-action:manipulation}</style>
 </head>
@@ -119,16 +119,16 @@
 
 <section id="inversion" class="seccion hue" style="--h:45">
   <div class="caja">
-    <header class="cab" data-r><span class="n">04</span><div><p class="eti">Inversión</p><h2>Se paga <em>por sucursal</em></h2></div></header>
+    <header class="cab" data-r><span class="n">04</span><div><p class="eti">Inversión</p><h2>Un precio <em>para las tres</em></h2></div></header>
     <div class="plan" data-r>
       <div class="plan-sel">
-        <div class="seg" role="group" aria-label="Sucursales"><i id="pill"></i><button data-n="1" aria-pressed="false" title="Precio con una sucursal">1 sucursal</button><button data-n="2" aria-pressed="false" title="Precio con dos sucursales">2 sucursales</button><button data-n="3" aria-pressed="true" title="Precio con las tres sucursales">Las 3</button></div>
+        <p class="nota-p" style="margin:0">Bella Aurora, Santander y San Felipe</p>
         <label class="iva"><input type="checkbox" id="iva"><span></span>Con IVA</label>
       </div>
       <div class="plan-num">
-        <div><span>Arranque, una sola vez</span><b id="m1" class="num"></b></div>
+        <div><span>Instalación, Q 500.00 por sucursal</span><b id="m1" class="num"></b></div>
         <div class="mas" aria-hidden="true">+</div>
-        <div><span>Cada mes</span><b id="m2" class="num"></b></div>
+        <div><span>Cada mes, las tres</span><b id="m2" class="num"></b></div>
       </div>
       <p class="nota-p" id="pPara"></p>
       <ul class="incl" id="incl"></ul>
@@ -136,9 +136,10 @@
       <a class="btn" id="plan-wa" target="_blank" rel="noopener" title="Abre WhatsApp con el plan escrito">Pedir este plan por WhatsApp</a>
     </div>
     <div class="fuera" data-r>
-      <h3>Equipo, si lo quieren</h3>
-      <p class="nota-p" style="margin-top:0">No está incluido y no es obligatorio. Precios aproximados por sucursal; se cotizan al comprar.</p>
-      <ul id="equipo"></ul>
+      <h3>Si se agrega una sucursal</h3>
+      <p class="nota-p" style="margin-top:0" id="sucMas"></p>
+      <h3 style="margin-top:22px">Plazo de entrega</h3>
+      <p class="nota-p" style="margin-top:0"><b id="plazo1"></b> <span id="plazo2"></span></p>
     </div>
   </div>
 </section>
@@ -169,6 +170,6 @@
 </main>
 <footer class="pie"><div class="caja" id="pie"></div></footer>
 
-<script type="module" src="js/propuesta.js?v=1213b"></script>
+<script type="module" src="js/propuesta.js?v=1214a"></script>
 </body>
 </html>

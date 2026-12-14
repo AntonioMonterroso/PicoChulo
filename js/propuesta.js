@@ -1,4 +1,4 @@
-import { WA, FECHA, VALIDA, CUADERNO, HOJA, DIA, INCLUYE, PRECIO, precioDe, INCLUIDO, EQUIPO, PASOS, FAQ, CONFIANZA } from './propuesta-contenido.js';
+import { WA, FECHA, VALIDA, CUADERNO, HOJA, DIA, INCLUYE, PRECIO, INCLUIDO, SUCURSAL_MAS, PLAZO, PASOS, FAQ, CONFIANZA } from './propuesta-contenido.js?v=1214a';
 import { objeto, avatar, lineaComida, ANCHO_MOTIVO } from './propuesta-dibujos.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -218,29 +218,22 @@ const ROLES = [
 ];
 $('#rolG').innerHTML = ROLES.map(([t, d, rol, q]) => `<a class="rol-c" href="${q ? 'sistema.html?' + q : 'pagina.html'}" target="_blank" rel="noopener" title="Abre la demo como ${t.toLowerCase()}">${avatar(rol, 50)}<div><b>${t}</b><span>${d}</span></div></a>`).join('');
 
-let nPlan = 3, v1 = 0, v2 = 0;
+let v1 = 0, v2 = 0;
 const iva = () => ($('#iva').checked ? 1.12 : 1);
 function precios(animar = true) {
-  const k = iva(), p = precioDe(nPlan), a = p.ini * k, b = p.mes * k, txt = k > 1 ? 'con IVA' : 'más IVA';
+  const k = iva(), a = PRECIO.instSucursal * PRECIO.sucursales * k, b = PRECIO.mes * k, txt = k > 1 ? 'con IVA' : 'más IVA';
   if (animar) { tween($('#m1'), v1, a, 520, Q); tween($('#m2'), v2, b, 520, Q); } else { $('#m1').textContent = Q(a); $('#m2').textContent = Q(b); }
   v1 = a; v2 = b;
-  $('#pPara').textContent = `La primera sucursal: ${Q(PRECIO.ini * k)} y ${Q(PRECIO.mes * k)} al mes. Cada sucursal más: ${Q(PRECIO.iniMas * k)} y ${Q(PRECIO.mesMas * k)} al mes. Montos ${txt}.`;
+  $('#pPara').textContent = `Instalación: ${Q(PRECIO.instSucursal * k)} por sucursal, ${Q(a)} las tres. La mensualidad de ${Q(b)} cubre las tres sucursales juntas. Montos ${txt}.`;
   $('#incl').innerHTML = INCLUIDO.map((t) => `<li>${t}</li>`).join('');
-  $('#anio').textContent = `El primer año suma ${Q(a + b * 12)} ${txt}. Pueden empezar con una sucursal y sumar las demás después. Sin comisión por venta y sin contrato de años.`;
-  const cual = nPlan === 1 ? 'una sucursal' : nPlan === 2 ? 'dos sucursales' : 'las tres sucursales';
-  $('#plan-wa').href = `https://wa.me/${WA}?text=${encodeURIComponent(`Hola Antonio, vi la propuesta del sistema para El Pico Chulo. Nos interesa con ${cual}: ${Q(a)} de arranque y ${Q(b)} al mes ${txt}. ¿Cuándo podemos vernos?`)}`;
-  const porSuc = EQUIPO.reduce((t, e) => t + e[2], 0);
-  $('#equipo').innerHTML = EQUIPO.map(([n, d, m]) => `<li><span><b>${n}.</b> ${d}</span><em>${Q(m)}</em></li>`).join('') + `<li class="tot"><span><b>Todo, por sucursal</b>${nPlan > 1 ? ` · para ${nPlan === 2 ? 'dos' : 'las tres'}: ${Q(porSuc * nPlan)}` : ''}</span><em>${Q(porSuc)}</em></li>`;
+  $('#anio').textContent = `El primer año suma ${Q(a + b * 12)} ${txt}. Sin comisión por venta y sin contrato de años.`;
+  $('#plan-wa').href = `https://wa.me/${WA}?text=${encodeURIComponent(`Hola Antonio, vi la propuesta del sistema para El Pico Chulo. Nos interesa con las tres sucursales: ${Q(a)} de instalación y ${Q(b)} al mes ${txt}. ¿Cuándo podemos vernos?`)}`;
 }
-$('.seg').addEventListener('click', (ev) => {
-  const b = ev.target.closest('[data-n]'); if (!b) return;
-  nPlan = +b.dataset.n;
-  $('.seg').style.setProperty('--k', nPlan - 1);
-  $$('.seg button').forEach((x) => x.setAttribute('aria-pressed', x === b));
-  precios();
-});
 $('#iva').addEventListener('change', () => precios());
 precios(false);
+$('#sucMas').textContent = SUCURSAL_MAS;
+$('#plazo1').textContent = PLAZO[0];
+$('#plazo2').textContent = PLAZO[1];
 
 $('#tiempo').innerHTML = PASOS.map(([t, d]) => `<li data-r><b>${t}</b>${d}</li>`).join('');
 $('#compromisos').innerHTML = CONFIANZA.map((t) => `<li>${t}</li>`).join('');
